@@ -1,0 +1,269 @@
+/**
+ * Riset Produk: turns Apify scraper output into rows for public.research_products and
+ * decides the filter flags (Baru Meledak, Siap Affiliate, Musim Berikutnya, Waspada).
+ * "Pesaing Sepi" is computed in SQL (research_refresh_competition) because it needs the
+ * whole catalogue.
+ *
+ * Every rule here is version 1 and deliberately simple, see docs/PRD-riset-produk.md §6.
+ * All sales numbers are estimates and are labelled that way in the UI.
+ */
+
+export type Platform = "shopee" | "tiktok";
+
+export type Campaign = {
+  key: string;
+  name: string;
+  starts_on: string; // YYYY-MM-DD
+  peak_on: string;
+  ends_on: string;
+  keywords: string[];
+};
+
+/** A row ready to upsert into research_products (competition columns are filled by SQL). */
+export type ResearchRow = {
+  platform: Platform;
+  external_id: string;
+  title: string;
+  category: string | null;
+  image_url: string | null;
+  product_url: string | null;
+  shop_id: string | null;
+  shop_name: string | null;
+  location: string | null;
+  price_idr: number | null;
+  original_price_idr: number | null;
+  rating: number | null;
+  review_count: number | null;
+  period: string | null;
+  sold_period: number | null;
+  sold_month_est: number | null;
+  revenue_month_est_idr: number | null;
+  growth_percent: number | null;
+  commission_percent: number | null;
+  launch_date: string | null;
+  breakout_score: number;
+  is_breakout: boolean;
+  is_sweet_spot: boolean;
+  seasonal_tag: string | null;
+  is_risky: boolean;
+  risk_reason: string | null;
+  source: string;
+  raw: Record<string, unknown>;
+  last_scraped_at: string;
+};
+
+export type ImportContext = {
+  usdToIdr: number;
+  campaigns: Campaign[];
+  now?: Date;
+};
+
+export const BREAKOUT_MIN_SCORE = 60;
+export const SWEET_SPOT = { minPrice: 30_000, maxPrice: 150_000, minRating: 4.7, minMonthlySold: 10 };
+
+const num = (value: unknown): number | null => {
+  const n = typeof value === "string" ? Number(value) : value;
+  return typeof n === "number" && Number.isFinite(n) ? n : null;
+};
+const str = (value: unknown): string | null => (typeof value === "string" && value.trim() ? value.trim() : null);
+const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
+const rounded = (n: number | null) => (n === null ? null : Math.round(n));
+
+/** Scale a sales figure from its scraping window to a 30-day month. */
+export function toMonthly(value: number | null, period: string | null): number | null {
+  if (value === null) return null;
+  if (period === "last7Day") return (value * 30) / 7;
+  if (period === "lastDay") return value * 30;
+  return value; // last30Day, a past calendar month, or unknown
+}
+
+/** 0-100. Growth counts most, then how new the product is, then real volume. */
+export function breakoutScore(input: { growth: number | null; launchDate: string | null; monthlySold: number | null; now: Date }): number {
+  const growthPart = input.growth === null ? 0 : (clamp(input.growth, 0, 300) / 300) * 55;
+  let newPart = 0;
+  if (input.launchDate) {
+    const days = (input.now.getTime() - new Date(input.launchDate).getTime()) / 86_400_000;
+    if (days >= 0) newPart = days <= 60 ? 25 : days <= 180 ? 15 : days <= 365 ? 6 : 0;
+  }
+  const volumePart = input.monthlySold === null ? 0 : (clamp(input.monthlySold, 0, 300) / 300) * 20;
+  return Math.round(growthPart + newPart + volumePart);
+}
+
+/** "Siap Affiliate": comfortable price for impulse buys, good rating, proven sales. */
+export function isSweetSpot(input: { priceIdr: number | null; rating: number | null; monthlySold: number | null }): boolean {
+  const { priceIdr, rating, monthlySold } = input;
+  if (priceIdr === null || monthlySold === null) return false;
+  if (priceIdr < SWEET_SPOT.minPrice || priceIdr > SWEET_SPOT.maxPrice) return false;
+  if (rating !== null && rating < SWEET_SPOT.minRating) return false;
+  return monthlySold >= SWEET_SPOT.minMonthlySold;
+}
+
+/** "Waspada": numbers that do not add up. Returns a short reason, or null when nothing is odd. */
+export function riskReason(input: { units: number | null; revenue: number | null; avgPrice: number | null; rating: number | null; monthlySold: number | null }): string | null {
+  const { units, revenue, avgPrice, rating, monthlySold } = input;
+  if (units === 0 && revenue !== null && revenue > 0) return "Ada omzet tapi terjual 0";
+  if (units && revenue !== null && avgPrice && Math.abs(revenue / units - avgPrice) / avgPrice > 0.5) return "Omzet tidak sesuai harga rata-rata";
+  if (rating !== null && rating > 0 && rating < 4 && (monthlySold ?? 0) >= 1000) return "Rating rendah tapi terjual besar";
+  if (rating !== null && rating > 0 && rating < 3.8) return "Rating rendah";
+  return null;
+}
+
+/** First campaign whose keywords appear in the product's title or category. */
+export function seasonalTag(title: string, category: string | null, campaigns: Campaign[]): string | null {
+  const haystack = `${title} ${category ?? ""}`.toLowerCase();
+  for (const campaign of campaigns) {
+    if (campaign.keywords.some((keyword) => haystack.includes(keyword.toLowerCase()))) return campaign.key;
+  }
+  return null;
+}
+
+/** Days until a date (negative = past), counted in whole days. */
+export function daysUntil(date: string, now: Date): number {
+  const day = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  return Math.round((new Date(`${date}T00:00:00Z`).getTime() - day(now)) / 86_400_000);
+}
+
+/** A campaign counts as "musim berikutnya" while it runs, or when it starts within `horizon` days. */
+export function campaignIsNear(campaign: Campaign, now: Date, horizon = 60): boolean {
+  return daysUntil(campaign.ends_on, now) >= 0 && daysUntil(campaign.starts_on, now) <= horizon;
+}
+
+type RawRow = Record<string, unknown>;
+
+function finish(base: Omit<ResearchRow, "breakout_score" | "is_breakout" | "is_sweet_spot" | "seasonal_tag" | "is_risky" | "risk_reason"> & { _units: number | null; _revenue: number | null; _avg: number | null }, ctx: ImportContext): ResearchRow {
+  const now = ctx.now ?? new Date();
+  const { _units, _revenue, _avg, ...row } = base;
+  const score = breakoutScore({ growth: row.growth_percent, launchDate: row.launch_date, monthlySold: row.sold_month_est, now });
+  const reason = riskReason({ units: _units, revenue: _revenue, avgPrice: _avg, rating: row.rating, monthlySold: row.sold_month_est });
+  return {
+    ...row,
+    breakout_score: score,
+    is_breakout: score >= BREAKOUT_MIN_SCORE,
+    is_sweet_spot: isSweetSpot({ priceIdr: row.price_idr, rating: row.rating, monthlySold: row.sold_month_est }),
+    seasonal_tag: seasonalTag(row.title, row.category, ctx.campaigns),
+    is_risky: reason !== null,
+    risk_reason: reason,
+  };
+}
+
+/** lergassy/tiktok-shop-top-products-scraper (USD revenue, sales for a window). */
+export function fromTikTok(row: RawRow, ctx: ImportContext): ResearchRow | null {
+  const id = str(row.productId);
+  const title = str(row.title);
+  if (!id || !title) return null;
+  const period = str(row.period);
+  const usd = ctx.usdToIdr;
+  const units = num(row.unitsSold);
+  const revenueUsd = num(row.revenue);
+  const avgUsd = num(row.avgSellingPrice) ?? num(row.minPrice);
+  const names = row.categoryNames;
+  const category = Array.isArray(names) ? names.filter((n) => typeof n === "string").join(" › ") || null : str(names);
+  const nowIso = (ctx.now ?? new Date()).toISOString();
+  return finish(
+    {
+      platform: "tiktok",
+      external_id: id,
+      title,
+      category,
+      image_url: str(row.imageUrl),
+      product_url: str(row.url),
+      shop_id: str(row.shopId),
+      shop_name: str(row.shopName),
+      location: null,
+      price_idr: rounded(avgUsd === null ? null : avgUsd * usd),
+      original_price_idr: null,
+      rating: num(row.rating),
+      review_count: null,
+      period,
+      sold_period: rounded(units),
+      sold_month_est: rounded(toMonthly(units, period)),
+      revenue_month_est_idr: rounded(toMonthly(revenueUsd === null ? null : revenueUsd * usd, period)),
+      growth_percent: num(row.revenueGrowthPercent),
+      commission_percent: num(row.commissionRatePercent),
+      launch_date: str(row.launchDate)?.slice(0, 10) ?? null,
+      source: "lergassy/tiktok-shop-top-products-scraper",
+      raw: row,
+      last_scraped_at: nowIso,
+      _units: units,
+      _revenue: revenueUsd,
+      _avg: avgUsd,
+    },
+    ctx,
+  );
+}
+
+/** lergassy/shopee-scraper (IDR prices; Shopee hides units sold from logged-out visitors). */
+export function fromShopee(row: RawRow, ctx: ImportContext): ResearchRow | null {
+  const id = str(row.itemId);
+  const title = str(row.title);
+  if (!id || !title) return null;
+  const currency = str(row.currency);
+  if (currency && currency !== "IDR") return null;
+  const price = num(row.price);
+  const original = num(row.originalPrice);
+  const sold = num(row.sold) ?? num(row.historicalSold) ?? num(row.unitsSold);
+  const nowIso = (ctx.now ?? new Date()).toISOString();
+  return finish(
+    {
+      platform: "shopee",
+      external_id: id,
+      title,
+      category: str(row.category),
+      image_url: str(row.imageUrl),
+      product_url: str(row.url),
+      shop_id: str(row.shopId),
+      shop_name: str(row.shopName),
+      location: str(row.location),
+      price_idr: rounded(price),
+      original_price_idr: rounded(original),
+      rating: num(row.rating),
+      review_count: rounded(num(row.reviewCount) ?? num(row.ratingCount)),
+      period: null,
+      sold_period: rounded(sold),
+      sold_month_est: null, // a lifetime total, not a monthly figure: no monthly estimate without history
+      revenue_month_est_idr: null,
+      growth_percent: null,
+      commission_percent: null,
+      launch_date: null,
+      source: "lergassy/shopee-scraper",
+      raw: row,
+      last_scraped_at: nowIso,
+      _units: sold,
+      _revenue: null,
+      _avg: null,
+    },
+    ctx,
+  );
+}
+
+export type ParsedImport = { rows: ResearchRow[]; platform: Platform | null; total: number; skipped: number; error?: string };
+
+/** Accepts the JSON array downloaded from an Apify dataset (or an object holding an `items` array). */
+export function parseImport(text: string, ctx: ImportContext): ParsedImport {
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    return { rows: [], platform: null, total: 0, skipped: 0, error: "Teks bukan JSON yang valid. Salin isi dataset dari Apify (format JSON)." };
+  }
+  const list = Array.isArray(data) ? data : Array.isArray((data as { items?: unknown })?.items) ? (data as { items: unknown[] }).items : null;
+  if (!list) return { rows: [], platform: null, total: 0, skipped: 0, error: "JSON harus berupa daftar produk (array)." };
+
+  const rows: ResearchRow[] = [];
+  const seen = new Set<string>();
+  let platform: Platform | null = null;
+  for (const item of list) {
+    if (!item || typeof item !== "object") continue;
+    const raw = item as RawRow;
+    const isTikTok = "productId" in raw && ("unitsSold" in raw || "revenue" in raw);
+    const row = isTikTok ? fromTikTok(raw, ctx) : "itemId" in raw ? fromShopee(raw, ctx) : null;
+    if (!row) continue;
+    const key = `${row.platform}:${row.external_id}`;
+    if (seen.has(key)) continue; // an upsert cannot touch the same row twice in one batch
+    seen.add(key);
+    platform = platform ?? row.platform;
+    rows.push(row);
+  }
+  const error = rows.length === 0 ? "Tidak ada produk yang dikenali. Pakai hasil dari scraper TikTok Shop Top Products atau Shopee Scraper." : undefined;
+  return { rows, platform, total: list.length, skipped: list.length - rows.length, error };
+}

@@ -1,0 +1,142 @@
+import { describe, expect, it } from "vitest";
+import {
+  breakoutScore,
+  campaignIsNear,
+  daysUntil,
+  isSweetSpot,
+  parseImport,
+  riskReason,
+  seasonalTag,
+  toMonthly,
+  type Campaign,
+} from "@/lib/research";
+
+const now = new Date("2026-12-06T10:00:00Z");
+const campaigns: Campaign[] = [
+  { key: "mega_sale", name: "Mega Sale", starts_on: "2026-08-20", peak_on: "2026-12-12", ends_on: "2026-12-12", keywords: [] },
+  { key: "musim_hujan", name: "Musim Hujan", starts_on: "2026-10-01", peak_on: "2027-01-15", ends_on: "2027-02-28", keywords: ["jas hujan", "payung"] },
+  { key: "ramadan_lebaran", name: "Ramadan", starts_on: "2027-01-10", peak_on: "2027-03-10", ends_on: "2027-03-25", keywords: ["mukena"] },
+  { key: "back_to_school", name: "Back to School", starts_on: "2027-06-15", peak_on: "2027-07-15", ends_on: "2027-08-05", keywords: ["tas sekolah"] },
+];
+const ctx = { usdToIdr: 16_000, campaigns, now };
+
+describe("toMonthly", () => {
+  it("scales shorter windows to 30 days and leaves months alone", () => {
+    expect(toMonthly(70, "last7Day")).toBeCloseTo(300);
+    expect(toMonthly(10, "lastDay")).toBe(300);
+    expect(toMonthly(500, "last30Day")).toBe(500);
+    expect(toMonthly(500, "2026-11")).toBe(500);
+    expect(toMonthly(null, "last7Day")).toBeNull();
+  });
+});
+
+describe("breakoutScore", () => {
+  it("rewards fast growth, newness and volume, and caps at 100", () => {
+    expect(breakoutScore({ growth: 300, launchDate: "2026-11-20", monthlySold: 300, now })).toBe(100);
+    expect(breakoutScore({ growth: 1000, launchDate: "2026-11-20", monthlySold: 5000, now })).toBe(100);
+  });
+  it("is low for old, flat, low-volume products", () => {
+    expect(breakoutScore({ growth: 0, launchDate: "2022-01-01", monthlySold: 20, now })).toBeLessThan(5);
+    expect(breakoutScore({ growth: null, launchDate: null, monthlySold: null, now })).toBe(0);
+  });
+  it("ignores negative growth", () => {
+    expect(breakoutScore({ growth: -68, launchDate: null, monthlySold: 0, now })).toBe(0);
+  });
+});
+
+describe("isSweetSpot", () => {
+  it("needs a comfortable price, a good rating and proven sales", () => {
+    expect(isSweetSpot({ priceIdr: 75_000, rating: 4.8, monthlySold: 200 })).toBe(true);
+    expect(isSweetSpot({ priceIdr: 29_999, rating: 4.9, monthlySold: 200 })).toBe(false);
+    expect(isSweetSpot({ priceIdr: 150_001, rating: 4.9, monthlySold: 200 })).toBe(false);
+    expect(isSweetSpot({ priceIdr: 75_000, rating: 4.6, monthlySold: 200 })).toBe(false);
+    expect(isSweetSpot({ priceIdr: 75_000, rating: 4.8, monthlySold: 9 })).toBe(false);
+  });
+  it("does not block on a missing rating, but does on missing sales", () => {
+    expect(isSweetSpot({ priceIdr: 75_000, rating: null, monthlySold: 50 })).toBe(true);
+    expect(isSweetSpot({ priceIdr: 75_000, rating: 4.9, monthlySold: null })).toBe(false);
+  });
+});
+
+describe("riskReason", () => {
+  it("flags numbers that do not add up", () => {
+    expect(riskReason({ units: 0, revenue: 50, avgPrice: null, rating: 4.8, monthlySold: 0 })).toMatch(/terjual 0/);
+    expect(riskReason({ units: 100, revenue: 100, avgPrice: 10, rating: 4.8, monthlySold: 100 })).toMatch(/harga rata-rata/);
+    expect(riskReason({ units: 5000, revenue: 50_000, avgPrice: 10, rating: 3.9, monthlySold: 5000 })).toMatch(/terjual besar/);
+    expect(riskReason({ units: null, revenue: null, avgPrice: null, rating: 3.7, monthlySold: null })).toBe("Rating rendah");
+  });
+  it("returns null for ordinary products", () => {
+    expect(riskReason({ units: 100, revenue: 1000, avgPrice: 10, rating: 4.8, monthlySold: 100 })).toBeNull();
+  });
+});
+
+describe("seasonalTag and campaigns", () => {
+  it("matches keywords in the title or category", () => {
+    expect(seasonalTag("Jas Hujan Ponco Dewasa", null, campaigns)).toBe("musim_hujan");
+    expect(seasonalTag("Kain", "Muslim > Mukena", campaigns)).toBe("ramadan_lebaran");
+    expect(seasonalTag("Kabel Charger", null, campaigns)).toBeNull();
+  });
+  it("counts days and decides which campaigns are near", () => {
+    expect(daysUntil("2026-12-12", now)).toBe(6);
+    expect(daysUntil("2026-12-01", now)).toBe(-5);
+    expect(campaignIsNear(campaigns[0], now)).toBe(true); // running
+    expect(campaignIsNear(campaigns[1], now)).toBe(true); // running
+    expect(campaignIsNear(campaigns[2], now)).toBe(true); // starts in 35 days
+    expect(campaignIsNear(campaigns[3], now)).toBe(false); // starts in ~190 days
+  });
+});
+
+describe("parseImport", () => {
+  const tiktok = {
+    productId: "111",
+    title: "Jas Hujan Ponco Anti Air",
+    url: "https://shop.example/p/111",
+    revenue: 4000,
+    unitsSold: 1000,
+    avgSellingPrice: 4,
+    revenueGrowthPercent: 200,
+    commissionRatePercent: 10,
+    launchDate: "2026-11-15",
+    categoryNames: ["Fashion", "Jas Hujan"],
+    period: "last30Day",
+    country: "ID",
+  };
+
+  it("normalises a TikTok Shop row (USD to IDR, monthly estimates, flags)", () => {
+    const { rows, platform } = parseImport(JSON.stringify([tiktok]), ctx);
+    expect(platform).toBe("tiktok");
+    const row = rows[0];
+    expect(row.price_idr).toBe(64_000);
+    expect(row.sold_month_est).toBe(1000);
+    expect(row.revenue_month_est_idr).toBe(64_000_000);
+    expect(row.category).toBe("Fashion › Jas Hujan");
+    expect(row.is_sweet_spot).toBe(true);
+    expect(row.is_breakout).toBe(true);
+    expect(row.seasonal_tag).toBe("musim_hujan");
+    expect(row.is_risky).toBe(false);
+  });
+
+  it("normalises a Shopee row and keeps sales empty", () => {
+    const shopee = { type: "product", itemId: "9", shopId: "7", title: "Kaos Polos", price: 45_000, originalPrice: 60_000, rating: 4.8, currency: "IDR", location: "Jakarta Barat", imageUrl: "https://img.example/a.jpg" };
+    const { rows, platform } = parseImport(JSON.stringify({ items: [shopee] }), ctx);
+    expect(platform).toBe("shopee");
+    expect(rows[0].price_idr).toBe(45_000);
+    expect(rows[0].sold_month_est).toBeNull();
+    expect(rows[0].is_sweet_spot).toBe(false); // no sales data, so no "Siap Affiliate"
+  });
+
+  it("skips non-rupiah Shopee rows, duplicates and unknown shapes", () => {
+    const sg = { itemId: "1", title: "Case", price: 10, currency: "SGD" };
+    const dup = [tiktok, { ...tiktok }, sg, { foo: 1 }, null];
+    const { rows, total, skipped } = parseImport(JSON.stringify(dup), ctx);
+    expect(rows).toHaveLength(1);
+    expect(total).toBe(5);
+    expect(skipped).toBe(4);
+  });
+
+  it("reports readable errors", () => {
+    expect(parseImport("not json", ctx).error).toMatch(/JSON/);
+    expect(parseImport("{}", ctx).error).toMatch(/array/);
+    expect(parseImport("[{\"a\":1}]", ctx).error).toMatch(/Tidak ada produk/);
+  });
+});
