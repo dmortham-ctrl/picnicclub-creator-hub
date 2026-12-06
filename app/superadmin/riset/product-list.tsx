@@ -7,7 +7,7 @@ import { ProductCard, ProductRow } from "./product-card";
 import { ProductDetail } from "./product-detail";
 import { downloadCsv, leafCategory, productsToCsv } from "./format";
 import { topCategory, type Platform } from "@/lib/research";
-import { CATEGORY_TOPS, subCategory } from "@/lib/categories";
+import { CATEGORY_TOPS, subCategory, subsOf } from "@/lib/categories";
 
 const PAGE_SIZE = 24;
 
@@ -46,15 +46,16 @@ export function ProductList({ base, initialChips = [], initialSort = "revenue", 
     for (const chip of CHIPS) result[chip.key] = inPlatform.filter((product) => matchesChip(product, chip.key, nearKeys)).length;
     return result;
   }, [inPlatform, nearKeys]);
-  // TrendHunter's 16 categories in their order; anything outside them (should not happen) goes last.
+  // All TikTok Shop top categories in the sitemap's order (empty ones dimmed); anything outside them (should not happen) goes last.
   const categories = useMemo(() => {
     const tally = new Map<string, number>();
     for (const product of inPlatform) tally.set(topCategory(product.category), (tally.get(topCategory(product.category)) ?? 0) + 1);
     const known = CATEGORY_TOPS.map((name): [string, number] => [name, tally.get(name) ?? 0]);
-    const extra = [...tally.entries()].filter(([name]) => !(CATEGORY_TOPS as readonly string[]).includes(name) && name !== "Lainnya").sort((a, b) => b[1] - a[1]);
+    const extra = [...tally.entries()].filter(([name]) => !CATEGORY_TOPS.includes(name) && name !== "Lainnya").sort((a, b) => b[1] - a[1]);
     return [...known, ...extra];
   }, [inPlatform]);
 
+  // Every sub-category of the chosen top (empty ones dimmed), plus "Lainnya" for products only matched at the top level.
   const subs = useMemo(() => {
     if (!category) return [];
     const tally = new Map<string, number>();
@@ -63,7 +64,8 @@ export function ProductList({ base, initialChips = [], initialSort = "revenue", 
       const name = subCategory(product.category) ?? "Lainnya";
       tally.set(name, (tally.get(name) ?? 0) + 1);
     }
-    return [...tally.entries()].sort((a, b) => b[1] - a[1]);
+    const names = [...subsOf(category), ...[...tally.keys()].filter((name) => !subsOf(category).includes(name))];
+    return names.map((name): [string, number] => [name, tally.get(name) ?? 0]).filter(([name, count]) => count > 0 || name !== "Lainnya");
   }, [inPlatform, category]);
 
   const filtered = useMemo(() => {
@@ -137,11 +139,11 @@ export function ProductList({ base, initialChips = [], initialSort = "revenue", 
           </div>
         )}
 
-        {subs.length > 1 && (
+        {subs.length > 0 && (
           <div className="th-cats th-subcats" role="group" aria-label={`Sub-kategori ${leafCategory(category)}`}>
             <button type="button" className={sub === "" ? "on" : ""} aria-pressed={sub === ""} onClick={() => { setSub(""); reset(); }}>Semua {leafCategory(category)}</button>
             {subs.map(([name, count]) => (
-              <button key={name} type="button" className={sub === name ? "on" : ""} aria-pressed={sub === name} onClick={() => { setSub(sub === name ? "" : name); reset(); }}>
+              <button key={name} type="button" className={`${sub === name ? "on" : ""}${count === 0 ? " empty" : ""}`} aria-pressed={sub === name} onClick={() => { setSub(sub === name ? "" : name); reset(); }}>
                 {name} <span>{count}</span>
               </button>
             ))}

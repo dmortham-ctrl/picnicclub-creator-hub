@@ -16,7 +16,7 @@ import {
   trendBadge,
   type Campaign,
 } from "@/lib/research";
-import { categorize, classifyTitle, subCategory, CATEGORY_TOPS } from "@/lib/categories";
+import { categorize, classifyTitle, subCategory, subsOf, CATEGORY_TOPS } from "@/lib/categories";
 
 const now = new Date("2026-12-06T10:00:00Z");
 const campaigns: Campaign[] = [
@@ -116,7 +116,7 @@ describe("parseImport", () => {
     expect(row.price_idr).toBe(64_000);
     expect(row.sold_month_est).toBe(1000);
     expect(row.revenue_month_est_idr).toBe(64_000_000);
-    expect(row.category).toBe("Peralatan Rumah Tangga › Jas Hujan");
+    expect(row.category).toBe("Olahraga & Outdoor › Pakaian Olahraga & Outdoor");
     expect(row.is_sweet_spot).toBe(true);
     expect(row.is_breakout).toBe(true);
     expect(row.seasonal_tag).toBe("musim_hujan");
@@ -158,7 +158,7 @@ describe("TikTok Shop keyword search rows (lifetime sold)", () => {
     expect(row.sold_period).toBe(120);
     expect(row.sold_month_est).toBeNull();
     expect(row.revenue_month_est_idr).toBeNull();
-    expect(row.category).toBe("Peralatan Rumah Tangga › Payung");
+    expect(row.category).toBe("Perlengkapan Rumah › Lain-lain Rumah Tangga");
     expect(row.shop_name).toBe("Toko Payung");
     expect(row.is_sweet_spot).toBe(true);
     expect(row.seasonal_tag).toBe("musim_hujan");
@@ -264,48 +264,56 @@ describe("isJunkListing", () => {
   });
 });
 
-describe("categories (own two-level tree)", () => {
+describe("categories (TikTok Shop Indonesia tree)", () => {
   const cases: [string, string][] = [
-    ["Jas Hujan Pria Wanita Setelan Celana PVC Anti Rembes", "Peralatan Rumah Tangga › Jas Hujan"],
-    ["Payung Lipat Otomatis Anti UV", "Peralatan Rumah Tangga › Payung"],
-    ["Verturewire Rak Payung Besi Model Bulat", "Peralatan Rumah Tangga › Organizer & Penyimpanan"],
-    ["Kalender Meja 2027 Aesthetic", "Koleksi, Hobi & Hewan Peliharaan › Kalender"],
-    ["Buku Agenda 2027 A5 Planner 365 Hari", "Koleksi, Hobi & Hewan Peliharaan › Planner & Agenda"],
-    ["Tas Selempang Wanita Mini Sling Bag", "Tas, Koper & Aksesoris Fashion › Tas"],
-    ["Tas Selempang Pria Waist bag", "Tas, Koper & Aksesoris Fashion › Tas"],
-    ["Celana Dalam Wanita Katun Set 3pcs", "Pakaian Wanita › Pakaian Dalam"],
-    ["Rok Plisket Wanita Panjang", "Pakaian Wanita › Rok"],
-    ["Celana Kulot Wanita High Waist", "Pakaian Wanita › Celana"],
-    ["Kemeja Oversize Wanita Polos", "Pakaian Wanita › Atasan"],
-    ["Baju Setelan Anak Laki-laki Kaos Celana", "Ibu, Bayi & Anak › Pakaian Anak"],
-    ["Serum Niacinamide 10% Brightening 20ml", "Kecantikan & Perawatan Diri › Skincare"],
-    ["Hampers Natal Parcel Kado Premium", "Perlengkapan Rumah & Dapur › Hampers & Kado"],
-    ["Vixplorn Set Sendok Garpu Natal Stainless", "Perlengkapan Rumah & Dapur › Alat Makan & Minum"],
-    ["Tudung Saji Lipat Anti Lalat", "Perlengkapan Rumah & Dapur › Alat Masak"],
-    ["Gamis Syari Wanita Set Hijab Pashmina", "Fashion Muslim › Busana Muslim"],
-    ["Kaos Kaki Pria Katun Panjang", "Sepatu & Alas Kaki › Kaos Kaki"],
-    ["Sepatu Sneakers Pria Putih", "Sepatu & Alas Kaki › Sepatu"],
-    ["Celana Chino Pria Slimfit", "Pakaian Pria › Celana"],
-    ["(Promo Special) Goto Payung Lipat Polos Anti UV", "Peralatan Rumah Tangga › Payung"],
-    ["Martinversa Tas Laptop 14 Inchi Pria Wanita", "Komputer, Laptop & Gaming › Laptop & Komputer"],
-    ["Autocover Cover Mobil FORTUNER Body Car", "Otomotif & Aksesoris Motor/Mobil › Cover & Pelindung"],
+    ["Jas Hujan Pria Wanita Setelan Celana PVC Anti Rembes", "Olahraga & Outdoor › Pakaian Olahraga & Outdoor"],
+    ["Asadtsu Celana Jas Hujan Saja", "Olahraga & Outdoor › Pakaian Olahraga & Outdoor"],
+    ["Payung Lipat Otomatis Anti UV", "Perlengkapan Rumah › Lain-lain Rumah Tangga"],
+    ["Verturewire Rak Payung Besi Model Bulat", "Perlengkapan Rumah › Organizer Rumah"],
+    ["Kalender Meja 2027 Aesthetic", "Komputer & Peralatan Kantor › Alat Tulis & Perlengkapan Kantor"],
+    ["Tas Selempang Wanita Mini Sling Bag", "Tas & Koper › Tas Wanita"],
+    ["Tas Selempang Pria Waist bag", "Tas & Koper › Tas Pria"],
+    ["Martinversa Tas Laptop 14 Inchi Pria Wanita", "Tas & Koper › Tas Fungsional"],
+    ["Celana Dalam Wanita Katun Set 3pcs", "Pakaian & Dalaman Wanita › Pakaian Dalam Wanita"],
+    ["Rok Plisket Wanita Panjang", "Pakaian & Dalaman Wanita › Bawahan Wanita"],
+    ["Celana Chino Pria Slimfit", "Pakaian & Dalaman Pria › Bawahan Pria"],
+    ["Kemeja Oversize Wanita Polos", "Pakaian & Dalaman Wanita › Atasan Wanita"],
+    ["Kaos Kaki Pria Katun Panjang", "Pakaian & Dalaman Pria › Pakaian Dalam & Kaus Kaki Pria"],
+    ["Sepatu Sneakers Pria Putih", "Sepatu › Sepatu Pria"],
+    ["Baju Setelan Anak Laki-laki Kaos Celana", "Fashion Anak › Pakaian Anak Laki-laki"],
+    ["Gamis Syari Wanita Set", "Fashion Muslim › Pakaian Muslim Wanita"],
+    ["Serum Niacinamide 10% Brightening 20ml", "Kecantikan & Perawatan Pribadi › Skincare"],
+    ["MS Glow For Men Skincare Paket Complete", "Kecantikan & Perawatan Pribadi › Perawatan Pria"],
+    ["Hampers Natal Parcel Kado Premium", "Perlengkapan Rumah › Perlengkapan Pesta & Perayaan"],
+    ["Vixplorn Set Sendok Garpu Natal Stainless", "Perlengkapan Dapur › Alat Makan & Peralatan Meja"],
+    ["[GRATIS HIASAN NATAL] HOMESTUFF Mug Keramik Natal", "Perlengkapan Dapur › Peralatan Minum"],
+    ["Tudung Saji Lipat Anti Lalat", "Perlengkapan Dapur › Alat & Gadget Dapur"],
+    ["Toples Karakter Natal 3D Toples Permen Cokelat Hampers", "Perlengkapan Dapur › Alat & Gadget Dapur"],
+    ["Mainan Kucing Bola Berbulu", "Perlengkapan Hewan Peliharaan › Aksesoris Anjing & Kucing"],
+    ["Autocover Cover Mobil FORTUNER Body Car", "Otomotif & Motor › Aksesoris Eksterior Mobil"],
+    ["(Promo Special) Goto Payung Lipat Polos Anti UV", "Perlengkapan Rumah › Lain-lain Rumah Tangga"],
+    ["Kahf Bright Fresh Sunscreen Serum SPF 50", "Kecantikan & Perawatan Pribadi › Skincare"],
   ];
   it.each(cases)("%s -> %s", (title, expected) => expect(classifyTitle(title)).toBe(expected));
 
-  it("falls back to the source's top level, then null", () => {
-    expect(categorize("Produk aneh tanpa kata kunci", "Rumah Tangga › Apapun")).toBe("Peralatan Rumah Tangga");
-    expect(categorize("Produk aneh tanpa kata kunci", null)).toBeNull();
+  it("copies TikTok Shop's tree: 28 tops, every title result exists in it", () => {
+    expect(CATEGORY_TOPS).toHaveLength(28);
+    for (const [title] of cases) {
+      const [top, sub] = (classifyTitle(title) ?? "").split(" › ");
+      expect(CATEGORY_TOPS).toContain(top);
+      expect(subsOf(top)).toContain(sub);
+    }
   });
-  it("only ever returns TrendHunter's 16 top categories", () => {
-    for (const [title] of cases) expect(CATEGORY_TOPS as readonly string[]).toContain(classifyTitle(title)?.split(" › ")[0]);
-    expect(CATEGORY_TOPS).toHaveLength(16);
+  it("falls back to the source's top level, then null", () => {
+    expect(categorize("Xyzzy Foobar", "Rumah Tangga › Apapun")).toBe("Perlengkapan Rumah");
+    expect(categorize("Xyzzy Foobar", null)).toBeNull();
   });
   it("splits levels", () => {
-    expect(subCategory("Pakaian Wanita › Celana")).toBe("Celana");
-    expect(subCategory("Pakaian Wanita")).toBeNull();
+    expect(subCategory("Pakaian & Dalaman Wanita › Bawahan Wanita")).toBe("Bawahan Wanita");
+    expect(subCategory("Pakaian & Dalaman Wanita")).toBeNull();
   });
   it("is applied by parseImport (Shopee has no source category)", () => {
     const parsed = parseImport(JSON.stringify([{ itemId: 5, name: "Rok Plisket Wanita", price: 60000, currency: "IDR", historicalSoldEstimated: "1k+" }]), { usdToIdr: 16000, campaigns: [] });
-    expect(parsed.rows[0].category).toBe("Pakaian Wanita › Rok");
+    expect(parsed.rows[0].category).toBe("Pakaian & Dalaman Wanita › Bawahan Wanita");
   });
 });

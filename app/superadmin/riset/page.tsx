@@ -22,7 +22,7 @@ function TopTen({ platform, onDetail }: { platform: Platform; onDetail: (p: Prod
   const own = useMemo(() => products.filter((product) => product.platform === platform), [products, platform]);
   const categories = useMemo(() => {
     const present = new Set(own.map((product) => topCategory(product.category)));
-    return [...CATEGORY_TOPS.filter((name) => present.has(name)), ...[...present].filter((name) => !(CATEGORY_TOPS as readonly string[]).includes(name)).sort()];
+    return [...CATEGORY_TOPS.filter((name) => present.has(name)), ...[...present].filter((name) => !CATEGORY_TOPS.includes(name)).sort()];
   }, [own]);
   const top = useMemo(() => sortProducts(own.filter((product) => !category || topCategory(product.category) === category), sort).slice(0, 10), [own, category, sort]);
 
