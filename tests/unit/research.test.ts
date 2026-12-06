@@ -8,6 +8,8 @@ import {
   riskReason,
   seasonalTag,
   toMonthly,
+  topCategory,
+  trendBadge,
   type Campaign,
 } from "@/lib/research";
 
@@ -138,5 +140,18 @@ describe("parseImport", () => {
     expect(parseImport("not json", ctx).error).toMatch(/JSON/);
     expect(parseImport("{}", ctx).error).toMatch(/array/);
     expect(parseImport("[{\"a\":1}]", ctx).error).toMatch(/Tidak ada produk/);
+  });
+});
+
+describe("trendBadge and topCategory", () => {
+  it("labels fast growers and steady sellers", () => {
+    expect(trendBadge({ growth_percent: 80, sold_month_est: 10 })).toBe("Sedang naik");
+    expect(trendBadge({ growth_percent: 5, sold_month_est: 500 })).toBe("Ramai dicari");
+    expect(trendBadge({ growth_percent: null, sold_month_est: 20 })).toBeNull();
+  });
+  it("takes the first level of a category path", () => {
+    expect(topCategory("Fashion › Jas Hujan")).toBe("Fashion");
+    expect(topCategory(null)).toBe("Lainnya");
+    expect(topCategory("")).toBe("Lainnya");
   });
 });

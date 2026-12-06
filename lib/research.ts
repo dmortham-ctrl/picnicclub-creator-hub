@@ -117,6 +117,19 @@ export function seasonalTag(title: string, category: string | null, campaigns: C
   return null;
 }
 
+/** "Ramai dicari" = steady high monthly sales, "Sedang naik" = sales growing. Null when neither. */
+export function trendBadge(input: { growth_percent: number | null; sold_month_est: number | null }): "Ramai dicari" | "Sedang naik" | null {
+  if (input.growth_percent !== null && input.growth_percent >= 50) return "Sedang naik";
+  if (input.sold_month_est !== null && input.sold_month_est >= 300) return "Ramai dicari";
+  return null;
+}
+
+/** First level of a category path such as "Fashion › Jas Hujan"; "Lainnya" when unknown. */
+export function topCategory(category: string | null): string {
+  const first = category?.split("›")[0]?.trim();
+  return first || "Lainnya";
+}
+
 /** Days until a date (negative = past), counted in whole days. */
 export function daysUntil(date: string, now: Date): number {
   const day = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
