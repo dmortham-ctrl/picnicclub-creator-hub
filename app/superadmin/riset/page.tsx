@@ -49,7 +49,7 @@ function TopTen({ platform, onDetail }: { platform: Platform; onDetail: (p: Prod
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {product.image_url ? <img src={product.image_url} alt="" width={40} height={40} loading="lazy" referrerPolicy="no-referrer" /> : <span className="th-noimg-s" />}
                 <span className="th-top-t"><strong>{product.title}</strong><small>{leafCategory(product.category) ?? "–"}</small></span>
-                <span className="th-top-n"><strong>{rupiahShort(sales.revenue)}</strong><small>{sales.sold === null ? "–" : `${countShort(sales.sold)} terjual${sales.monthly ? "" : " total"}`}</small></span>
+                <span className="th-top-n"><strong>{rupiahShort(sales.revenue)}</strong><small>{sales.sold === null ? "–" : `${sales.text.replace(/^\+/, "")} terjual${sales.monthly ? "" : " total"}`}</small></span>
               </button>
             </li>
             );

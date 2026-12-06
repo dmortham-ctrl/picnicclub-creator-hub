@@ -60,7 +60,7 @@ export function ProductDetail({ product, saved, campaignName, onSave, onClose }:
         </div>
         <dl className="th-detail-grid">
           <div><dt>Harga</dt><dd>{rupiah(product.price_idr)}</dd></div>
-          <div><dt>{sales.monthly ? "Terjual per bulan (est)" : "Terjual total"}</dt><dd>{sales.sold === null ? "–" : countShort(sales.sold)}</dd></div>
+          <div><dt>{sales.monthly ? "Terjual per bulan (est)" : "Terjual total"}</dt><dd>{sales.text.replace(/^\+/, "")}</dd></div>
           <div><dt>{sales.monthly ? "Omzet per bulan (est)" : "Omzet total (est)"}</dt><dd>{rupiahShort(sales.revenue)}</dd></div>
           <div><dt>Pertumbuhan</dt><dd>{product.growth_percent === null ? "–" : `${product.growth_percent >= 0 ? "+" : ""}${Math.round(product.growth_percent)}%`}</dd></div>
           <div><dt>Skor potensi</dt><dd>{product.breakout_score}</dd></div>

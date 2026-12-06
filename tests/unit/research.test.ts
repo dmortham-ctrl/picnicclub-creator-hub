@@ -5,6 +5,7 @@ import {
   daysUntil,
   isSweetSpot,
   parseImport,
+  parseSoldBracket,
   riskReason,
   seasonalTag,
   toMonthly,
@@ -168,6 +169,34 @@ describe("TikTok Shop keyword search rows (lifetime sold)", () => {
   it("needs a minimum total sold when only a lifetime total exists", () => {
     expect(isSweetSpot({ priceIdr: 59_000, rating: 4.9, monthlySold: null, soldTotal: 19 })).toBe(false);
     expect(isSweetSpot({ priceIdr: 59_000, rating: 4.9, monthlySold: null, soldTotal: 20 })).toBe(true);
+  });
+});
+
+describe("Shopee bracket rows (gio21/shopee-scraper)", () => {
+  const row = { name: "Jas Hujan Stelan Tahan Air", price: 69379, priceMax: 76250, currency: "IDR", originalPrice: 125000, discountPercent: 44, isOnSale: true, historicalSoldEstimated: "50k+", reviewCount: 69953, rating: 4.77, shopName: "TOKOGNA", location: "Kab. Kebumen", itemId: 26114681552, shopId: 140064278, url: "https://shopee.co.id/x-i.1.2", images: ["https://img.example/a.jpg"] };
+
+  it("reads numeric ids, the lower-bound sold bracket and a gallery image", () => {
+    const { rows, platform } = parseImport(JSON.stringify([row]), ctx);
+    expect(platform).toBe("shopee");
+    const r = rows[0];
+    expect(r.external_id).toBe("26114681552");
+    expect(r.shop_id).toBe("140064278");
+    expect(r.title).toBe("Jas Hujan Stelan Tahan Air");
+    expect(r.sold_period).toBe(50_000);
+    expect(r.sold_month_est).toBeNull();
+    expect(r.image_url).toBe("https://img.example/a.jpg");
+    expect(r.source).toBe("gio21/shopee-scraper");
+    expect(r.seasonal_tag).toBe("musim_hujan");
+    expect(r.raw).not.toHaveProperty("images");
+  });
+  it("turns brackets into lower bounds and ignores unusable ones", () => {
+    expect(parseSoldBracket("500+")).toBe(500);
+    expect(parseSoldBracket("1k+")).toBe(1000);
+    expect(parseSoldBracket("2.5k+")).toBe(2500);
+    expect(parseSoldBracket("1m+")).toBe(1_000_000);
+    expect(parseSoldBracket("<100")).toBeNull();
+    expect(parseSoldBracket("")).toBeNull();
+    expect(parseSoldBracket(null)).toBeNull();
   });
 });
 

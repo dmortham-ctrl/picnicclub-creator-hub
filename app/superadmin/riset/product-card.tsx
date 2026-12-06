@@ -45,7 +45,7 @@ export function ProductCard({ product, saved, campaignName, onSave, onDetail }: 
           {discounted && <s>{rupiah(product.original_price_idr)}</s>}
         </p>
         <dl className="th-stats">
-          <div><dt>{sales.monthly ? "Terjual per bulan" : "Terjual total"}</dt><dd>{sales.sold === null ? "–" : `${sales.monthly ? "+" : ""}${countShort(sales.sold)}`}</dd></div>
+          <div><dt>{sales.monthly ? "Terjual per bulan" : "Terjual total"}</dt><dd>{sales.text}</dd></div>
           <div><dt>{sales.monthly ? "Estimasi pendapatan" : "Estimasi omzet total"}</dt><dd>{rupiahShort(sales.revenue)}</dd></div>
           <div><dt>Rating</dt><dd>{product.rating === null ? "–" : product.rating}{product.review_count ? <small> ({countShort(product.review_count)})</small> : null}</dd></div>
           <div><dt>Skor potensi</dt><dd>{product.breakout_score}</dd></div>
@@ -72,7 +72,7 @@ export function ProductRow({ product, saved, campaignName, onSave, onDetail }: C
         <Tags product={product} campaignName={campaignName} />
       </td>
       <td className="n">{rupiah(product.price_idr)}</td>
-      <td className="n">{sales.sold === null ? "–" : countShort(sales.sold)}{sales.monthly ? "" : <small title="Total sejak produk dijual"> total</small>}</td>
+      <td className="n">{sales.text.replace(/^\+/, "")}{sales.monthly ? "" : <small title="Total sejak produk dijual"> total</small>}</td>
       <td className="n">{rupiahShort(sales.revenue)}</td>
       <td className="n">{product.growth_percent === null ? "–" : `${product.growth_percent >= 0 ? "+" : ""}${Math.round(product.growth_percent)}%`}</td>
       <td className="n">{product.rating ?? "–"}</td>

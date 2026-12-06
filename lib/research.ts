@@ -66,6 +66,7 @@ const num = (value: unknown): number | null => {
   return typeof n === "number" && Number.isFinite(n) ? n : null;
 };
 const str = (value: unknown): string | null => (typeof value === "string" && value.trim() ? value.trim() : null);
+const idStr = (value: unknown): string | null => (typeof value === "number" && Number.isFinite(value) ? String(value) : str(value));
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 const rounded = (n: number | null) => (n === null ? null : Math.round(n));
 
@@ -206,16 +207,33 @@ export function fromTikTok(row: RawRow, ctx: ImportContext): ResearchRow | null 
   );
 }
 
-/** lergassy/shopee-scraper (IDR prices; Shopee hides units sold from logged-out visitors). */
+/** "50k+" -> 50000, "1m+" -> 1000000, "500+" -> 500. "<100" and anything unreadable -> null (no usable lower bound). */
+export function parseSoldBracket(value: unknown): number | null {
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  if (typeof value !== "string") return null;
+  const match = value.trim().toLowerCase().match(/^(\d+(?:[.,]\d+)?)\s*([kmb])?\+?$/);
+  if (!match) return null;
+  const base = Number(match[1].replace(",", "."));
+  const factor = match[2] === "k" ? 1e3 : match[2] === "m" ? 1e6 : match[2] === "b" ? 1e9 : 1;
+  return Math.round(base * factor);
+}
+
+/**
+ * Shopee scrapers (IDR prices). Shopee hides exact units sold from logged-out visitors:
+ * lergassy/shopee-scraper gives no sales; gio21/shopee-scraper gives a lower-bound bracket ("50k+").
+ */
 export function fromShopee(row: RawRow, ctx: ImportContext): ResearchRow | null {
-  const id = str(row.itemId);
-  const title = str(row.title);
+  const id = idStr(row.itemId);
+  const title = str(row.title) ?? str(row.name);
   if (!id || !title) return null;
   const currency = str(row.currency);
   if (currency && currency !== "IDR") return null;
   const price = num(row.price);
   const original = num(row.originalPrice);
-  const sold = num(row.sold) ?? num(row.historicalSold) ?? num(row.unitsSold);
+  const sold = num(row.sold) ?? num(row.historicalSold) ?? num(row.unitsSold) ?? parseSoldBracket(row.historicalSoldEstimated);
+  const images = Array.isArray(row.images) ? row.images.filter((url): url is string => typeof url === "string") : [];
+  const { images: _images, ...rawRow } = row;
+  void _images;
   const nowIso = (ctx.now ?? new Date()).toISOString();
   return finish(
     {
@@ -223,24 +241,24 @@ export function fromShopee(row: RawRow, ctx: ImportContext): ResearchRow | null 
       external_id: id,
       title,
       category: str(row.category),
-      image_url: str(row.imageUrl),
+      image_url: str(row.imageUrl) ?? images[0] ?? null,
       product_url: str(row.url),
-      shop_id: str(row.shopId),
+      shop_id: idStr(row.shopId),
       shop_name: str(row.shopName),
       location: str(row.location),
       price_idr: rounded(price),
       original_price_idr: rounded(original),
       rating: num(row.rating),
       review_count: rounded(num(row.reviewCount) ?? num(row.ratingCount)),
-      period: null,
+      period: sold === null ? null : "total",
       sold_period: rounded(sold),
-      sold_month_est: null, // a lifetime total, not a monthly figure: no monthly estimate without history
+      sold_month_est: null, // a lifetime total (or its lower bound), not a monthly figure: no monthly estimate without history
       revenue_month_est_idr: null,
       growth_percent: null,
       commission_percent: null,
       launch_date: null,
-      source: "lergassy/shopee-scraper",
-      raw: row,
+      source: "historicalSoldEstimated" in row || "name" in row ? "gio21/shopee-scraper" : "lergassy/shopee-scraper",
+      raw: rawRow,
       last_scraped_at: nowIso,
       _units: sold,
       _revenue: null,

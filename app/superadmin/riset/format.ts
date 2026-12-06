@@ -25,10 +25,12 @@ export function countShort(n: number | null): string {
  * Sales figures for display. Sources with a monthly window give sold/revenue per month; sources that only
  * report a lifetime total (e.g. TikTok Shop search) fall back to "total" figures, labelled as such.
  */
-export function salesOf(p: Product): { sold: number | null; revenue: number | null; monthly: boolean } {
-  if (p.sold_month_est !== null) return { sold: p.sold_month_est, revenue: p.revenue_month_est_idr, monthly: true };
+export function salesOf(p: Product): { sold: number | null; revenue: number | null; monthly: boolean; text: string } {
+  if (p.sold_month_est !== null) return { sold: p.sold_month_est, revenue: p.revenue_month_est_idr, monthly: true, text: `+${countShort(p.sold_month_est)}` };
   const revenue = p.price_idr !== null && p.sold_period !== null ? p.price_idr * p.sold_period : null;
-  return { sold: p.sold_period, revenue, monthly: false };
+  // Shopee only reports a lower-bound bracket ("50k+"), so mark it with a plus.
+  const text = p.sold_period === null ? "–" : `${countShort(p.sold_period)}${p.platform === "shopee" ? "+" : ""}`;
+  return { sold: p.sold_period, revenue, monthly: false, text };
 }
 
 export const platformName = (platform: Platform | string) => (platform === "shopee" ? "Shopee" : platform === "tiktok" ? "TikTok Shop" : platform);
