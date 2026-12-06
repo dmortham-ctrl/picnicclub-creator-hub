@@ -16,6 +16,7 @@ import {
   trendBadge,
   type Campaign,
 } from "@/lib/research";
+import { categorize, classifyTitle, subCategory } from "@/lib/categories";
 
 const now = new Date("2026-12-06T10:00:00Z");
 const campaigns: Campaign[] = [
@@ -115,7 +116,7 @@ describe("parseImport", () => {
     expect(row.price_idr).toBe(64_000);
     expect(row.sold_month_est).toBe(1000);
     expect(row.revenue_month_est_idr).toBe(64_000_000);
-    expect(row.category).toBe("Fashion › Jas Hujan");
+    expect(row.category).toBe("Jas Hujan & Payung › Jas Hujan");
     expect(row.is_sweet_spot).toBe(true);
     expect(row.is_breakout).toBe(true);
     expect(row.seasonal_tag).toBe("musim_hujan");
@@ -157,7 +158,7 @@ describe("TikTok Shop keyword search rows (lifetime sold)", () => {
     expect(row.sold_period).toBe(120);
     expect(row.sold_month_est).toBeNull();
     expect(row.revenue_month_est_idr).toBeNull();
-    expect(row.category).toBe("Otomotif › Aksesoris");
+    expect(row.category).toBe("Jas Hujan & Payung › Payung");
     expect(row.shop_name).toBe("Toko Payung");
     expect(row.is_sweet_spot).toBe(true);
     expect(row.seasonal_tag).toBe("musim_hujan");
@@ -260,5 +261,42 @@ describe("isJunkListing", () => {
   it("is applied by parseImport", () => {
     const parsed = parseImport(JSON.stringify([{ product_id: "9", title: "[GIFT - DO NOT BUY] Payung", currency: "IDR", price: 950000, sold_count: 500, _meta: { status: "ok" } }]), { usdToIdr: 16000, campaigns: [] });
     expect(parsed.rows).toHaveLength(0);
+  });
+});
+
+describe("categories (own two-level tree)", () => {
+  const cases: [string, string][] = [
+    ["Jas Hujan Pria Wanita Setelan Celana PVC Anti Rembes", "Jas Hujan & Payung › Jas Hujan"],
+    ["Payung Lipat Otomatis Anti UV", "Jas Hujan & Payung › Payung"],
+    ["Verturewire Rak Payung Besi Model Bulat", "Rumah Tangga › Organizer & Penyimpanan"],
+    ["Kalender Meja 2027 Aesthetic", "Office & Stationery › Kalender"],
+    ["Buku Agenda 2027 A5 Planner 365 Hari", "Office & Stationery › Planner & Agenda"],
+    ["Tas Selempang Wanita Mini Sling Bag", "Fashion Wanita › Tas"],
+    ["Tas Selempang Pria Waist bag", "Fashion Pria › Tas"],
+    ["Celana Dalam Wanita Katun Set 3pcs", "Fashion Wanita › Pakaian Dalam"],
+    ["Rok Plisket Wanita Panjang", "Fashion Wanita › Rok"],
+    ["Celana Kulot Wanita High Waist", "Fashion Wanita › Celana"],
+    ["Kemeja Oversize Wanita Polos", "Fashion Wanita › Atasan"],
+    ["Baju Setelan Anak Laki-laki Kaos Celana", "Fashion Anak & Bayi › Pakaian Anak"],
+    ["Serum Niacinamide 10% Brightening 20ml", "Kecantikan › Skincare"],
+    ["Hampers Natal Parcel Kado Premium", "Perlengkapan Pesta › Hampers & Kado"],
+    ["Vixplorn Set Sendok Garpu Natal Stainless", "Dapur › Alat Makan & Minum"],
+    ["Tudung Saji Lipat Anti Lalat", "Dapur › Alat Masak"],
+    ["Martinversa Tas Laptop 14 Inchi Pria Wanita", "Elektronik › Komputer & Laptop"],
+    ["Autocover Cover Mobil FORTUNER Body Car", "Otomotif › Cover & Pelindung"],
+  ];
+  it.each(cases)("%s -> %s", (title, expected) => expect(classifyTitle(title)).toBe(expected));
+
+  it("falls back to the source's top level, then null", () => {
+    expect(categorize("Produk aneh tanpa kata kunci", "Rumah Tangga › Apapun")).toBe("Rumah Tangga");
+    expect(categorize("Produk aneh tanpa kata kunci", null)).toBeNull();
+  });
+  it("splits levels", () => {
+    expect(subCategory("Fashion Wanita › Celana")).toBe("Celana");
+    expect(subCategory("Fashion Wanita")).toBeNull();
+  });
+  it("is applied by parseImport (Shopee has no source category)", () => {
+    const parsed = parseImport(JSON.stringify([{ itemId: 5, name: "Rok Plisket Wanita", price: 60000, currency: "IDR", historicalSoldEstimated: "1k+" }]), { usdToIdr: 16000, campaigns: [] });
+    expect(parsed.rows[0].category).toBe("Fashion Wanita › Rok");
   });
 });

@@ -824,6 +824,8 @@ body { overflow-x: clip; }
 .th-chips button.on, .th-cats button.on { background: var(--th-indigo-soft); border-color: var(--th-indigo); color: var(--th-indigo); }
 .th-chips button span, .th-cats button span { color: var(--muted); margin-left: 3px; font-weight: 700; }
 .th-cats button { font-size: 12px; padding: 5px 12px; }
+.th-subcats { padding-left: 12px; border-left: 3px solid var(--th-indigo-soft); }
+.th-subcats button { font-size: 11.5px; padding: 4px 11px; background: transparent; }
 .th-niche { display: inline-flex; border: 1px solid var(--th-line); background: #fff; border-radius: 999px; overflow: hidden; }
 .th-niche.on { border-color: var(--th-indigo); background: var(--th-indigo-soft); }
 .th-niche button { appearance: none; border: 0; background: transparent; font-size: 12px; font-weight: 600; padding: 5px 10px; cursor: pointer; color: inherit; }

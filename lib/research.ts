@@ -8,6 +8,8 @@
  * All sales numbers are estimates and are labelled that way in the UI.
  */
 
+import { categorize } from "@/lib/categories";
+
 export type Platform = "shopee" | "tiktok";
 
 export type Campaign = {
@@ -176,7 +178,9 @@ export function rescore(row: Omit<ResearchRow, Scored>, extra: { units: number |
 
 function finish(base: Unscored, ctx: ImportContext): ResearchRow {
   const { _units, _revenue, _avg, ...row } = base;
-  return rescore(row, { units: _units, revenue: _revenue, avg: _avg }, ctx);
+  const scored = rescore(row, { units: _units, revenue: _revenue, avg: _avg }, ctx);
+  // Our own category tree ("Fashion Wanita › Celana") replaces the source's one-level, often wrong, category.
+  return { ...scored, category: categorize(row.title, row.category) };
 }
 
 export type PriorSales = { sold_period: number | null; sold_month_est: number | null; last_scraped_at: string };

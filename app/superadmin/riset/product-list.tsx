@@ -7,6 +7,7 @@ import { ProductCard, ProductRow } from "./product-card";
 import { ProductDetail } from "./product-detail";
 import { downloadCsv, leafCategory, productsToCsv } from "./format";
 import { topCategory, type Platform } from "@/lib/research";
+import { subCategory } from "@/lib/categories";
 
 const PAGE_SIZE = 24;
 
@@ -24,6 +25,7 @@ export function ProductList({ base, initialChips = [], initialSort = "revenue", 
   const [platform, setPlatform] = useState<"all" | Platform>("all");
   const [chips, setChips] = useState<Set<ChipKey>>(new Set(initialChips));
   const [category, setCategory] = useState("");
+  const [sub, setSub] = useState("");
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<SortKey>(initialSort);
   const [onlyWatch, setOnlyWatch] = useState(false);
@@ -47,20 +49,32 @@ export function ProductList({ base, initialChips = [], initialSort = "revenue", 
   const categories = useMemo(() => {
     const tally = new Map<string, number>();
     for (const product of inPlatform) tally.set(topCategory(product.category), (tally.get(topCategory(product.category)) ?? 0) + 1);
-    return [...tally.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12);
+    return [...tally.entries()].sort((a, b) => b[1] - a[1]).slice(0, 20);
   }, [inPlatform]);
+
+  const subs = useMemo(() => {
+    if (!category) return [];
+    const tally = new Map<string, number>();
+    for (const product of inPlatform) {
+      if (topCategory(product.category) !== category) continue;
+      const name = subCategory(product.category) ?? "Lainnya";
+      tally.set(name, (tally.get(name) ?? 0) + 1);
+    }
+    return [...tally.entries()].sort((a, b) => b[1] - a[1]);
+  }, [inPlatform, category]);
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
     const list = inPlatform.filter((product) => {
       if (category && topCategory(product.category) !== category) return false;
+      if (category && sub && (subCategory(product.category) ?? "Lainnya") !== sub) return false;
       if (term && !`${product.title} ${product.category ?? ""} ${product.shop_name ?? ""}`.toLowerCase().includes(term)) return false;
       if (onlyWatch && !watch.has(product.id)) return false;
       for (const key of chips) if (!matchesChip(product, key, nearKeys)) return false;
       return true;
     });
     return sortProducts(list, sort);
-  }, [inPlatform, category, search, onlyWatch, watch, chips, nearKeys, sort]);
+  }, [inPlatform, category, sub, search, onlyWatch, watch, chips, nearKeys, sort]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages - 1);
@@ -111,10 +125,21 @@ export function ProductList({ base, initialChips = [], initialSort = "revenue", 
 
         {categories.length > 0 && (
           <div className="th-cats" role="group" aria-label="Kategori">
-            <button type="button" className={category === "" ? "on" : ""} aria-pressed={category === ""} onClick={() => { setCategory(""); reset(); }}>Semua kategori</button>
+            <button type="button" className={category === "" ? "on" : ""} aria-pressed={category === ""} onClick={() => { setCategory(""); setSub(""); reset(); }}>Semua kategori</button>
             {categories.map(([name, count]) => (
-              <button key={name} type="button" className={category === name ? "on" : ""} aria-pressed={category === name} onClick={() => { setCategory(category === name ? "" : name); reset(); }}>
+              <button key={name} type="button" className={category === name ? "on" : ""} aria-pressed={category === name} onClick={() => { setCategory(category === name ? "" : name); setSub(""); reset(); }}>
                 {leafCategory(name)} <span>{count}</span>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {subs.length > 1 && (
+          <div className="th-cats th-subcats" role="group" aria-label={`Sub-kategori ${leafCategory(category)}`}>
+            <button type="button" className={sub === "" ? "on" : ""} aria-pressed={sub === ""} onClick={() => { setSub(""); reset(); }}>Semua {leafCategory(category)}</button>
+            {subs.map(([name, count]) => (
+              <button key={name} type="button" className={sub === name ? "on" : ""} aria-pressed={sub === name} onClick={() => { setSub(sub === name ? "" : name); reset(); }}>
+                {name} <span>{count}</span>
               </button>
             ))}
           </div>
