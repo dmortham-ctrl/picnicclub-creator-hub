@@ -16,7 +16,7 @@ import {
   trendBadge,
   type Campaign,
 } from "@/lib/research";
-import { categorize, classifyTitle, subCategory } from "@/lib/categories";
+import { categorize, classifyTitle, subCategory, CATEGORY_TOPS } from "@/lib/categories";
 
 const now = new Date("2026-12-06T10:00:00Z");
 const campaigns: Campaign[] = [
@@ -116,7 +116,7 @@ describe("parseImport", () => {
     expect(row.price_idr).toBe(64_000);
     expect(row.sold_month_est).toBe(1000);
     expect(row.revenue_month_est_idr).toBe(64_000_000);
-    expect(row.category).toBe("Jas Hujan & Payung › Jas Hujan");
+    expect(row.category).toBe("Peralatan Rumah Tangga › Jas Hujan");
     expect(row.is_sweet_spot).toBe(true);
     expect(row.is_breakout).toBe(true);
     expect(row.seasonal_tag).toBe("musim_hujan");
@@ -158,7 +158,7 @@ describe("TikTok Shop keyword search rows (lifetime sold)", () => {
     expect(row.sold_period).toBe(120);
     expect(row.sold_month_est).toBeNull();
     expect(row.revenue_month_est_idr).toBeNull();
-    expect(row.category).toBe("Jas Hujan & Payung › Payung");
+    expect(row.category).toBe("Peralatan Rumah Tangga › Payung");
     expect(row.shop_name).toBe("Toko Payung");
     expect(row.is_sweet_spot).toBe(true);
     expect(row.seasonal_tag).toBe("musim_hujan");
@@ -266,37 +266,46 @@ describe("isJunkListing", () => {
 
 describe("categories (own two-level tree)", () => {
   const cases: [string, string][] = [
-    ["Jas Hujan Pria Wanita Setelan Celana PVC Anti Rembes", "Jas Hujan & Payung › Jas Hujan"],
-    ["Payung Lipat Otomatis Anti UV", "Jas Hujan & Payung › Payung"],
-    ["Verturewire Rak Payung Besi Model Bulat", "Rumah Tangga › Organizer & Penyimpanan"],
-    ["Kalender Meja 2027 Aesthetic", "Office & Stationery › Kalender"],
-    ["Buku Agenda 2027 A5 Planner 365 Hari", "Office & Stationery › Planner & Agenda"],
-    ["Tas Selempang Wanita Mini Sling Bag", "Fashion Wanita › Tas"],
-    ["Tas Selempang Pria Waist bag", "Fashion Pria › Tas"],
-    ["Celana Dalam Wanita Katun Set 3pcs", "Fashion Wanita › Pakaian Dalam"],
-    ["Rok Plisket Wanita Panjang", "Fashion Wanita › Rok"],
-    ["Celana Kulot Wanita High Waist", "Fashion Wanita › Celana"],
-    ["Kemeja Oversize Wanita Polos", "Fashion Wanita › Atasan"],
-    ["Baju Setelan Anak Laki-laki Kaos Celana", "Fashion Anak & Bayi › Pakaian Anak"],
-    ["Serum Niacinamide 10% Brightening 20ml", "Kecantikan › Skincare"],
-    ["Hampers Natal Parcel Kado Premium", "Perlengkapan Pesta › Hampers & Kado"],
-    ["Vixplorn Set Sendok Garpu Natal Stainless", "Dapur › Alat Makan & Minum"],
-    ["Tudung Saji Lipat Anti Lalat", "Dapur › Alat Masak"],
-    ["Martinversa Tas Laptop 14 Inchi Pria Wanita", "Elektronik › Komputer & Laptop"],
-    ["Autocover Cover Mobil FORTUNER Body Car", "Otomotif › Cover & Pelindung"],
+    ["Jas Hujan Pria Wanita Setelan Celana PVC Anti Rembes", "Peralatan Rumah Tangga › Jas Hujan"],
+    ["Payung Lipat Otomatis Anti UV", "Peralatan Rumah Tangga › Payung"],
+    ["Verturewire Rak Payung Besi Model Bulat", "Peralatan Rumah Tangga › Organizer & Penyimpanan"],
+    ["Kalender Meja 2027 Aesthetic", "Koleksi, Hobi & Hewan Peliharaan › Kalender"],
+    ["Buku Agenda 2027 A5 Planner 365 Hari", "Koleksi, Hobi & Hewan Peliharaan › Planner & Agenda"],
+    ["Tas Selempang Wanita Mini Sling Bag", "Tas, Koper & Aksesoris Fashion › Tas"],
+    ["Tas Selempang Pria Waist bag", "Tas, Koper & Aksesoris Fashion › Tas"],
+    ["Celana Dalam Wanita Katun Set 3pcs", "Pakaian Wanita › Pakaian Dalam"],
+    ["Rok Plisket Wanita Panjang", "Pakaian Wanita › Rok"],
+    ["Celana Kulot Wanita High Waist", "Pakaian Wanita › Celana"],
+    ["Kemeja Oversize Wanita Polos", "Pakaian Wanita › Atasan"],
+    ["Baju Setelan Anak Laki-laki Kaos Celana", "Ibu, Bayi & Anak › Pakaian Anak"],
+    ["Serum Niacinamide 10% Brightening 20ml", "Kecantikan & Perawatan Diri › Skincare"],
+    ["Hampers Natal Parcel Kado Premium", "Perlengkapan Rumah & Dapur › Hampers & Kado"],
+    ["Vixplorn Set Sendok Garpu Natal Stainless", "Perlengkapan Rumah & Dapur › Alat Makan & Minum"],
+    ["Tudung Saji Lipat Anti Lalat", "Perlengkapan Rumah & Dapur › Alat Masak"],
+    ["Gamis Syari Wanita Set Hijab Pashmina", "Fashion Muslim › Busana Muslim"],
+    ["Kaos Kaki Pria Katun Panjang", "Sepatu & Alas Kaki › Kaos Kaki"],
+    ["Sepatu Sneakers Pria Putih", "Sepatu & Alas Kaki › Sepatu"],
+    ["Celana Chino Pria Slimfit", "Pakaian Pria › Celana"],
+    ["(Promo Special) Goto Payung Lipat Polos Anti UV", "Peralatan Rumah Tangga › Payung"],
+    ["Martinversa Tas Laptop 14 Inchi Pria Wanita", "Komputer, Laptop & Gaming › Laptop & Komputer"],
+    ["Autocover Cover Mobil FORTUNER Body Car", "Otomotif & Aksesoris Motor/Mobil › Cover & Pelindung"],
   ];
   it.each(cases)("%s -> %s", (title, expected) => expect(classifyTitle(title)).toBe(expected));
 
   it("falls back to the source's top level, then null", () => {
-    expect(categorize("Produk aneh tanpa kata kunci", "Rumah Tangga › Apapun")).toBe("Rumah Tangga");
+    expect(categorize("Produk aneh tanpa kata kunci", "Rumah Tangga › Apapun")).toBe("Peralatan Rumah Tangga");
     expect(categorize("Produk aneh tanpa kata kunci", null)).toBeNull();
   });
+  it("only ever returns TrendHunter's 16 top categories", () => {
+    for (const [title] of cases) expect(CATEGORY_TOPS as readonly string[]).toContain(classifyTitle(title)?.split(" › ")[0]);
+    expect(CATEGORY_TOPS).toHaveLength(16);
+  });
   it("splits levels", () => {
-    expect(subCategory("Fashion Wanita › Celana")).toBe("Celana");
-    expect(subCategory("Fashion Wanita")).toBeNull();
+    expect(subCategory("Pakaian Wanita › Celana")).toBe("Celana");
+    expect(subCategory("Pakaian Wanita")).toBeNull();
   });
   it("is applied by parseImport (Shopee has no source category)", () => {
     const parsed = parseImport(JSON.stringify([{ itemId: 5, name: "Rok Plisket Wanita", price: 60000, currency: "IDR", historicalSoldEstimated: "1k+" }]), { usdToIdr: 16000, campaigns: [] });
-    expect(parsed.rows[0].category).toBe("Fashion Wanita › Rok");
+    expect(parsed.rows[0].category).toBe("Pakaian Wanita › Rok");
   });
 });

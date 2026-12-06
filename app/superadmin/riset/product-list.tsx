@@ -7,7 +7,7 @@ import { ProductCard, ProductRow } from "./product-card";
 import { ProductDetail } from "./product-detail";
 import { downloadCsv, leafCategory, productsToCsv } from "./format";
 import { topCategory, type Platform } from "@/lib/research";
-import { subCategory } from "@/lib/categories";
+import { CATEGORY_TOPS, subCategory } from "@/lib/categories";
 
 const PAGE_SIZE = 24;
 
@@ -46,10 +46,13 @@ export function ProductList({ base, initialChips = [], initialSort = "revenue", 
     for (const chip of CHIPS) result[chip.key] = inPlatform.filter((product) => matchesChip(product, chip.key, nearKeys)).length;
     return result;
   }, [inPlatform, nearKeys]);
+  // TrendHunter's 16 categories in their order; anything outside them (should not happen) goes last.
   const categories = useMemo(() => {
     const tally = new Map<string, number>();
     for (const product of inPlatform) tally.set(topCategory(product.category), (tally.get(topCategory(product.category)) ?? 0) + 1);
-    return [...tally.entries()].sort((a, b) => b[1] - a[1]).slice(0, 20);
+    const known = CATEGORY_TOPS.map((name): [string, number] => [name, tally.get(name) ?? 0]);
+    const extra = [...tally.entries()].filter(([name]) => !(CATEGORY_TOPS as readonly string[]).includes(name) && name !== "Lainnya").sort((a, b) => b[1] - a[1]);
+    return [...known, ...extra];
   }, [inPlatform]);
 
   const subs = useMemo(() => {
@@ -127,7 +130,7 @@ export function ProductList({ base, initialChips = [], initialSort = "revenue", 
           <div className="th-cats" role="group" aria-label="Kategori">
             <button type="button" className={category === "" ? "on" : ""} aria-pressed={category === ""} onClick={() => { setCategory(""); setSub(""); reset(); }}>Semua kategori</button>
             {categories.map(([name, count]) => (
-              <button key={name} type="button" className={category === name ? "on" : ""} aria-pressed={category === name} onClick={() => { setCategory(category === name ? "" : name); setSub(""); reset(); }}>
+              <button key={name} type="button" className={`${category === name ? "on" : ""}${count === 0 ? " empty" : ""}`} aria-pressed={category === name} onClick={() => { setCategory(category === name ? "" : name); setSub(""); reset(); }}>
                 {leafCategory(name)} <span>{count}</span>
               </button>
             ))}

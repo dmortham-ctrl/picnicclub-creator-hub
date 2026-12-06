@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { topCategory, type Platform } from "@/lib/research";
+import { CATEGORY_TOPS } from "@/lib/categories";
 import { useResearch, type Product } from "./research-context";
 import { ImportPanel } from "./import-panel";
 import { ProductDetail } from "./product-detail";
@@ -19,7 +20,10 @@ function TopTen({ platform, onDetail }: { platform: Platform; onDetail: (p: Prod
   const [category, setCategory] = useState("");
   const [sort, setSort] = useState<SortKey>("revenue");
   const own = useMemo(() => products.filter((product) => product.platform === platform), [products, platform]);
-  const categories = useMemo(() => [...new Set(own.map((product) => topCategory(product.category)))].sort(), [own]);
+  const categories = useMemo(() => {
+    const present = new Set(own.map((product) => topCategory(product.category)));
+    return [...CATEGORY_TOPS.filter((name) => present.has(name)), ...[...present].filter((name) => !(CATEGORY_TOPS as readonly string[]).includes(name)).sort()];
+  }, [own]);
   const top = useMemo(() => sortProducts(own.filter((product) => !category || topCategory(product.category) === category), sort).slice(0, 10), [own, category, sort]);
 
   return (
