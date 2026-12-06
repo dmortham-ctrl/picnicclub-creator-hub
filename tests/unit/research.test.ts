@@ -9,6 +9,8 @@ import {
   riskReason,
   seasonalTag,
   toMonthly,
+  withSalesDelta,
+  fromTikTokSearch,
   topCategory,
   trendBadge,
   type Campaign,
@@ -210,5 +212,33 @@ describe("trendBadge and topCategory", () => {
     expect(topCategory("Fashion › Jas Hujan")).toBe("Fashion");
     expect(topCategory(null)).toBe("Lainnya");
     expect(topCategory("")).toBe("Lainnya");
+  });
+});
+
+describe("withSalesDelta (monthly rate from two lifetime totals)", () => {
+  const ctx = { usdToIdr: 16000, campaigns: [], now: new Date("2026-12-08T00:00:00Z") };
+  const base = fromTikTokSearch({ product_id: "1", title: "Rak sepatu", currency: "IDR", price: 50000, sold_count: 160, rating: 4.9, _meta: { status: "ok" } }, ctx)!;
+
+  it("turns +60 sold over 2 days into 900/month and revenue from price", () => {
+    const row = withSalesDelta(base, { sold_period: 100, sold_month_est: null, last_scraped_at: "2026-12-06T00:00:00Z" }, ctx);
+    expect(row.sold_month_est).toBe(900);
+    expect(row.revenue_month_est_idr).toBe(45_000_000);
+    expect(row.growth_percent).toBeNull();
+    expect(row.is_sweet_spot).toBe(true);
+  });
+
+  it("computes growth against the previous monthly rate", () => {
+    const row = withSalesDelta(base, { sold_period: 100, sold_month_est: 300, last_scraped_at: "2026-12-06T00:00:00Z" }, ctx);
+    expect(row.growth_percent).toBe(200);
+    expect(row.breakout_score).toBeGreaterThan(40);
+  });
+
+  it("keeps the old estimate when scraped again too soon, and ignores counter resets", () => {
+    expect(withSalesDelta(base, { sold_period: 150, sold_month_est: 500, last_scraped_at: "2026-12-07T23:00:00Z" }, ctx).sold_month_est).toBe(500);
+    expect(withSalesDelta(base, { sold_period: 900, sold_month_est: null, last_scraped_at: "2026-12-06T00:00:00Z" }, ctx).sold_month_est).toBeNull();
+  });
+
+  it("does nothing for a product seen the first time", () => {
+    expect(withSalesDelta(base, undefined, ctx)).toBe(base);
   });
 });

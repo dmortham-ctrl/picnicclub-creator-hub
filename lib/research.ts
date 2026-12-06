@@ -145,11 +145,14 @@ export function campaignIsNear(campaign: Campaign, now: Date, horizon = 60): boo
 
 type RawRow = Record<string, unknown>;
 
-function finish(base: Omit<ResearchRow, "breakout_score" | "is_breakout" | "is_sweet_spot" | "seasonal_tag" | "is_risky" | "risk_reason"> & { _units: number | null; _revenue: number | null; _avg: number | null }, ctx: ImportContext): ResearchRow {
+type Scored = "breakout_score" | "is_breakout" | "is_sweet_spot" | "seasonal_tag" | "is_risky" | "risk_reason";
+type Unscored = Omit<ResearchRow, Scored> & { _units: number | null; _revenue: number | null; _avg: number | null };
+
+/** Recomputes every derived flag of a row from its raw numbers. Also used after sales deltas are filled in. */
+export function rescore(row: Omit<ResearchRow, Scored>, extra: { units: number | null; revenue: number | null; avg: number | null }, ctx: ImportContext): ResearchRow {
   const now = ctx.now ?? new Date();
-  const { _units, _revenue, _avg, ...row } = base;
   const score = breakoutScore({ growth: row.growth_percent, launchDate: row.launch_date, monthlySold: row.sold_month_est, now });
-  const reason = riskReason({ units: _units, revenue: _revenue, avgPrice: _avg, rating: row.rating, monthlySold: row.sold_month_est });
+  const reason = riskReason({ units: extra.units, revenue: extra.revenue, avgPrice: extra.avg, rating: row.rating, monthlySold: row.sold_month_est });
   return {
     ...row,
     breakout_score: score,
@@ -159,6 +162,39 @@ function finish(base: Omit<ResearchRow, "breakout_score" | "is_breakout" | "is_s
     is_risky: reason !== null,
     risk_reason: reason,
   };
+}
+
+function finish(base: Unscored, ctx: ImportContext): ResearchRow {
+  const { _units, _revenue, _avg, ...row } = base;
+  return rescore(row, { units: _units, revenue: _revenue, avg: _avg }, ctx);
+}
+
+export type PriorSales = { sold_period: number | null; sold_month_est: number | null; last_scraped_at: string };
+
+/**
+ * Sources that only report a lifetime total (TikTok keyword search) get a monthly rate from two scrapes apart:
+ * (total now - total before) / days between * 30. Growth compares that rate with the previous one.
+ * Needs at least ~20 hours between scrapes, otherwise the row keeps what it had.
+ */
+export function withSalesDelta(row: ResearchRow, prior: PriorSales | undefined, ctx: ImportContext): ResearchRow {
+  const now = ctx.now ?? new Date();
+  if (!prior || prior.sold_period === null || row.sold_period === null) return row;
+  const days = (now.getTime() - new Date(prior.last_scraped_at).getTime()) / 86_400_000;
+  const delta = row.sold_period - prior.sold_period;
+  if (days < 0.8 || delta < 0) {
+    // Too soon (or the listing counter reset): keep the previous estimate instead of inventing one.
+    if (prior.sold_month_est === null) return row;
+    const monthly = prior.sold_month_est;
+    return rescore({ ...row, sold_month_est: monthly, revenue_month_est_idr: row.price_idr === null ? null : Math.round(monthly * row.price_idr) }, { units: row.sold_period, revenue: null, avg: null }, ctx);
+  }
+  const monthly = Math.round((delta / days) * 30);
+  const before = prior.sold_month_est;
+  const growth = before !== null && before >= 3 ? Math.round(((monthly - before) / before) * 100) : null;
+  return rescore(
+    { ...row, sold_month_est: monthly, revenue_month_est_idr: row.price_idr === null ? null : Math.round(monthly * row.price_idr), growth_percent: growth },
+    { units: row.sold_period, revenue: null, avg: null },
+    ctx,
+  );
 }
 
 /** lergassy/tiktok-shop-top-products-scraper (USD revenue, sales for a window). */
