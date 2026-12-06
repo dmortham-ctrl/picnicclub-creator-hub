@@ -58,7 +58,7 @@ function TopTen({ platform, onDetail }: { platform: Platform; onDetail: (p: Prod
 }
 
 export default function DashboardPage() {
-  const { products, watch, displayName, now, nextCampaignDays, campaigns, imports, campaignName, toggleWatch } = useResearch();
+  const { products, watch, displayName, now, nextCampaignDays, campaigns, imports, campaignName, toggleWatch, loading } = useResearch();
   const [detail, setDetail] = useState<Product | null>(null);
   const [importOpen, setImportOpen] = useState(false);
 
@@ -122,7 +122,7 @@ export default function DashboardPage() {
         ))}
       </div>
 
-      {stats.total === 0 && (
+      {!loading && stats.total === 0 && (
         <p className="th-empty">Belum ada data. Klik <strong>Impor data Apify</strong> di atas untuk memasukkan hasil scraper pertama. Setelah itu Top 10 dan semua statistik terisi otomatis.</p>
       )}
 

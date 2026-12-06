@@ -759,6 +759,7 @@ body { overflow-x: clip; }
 .th-tabs { display: inline-flex; gap: 6px; margin-top: 16px; background: #ebe9e0; padding: 4px; border-radius: 999px; }
 .th-tabs button { appearance: none; border: 0; background: transparent; font-size: 13px; font-weight: 700; color: var(--muted); padding: 9px 18px; border-radius: 999px; cursor: pointer; }
 .th-tabs button.on { background: #fff; color: var(--th-indigo); box-shadow: 0 1px 3px #14213d1f; }
+.th-dash { display: grid; gap: 20px; }
 .th-hero { display: grid; grid-template-columns: 1fr 280px; gap: 24px; align-items: stretch; background: var(--th-navy); color: #fff; border-radius: 20px; padding: 30px; }
 .th-hero p { color: #c9d0e4; font-size: 14px; line-height: 1.6; margin: 0 0 18px; max-width: 56ch; }
 .th-hero .th-eyebrow { color: #a5b4fc; }
@@ -843,7 +844,7 @@ body { overflow-x: clip; }
 .th-badge-l, .th-badge-r { position: absolute; top: 10px; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; color: #fff; }
 .th-badge-l { left: 10px; background: var(--th-indigo); }
 .th-badge-r { right: 10px; }
-.th-pbody { display: grid; gap: 10px; padding: 14px; flex: 1; align-content: start; }
+.th-pbody { display: flex; flex-direction: column; gap: 10px; padding: 14px; flex: 1; }
 .th-pbody h3 { margin: 0; font-size: 14px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.7em; }
 .th-pcat { margin: -4px 0 0; font-size: 11.5px; color: var(--muted); }
 .th-tags { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -861,7 +862,7 @@ body { overflow-x: clip; }
 .th-stats dt { font-size: 10.5px; color: var(--muted); font-weight: 600; }
 .th-stats dd { margin: 2px 0 0; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .th-stats dd small { font-weight: 500; color: var(--muted); font-size: 10.5px; }
-.th-pactions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 2px; }
+.th-pactions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: auto; padding-top: 4px; }
 .th-pactions .th-btn, .th-pactions .th-btn-o { padding: 9px 10px; }
 .th-tablewrap { overflow-x: auto; background: var(--th-card); border: 1px solid var(--th-line); border-radius: 16px; }
 .th-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }

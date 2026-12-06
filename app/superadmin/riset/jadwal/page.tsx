@@ -5,7 +5,7 @@ import { useResearch } from "../research-context";
 import { CAMPAIGN_ICON } from "../format";
 
 export default function JadwalPage() {
-  const { campaigns, now, products } = useResearch();
+  const { campaigns, now, products, loading } = useResearch();
   return (
     <>
       <div className="th-head">
@@ -32,7 +32,8 @@ export default function JadwalPage() {
             </article>
           );
         })}
-        {campaigns.length === 0 && <p className="th-empty">Belum ada kampanye.</p>}
+        {loading && campaigns.length === 0 && <p className="th-state">Memuat jadwal...</p>}
+        {!loading && campaigns.length === 0 && <p className="th-empty">Belum ada kampanye.</p>}
       </div>
       <p className="th-muted">Penjadwalan posting otomatis menyusul di tahap berikutnya.</p>
     </>
