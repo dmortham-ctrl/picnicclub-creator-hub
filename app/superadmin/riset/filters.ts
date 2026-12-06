@@ -1,4 +1,5 @@
 import type { Product } from "./research-context";
+import { salesOf } from "./format";
 
 export type ChipKey = "breakout" | "sweet" | "sepi" | "musim" | "waspada";
 
@@ -30,8 +31,8 @@ export function matchesChip(product: Product, key: ChipKey, nearKeys: Set<string
 
 export function sortProducts(list: Product[], sort: SortKey): Product[] {
   const value = (p: Product): number => {
-    if (sort === "revenue") return p.revenue_month_est_idr ?? -1;
-    if (sort === "sold") return p.sold_month_est ?? -1;
+    if (sort === "revenue") return salesOf(p).revenue ?? -1;
+    if (sort === "sold") return salesOf(p).sold ?? -1;
     if (sort === "score") return p.breakout_score;
     if (sort === "growth") return p.growth_percent ?? -1e9;
     if (sort === "price") return p.price_idr === null ? -Infinity : -p.price_idr;

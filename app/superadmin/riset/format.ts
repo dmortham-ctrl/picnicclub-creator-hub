@@ -21,6 +21,16 @@ export function countShort(n: number | null): string {
   return idr.format(Math.round(n));
 }
 
+/**
+ * Sales figures for display. Sources with a monthly window give sold/revenue per month; sources that only
+ * report a lifetime total (e.g. TikTok Shop search) fall back to "total" figures, labelled as such.
+ */
+export function salesOf(p: Product): { sold: number | null; revenue: number | null; monthly: boolean } {
+  if (p.sold_month_est !== null) return { sold: p.sold_month_est, revenue: p.revenue_month_est_idr, monthly: true };
+  const revenue = p.price_idr !== null && p.sold_period !== null ? p.price_idr * p.sold_period : null;
+  return { sold: p.sold_period, revenue, monthly: false };
+}
+
 export const platformName = (platform: Platform | string) => (platform === "shopee" ? "Shopee" : platform === "tiktok" ? "TikTok Shop" : platform);
 
 export const leafCategory = (category: string | null) => (category ? category.split("›").pop()?.trim() || category : null);
@@ -41,8 +51,9 @@ const CSV_COLUMNS: [string, (p: Product) => string | number | null][] = [
   ["Toko", (p) => p.shop_name],
   ["Harga (Rp)", (p) => p.price_idr],
   ["Harga asli (Rp)", (p) => p.original_price_idr],
-  ["Terjual per bulan (estimasi)", (p) => p.sold_month_est],
-  ["Omzet per bulan (estimasi, Rp)", (p) => p.revenue_month_est_idr],
+  ["Terjual (per bulan bila ada, selain itu total)", (p) => salesOf(p).sold],
+  ["Jenis angka terjual", (p) => (salesOf(p).monthly ? "per bulan" : "total")],
+  ["Omzet (estimasi, Rp)", (p) => salesOf(p).revenue],
   ["Pertumbuhan (%)", (p) => p.growth_percent],
   ["Rating", (p) => p.rating],
   ["Skor potensi", (p) => p.breakout_score],

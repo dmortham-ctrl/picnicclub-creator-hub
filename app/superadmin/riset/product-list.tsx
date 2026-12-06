@@ -144,7 +144,7 @@ export function ProductList({ base, initialChips = [], initialSort = "revenue", 
         pageRows.length > 0 && (
           <div className="th-tablewrap">
             <table className="th-table">
-              <thead><tr><th>Produk</th><th className="n">Harga</th><th className="n">Terjual/bln</th><th className="n">Omzet/bln</th><th className="n">Tumbuh</th><th className="n">Rating</th><th className="n">Skor</th><th /></tr></thead>
+              <thead><tr><th>Produk</th><th className="n">Harga</th><th className="n">Terjual</th><th className="n">Omzet (est)</th><th className="n">Tumbuh</th><th className="n">Rating</th><th className="n">Skor</th><th /></tr></thead>
               <tbody>{pageRows.map((product) => <ProductRow key={product.id} {...cardProps(product)} />)}</tbody>
             </table>
           </div>

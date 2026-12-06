@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import type { Product } from "./research-context";
 import { Tags } from "./product-card";
-import { countShort, leafCategory, platformName, rupiah, rupiahShort, timeAgo } from "./format";
+import { countShort, leafCategory, platformName, rupiah, rupiahShort, salesOf, timeAgo } from "./format";
 
 type Snapshot = { scraped_at: string; price_idr: number | null; sold_period: number | null; revenue_month_est_idr: number | null };
 
@@ -16,7 +16,7 @@ function Sparkline({ values }: { values: number[] }) {
   const span = max - min || 1;
   const points = values.map((value, i) => `${(i / (values.length - 1)) * 280 + 4},${56 - ((value - min) / span) * 48}`).join(" ");
   return (
-    <svg viewBox="0 0 288 60" className="th-spark" role="img" aria-label="Tren omzet per bulan">
+    <svg viewBox="0 0 288 60" className="th-spark" role="img" aria-label="Tren penjualan">
       <polyline points={points} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
     </svg>
   );
@@ -43,7 +43,8 @@ export function ProductDetail({ product, saved, campaignName, onSave, onClose }:
     };
   }, [product.id, onClose]);
 
-  const revenue = (history ?? []).map((row) => row.revenue_month_est_idr).filter((value): value is number => value !== null);
+  const sales = salesOf(product);
+  const series = (history ?? []).map((row) => (sales.monthly ? row.revenue_month_est_idr : row.sold_period)).filter((value): value is number => value !== null);
   return (
     <div className="th-modal" role="dialog" aria-modal="true" aria-label={product.title} onClick={(event) => event.target === event.currentTarget && onClose()}>
       <div className="th-modal-card">
@@ -59,8 +60,8 @@ export function ProductDetail({ product, saved, campaignName, onSave, onClose }:
         </div>
         <dl className="th-detail-grid">
           <div><dt>Harga</dt><dd>{rupiah(product.price_idr)}</dd></div>
-          <div><dt>Terjual per bulan (est)</dt><dd>{product.sold_month_est === null ? "–" : countShort(product.sold_month_est)}</dd></div>
-          <div><dt>Omzet per bulan (est)</dt><dd>{rupiahShort(product.revenue_month_est_idr)}</dd></div>
+          <div><dt>{sales.monthly ? "Terjual per bulan (est)" : "Terjual total"}</dt><dd>{sales.sold === null ? "–" : countShort(sales.sold)}</dd></div>
+          <div><dt>{sales.monthly ? "Omzet per bulan (est)" : "Omzet total (est)"}</dt><dd>{rupiahShort(sales.revenue)}</dd></div>
           <div><dt>Pertumbuhan</dt><dd>{product.growth_percent === null ? "–" : `${product.growth_percent >= 0 ? "+" : ""}${Math.round(product.growth_percent)}%`}</dd></div>
           <div><dt>Skor potensi</dt><dd>{product.breakout_score}</dd></div>
           <div><dt>Rating</dt><dd>{product.rating ?? "–"}</dd></div>
@@ -70,8 +71,8 @@ export function ProductDetail({ product, saved, campaignName, onSave, onClose }:
           <div><dt>Penjual serupa</dt><dd>{product.competitor_shops ?? "–"}</dd></div>
         </dl>
         {product.is_risky && <p className="th-callout is-risk">Waspada: {product.risk_reason}</p>}
-        <h3 className="th-h3">Tren omzet</h3>
-        {history === null ? <p className="th-muted">Memuat riwayat...</p> : <Sparkline values={revenue} />}
+        <h3 className="th-h3">{sales.monthly ? "Tren omzet" : "Tren terjual total"}</h3>
+        {history === null ? <p className="th-muted">Memuat riwayat...</p> : <Sparkline values={series} />}
         <p className="th-muted">Terakhir diambil {timeAgo(product.last_scraped_at)} · sumber {product.source}</p>
         <div className="th-modal-actions">
           {product.product_url && <a className="th-btn" href={product.product_url} target="_blank" rel="noopener noreferrer">Lihat produk</a>}

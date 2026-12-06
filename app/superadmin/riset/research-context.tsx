@@ -18,6 +18,7 @@ export type Product = {
   rating: number | null;
   review_count: number | null;
   period: string | null;
+  sold_period: number | null;
   sold_month_est: number | null;
   revenue_month_est_idr: number | null;
   growth_percent: number | null;
@@ -39,7 +40,7 @@ export type Niche = { id: string; term: string };
 export type ImportLog = { id: string; source: string; platform: string; period: string | null; rows_in: number; rows_saved: number; note: string | null; created_at: string };
 
 const COLUMNS =
-  "id,platform,title,category,image_url,product_url,shop_name,location,price_idr,original_price_idr,rating,review_count,period,sold_month_est,revenue_month_est_idr,growth_percent,commission_percent,launch_date,breakout_score,is_breakout,is_sweet_spot,competitor_shops,is_low_competition,seasonal_tag,is_risky,risk_reason,source,last_scraped_at";
+  "id,platform,title,category,image_url,product_url,shop_name,location,price_idr,original_price_idr,rating,review_count,period,sold_period,sold_month_est,revenue_month_est_idr,growth_percent,commission_percent,launch_date,breakout_score,is_breakout,is_sweet_spot,competitor_shops,is_low_competition,seasonal_tag,is_risky,risk_reason,source,last_scraped_at";
 
 type ResearchState = {
   status: "loading" | "denied" | "ready";

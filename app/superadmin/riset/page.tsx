@@ -7,7 +7,7 @@ import { useResearch, type Product } from "./research-context";
 import { ImportPanel } from "./import-panel";
 import { ProductDetail } from "./product-detail";
 import { SORTS, sortProducts, type SortKey } from "./filters";
-import { countShort, leafCategory, platformName, rupiahShort, timeAgo } from "./format";
+import { countShort, leafCategory, platformName, rupiahShort, salesOf, timeAgo } from "./format";
 
 function greeting(now: Date) {
   const hour = now.getHours();
@@ -40,17 +40,20 @@ function TopTen({ platform, onDetail }: { platform: Platform; onDetail: (p: Prod
         <p className="th-muted">Belum ada produk {platformName(platform)}.</p>
       ) : (
         <ol>
-          {top.map((product, index) => (
+          {top.map((product, index) => {
+            const sales = salesOf(product);
+            return (
             <li key={product.id}>
               <button type="button" onClick={() => onDetail(product)}>
                 <b className="th-rank">{index + 1}</b>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {product.image_url ? <img src={product.image_url} alt="" width={40} height={40} loading="lazy" referrerPolicy="no-referrer" /> : <span className="th-noimg-s" />}
                 <span className="th-top-t"><strong>{product.title}</strong><small>{leafCategory(product.category) ?? "–"}</small></span>
-                <span className="th-top-n"><strong>{rupiahShort(product.revenue_month_est_idr)}</strong><small>{product.sold_month_est === null ? "–" : `${countShort(product.sold_month_est)} terjual`}</small></span>
+                <span className="th-top-n"><strong>{rupiahShort(sales.revenue)}</strong><small>{sales.sold === null ? "–" : `${countShort(sales.sold)} terjual${sales.monthly ? "" : " total"}`}</small></span>
               </button>
             </li>
-          ))}
+            );
+          })}
         </ol>
       )}
     </section>

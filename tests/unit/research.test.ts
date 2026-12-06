@@ -143,6 +143,34 @@ describe("parseImport", () => {
   });
 });
 
+describe("TikTok Shop keyword search rows (lifetime sold)", () => {
+  const search = { product_id: "555", title: "Payung Lipat Anti UV", price: 59_000, original_price: null, currency: "IDR", seller_id: "9", seller_name: "Toko Payung", rating: 4.9, review_count: null, sold_count: 120, main_image: "https://img.example/p.jpg", product_url: "https://www.tokopedia.com/x/y", category_path: [{ id: "63", name: "Otomotif" }, { id: "64", name: "Aksesoris" }], region: "ID", "_meta.status": "ok" };
+
+  it("keeps the lifetime total, leaves monthly figures empty and still flags a sweet spot", () => {
+    const { rows, platform } = parseImport(JSON.stringify([search]), ctx);
+    expect(platform).toBe("tiktok");
+    const row = rows[0];
+    expect(row.sold_period).toBe(120);
+    expect(row.sold_month_est).toBeNull();
+    expect(row.revenue_month_est_idr).toBeNull();
+    expect(row.category).toBe("Otomotif › Aksesoris");
+    expect(row.shop_name).toBe("Toko Payung");
+    expect(row.is_sweet_spot).toBe(true);
+    expect(row.seasonal_tag).toBe("musim_hujan");
+    expect(row.source).toBe("herus13/tiktok-shop-scraper");
+    expect(row.raw).not.toHaveProperty("image_urls");
+  });
+  it("skips failed rows and non-rupiah rows", () => {
+    const failed = { ...search, product_id: "1", "_meta.status": "failed" };
+    const usd = { ...search, product_id: "2", currency: "$" };
+    expect(parseImport(JSON.stringify([failed, usd]), ctx).rows).toHaveLength(0);
+  });
+  it("needs a minimum total sold when only a lifetime total exists", () => {
+    expect(isSweetSpot({ priceIdr: 59_000, rating: 4.9, monthlySold: null, soldTotal: 19 })).toBe(false);
+    expect(isSweetSpot({ priceIdr: 59_000, rating: 4.9, monthlySold: null, soldTotal: 20 })).toBe(true);
+  });
+});
+
 describe("trendBadge and topCategory", () => {
   it("labels fast growers and steady sellers", () => {
     expect(trendBadge({ growth_percent: 80, sold_month_est: 10 })).toBe("Sedang naik");

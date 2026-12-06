@@ -59,7 +59,7 @@ export type ImportContext = {
 };
 
 export const BREAKOUT_MIN_SCORE = 60;
-export const SWEET_SPOT = { minPrice: 30_000, maxPrice: 150_000, minRating: 4.7, minMonthlySold: 10 };
+export const SWEET_SPOT = { minPrice: 30_000, maxPrice: 150_000, minRating: 4.7, minMonthlySold: 10, minTotalSold: 20 };
 
 const num = (value: unknown): number | null => {
   const n = typeof value === "string" ? Number(value) : value;
@@ -90,12 +90,13 @@ export function breakoutScore(input: { growth: number | null; launchDate: string
 }
 
 /** "Siap Affiliate": comfortable price for impulse buys, good rating, proven sales. */
-export function isSweetSpot(input: { priceIdr: number | null; rating: number | null; monthlySold: number | null }): boolean {
-  const { priceIdr, rating, monthlySold } = input;
-  if (priceIdr === null || monthlySold === null) return false;
+export function isSweetSpot(input: { priceIdr: number | null; rating: number | null; monthlySold: number | null; soldTotal?: number | null }): boolean {
+  const { priceIdr, rating, monthlySold, soldTotal = null } = input;
+  if (priceIdr === null || (monthlySold === null && soldTotal === null)) return false;
   if (priceIdr < SWEET_SPOT.minPrice || priceIdr > SWEET_SPOT.maxPrice) return false;
   if (rating !== null && rating < SWEET_SPOT.minRating) return false;
-  return monthlySold >= SWEET_SPOT.minMonthlySold;
+  // Some sources only give a lifetime total: fall back to a total-sold threshold until monthly history exists.
+  return monthlySold !== null ? monthlySold >= SWEET_SPOT.minMonthlySold : (soldTotal ?? 0) >= SWEET_SPOT.minTotalSold;
 }
 
 /** "Waspada": numbers that do not add up. Returns a short reason, or null when nothing is odd. */
@@ -152,7 +153,7 @@ function finish(base: Omit<ResearchRow, "breakout_score" | "is_breakout" | "is_s
     ...row,
     breakout_score: score,
     is_breakout: score >= BREAKOUT_MIN_SCORE,
-    is_sweet_spot: isSweetSpot({ priceIdr: row.price_idr, rating: row.rating, monthlySold: row.sold_month_est }),
+    is_sweet_spot: isSweetSpot({ priceIdr: row.price_idr, rating: row.rating, monthlySold: row.sold_month_est, soldTotal: row.sold_month_est === null ? row.sold_period : null }),
     seasonal_tag: seasonalTag(row.title, row.category, ctx.campaigns),
     is_risky: reason !== null,
     risk_reason: reason,
@@ -249,6 +250,52 @@ export function fromShopee(row: RawRow, ctx: ImportContext): ResearchRow | null 
   );
 }
 
+/** herus13/tiktok-shop-scraper: keyword search results (IDR prices on the ID storefront, lifetime units sold). */
+export function fromTikTokSearch(row: RawRow, ctx: ImportContext): ResearchRow | null {
+  const id = str(row.product_id);
+  const title = str(row.title);
+  if (!id || !title) return null;
+  const currency = str(row.currency);
+  if (currency && currency !== "IDR") return null;
+  const status = str(row["_meta.status"]) ?? str((row._meta as RawRow | undefined)?.status);
+  if (status && status !== "ok") return null;
+  const path = Array.isArray(row.category_path) ? (row.category_path as RawRow[]).map((node) => str(node?.name)).filter((name): name is string => name !== null) : [];
+  const sold = num(row.sold_count);
+  const { image_urls: _images, ...rawRow } = row;
+  void _images;
+  return finish(
+    {
+      platform: "tiktok",
+      external_id: id,
+      title,
+      category: path.length ? path.join(" › ") : null,
+      image_url: str(row.main_image),
+      product_url: str(row.product_url),
+      shop_id: str(row.seller_id),
+      shop_name: str(row.seller_name),
+      location: null,
+      price_idr: rounded(num(row.price)),
+      original_price_idr: rounded(num(row.original_price)),
+      rating: num(row.rating),
+      review_count: rounded(num(row.review_count)),
+      period: "total",
+      sold_period: rounded(sold),
+      sold_month_est: null, // a lifetime total, not a monthly figure: monthly needs two scrapes apart
+      revenue_month_est_idr: null,
+      growth_percent: null,
+      commission_percent: null,
+      launch_date: null,
+      source: "herus13/tiktok-shop-scraper",
+      raw: rawRow,
+      last_scraped_at: (ctx.now ?? new Date()).toISOString(),
+      _units: sold,
+      _revenue: null,
+      _avg: null,
+    },
+    ctx,
+  );
+}
+
 export type ParsedImport = { rows: ResearchRow[]; platform: Platform | null; total: number; skipped: number; error?: string };
 
 /** Accepts the JSON array downloaded from an Apify dataset (or an object holding an `items` array). */
@@ -269,7 +316,8 @@ export function parseImport(text: string, ctx: ImportContext): ParsedImport {
     if (!item || typeof item !== "object") continue;
     const raw = item as RawRow;
     const isTikTok = "productId" in raw && ("unitsSold" in raw || "revenue" in raw);
-    const row = isTikTok ? fromTikTok(raw, ctx) : "itemId" in raw ? fromShopee(raw, ctx) : null;
+    const isTikTokSearch = "product_id" in raw && "sold_count" in raw;
+    const row = isTikTok ? fromTikTok(raw, ctx) : isTikTokSearch ? fromTikTokSearch(raw, ctx) : "itemId" in raw ? fromShopee(raw, ctx) : null;
     if (!row) continue;
     const key = `${row.platform}:${row.external_id}`;
     if (seen.has(key)) continue; // an upsert cannot touch the same row twice in one batch
@@ -277,6 +325,6 @@ export function parseImport(text: string, ctx: ImportContext): ParsedImport {
     platform = platform ?? row.platform;
     rows.push(row);
   }
-  const error = rows.length === 0 ? "Tidak ada produk yang dikenali. Pakai hasil dari scraper TikTok Shop Top Products atau Shopee Scraper." : undefined;
+  const error = rows.length === 0 ? "Tidak ada produk yang dikenali. Pakai hasil dari scraper TikTok Shop (Top Products atau pencarian kata kunci) atau Shopee Scraper." : undefined;
   return { rows, platform, total: list.length, skipped: list.length - rows.length, error };
 }
