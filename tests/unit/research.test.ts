@@ -3,6 +3,7 @@ import {
   breakoutScore,
   campaignIsNear,
   daysUntil,
+  isJunkListing,
   isSweetSpot,
   parseImport,
   parseSoldBracket,
@@ -240,5 +241,24 @@ describe("withSalesDelta (monthly rate from two lifetime totals)", () => {
 
   it("does nothing for a product seen the first time", () => {
     expect(withSalesDelta(base, undefined, ctx)).toBe(base);
+  });
+});
+
+describe("isJunkListing", () => {
+  it("flags placeholders, free-gift add-ons and sentinel prices", () => {
+    expect(isJunkListing("[GIFT - DO NOT BUY] PAYUNG LIPAT UV *random color", 950000)).toBe(true);
+    expect(isJunkListing("Free Gift Teh Jawa Kalender 2027 Minimal Belanja 150rb", 999999)).toBe(true);
+    expect(isJunkListing("Rak sepatu susun", 500)).toBe(true);
+    expect(isJunkListing("Rak sepatu susun", 9_999_999)).toBe(true);
+  });
+  it("keeps real products, including ones that mention gifts or bonuses", () => {
+    expect(isJunkListing("[GRATIS HIASAN NATAL + KARTU UCAPAN] HOMESTUFF Mug Keramik Natal", 55000)).toBe(false);
+    expect(isJunkListing("Bonus Pouch Jas Hujan Raincoat Dewasa", 100000)).toBe(false);
+    expect(isJunkListing("Hampers Cewek Premium Kado Ulang Tahun", 169000)).toBe(false);
+    expect(isJunkListing("Botol minum", null)).toBe(false);
+  });
+  it("is applied by parseImport", () => {
+    const parsed = parseImport(JSON.stringify([{ product_id: "9", title: "[GIFT - DO NOT BUY] Payung", currency: "IDR", price: 950000, sold_count: 500, _meta: { status: "ok" } }]), { usdToIdr: 16000, campaigns: [] });
+    expect(parsed.rows).toHaveLength(0);
   });
 });

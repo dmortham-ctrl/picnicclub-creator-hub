@@ -143,6 +143,16 @@ export function campaignIsNear(campaign: Campaign, now: Date, horizon = 60): boo
   return daysUntil(campaign.ends_on, now) >= 0 && daysUntil(campaign.starts_on, now) <= horizon;
 }
 
+/**
+ * Listings that are not real products: "do not buy" placeholders, free-gift add-ons with a minimum spend,
+ * and sentinel prices (999999, under Rp1.000). Dropped on import so they never reach the rankings.
+ */
+export function isJunkListing(title: string, priceIdr: number | null): boolean {
+  if (/do\s*n[o']?t\s*buy|jangan\s*(di)?beli|not\s*for\s*sale|tidak\s*dijual/i.test(title)) return true;
+  if (/^\W*(free|gratis)\s*gift\b/i.test(title) || /\bmin(imal)?\.?\s*belanja\b/i.test(title)) return true;
+  return priceIdr !== null && (priceIdr < 1000 || /^9{6,}$/.test(String(Math.round(priceIdr))));
+}
+
 type RawRow = Record<string, unknown>;
 
 type Scored = "breakout_score" | "is_breakout" | "is_sweet_spot" | "seasonal_tag" | "is_risky" | "risk_reason";
@@ -372,7 +382,7 @@ export function parseImport(text: string, ctx: ImportContext): ParsedImport {
     const isTikTok = "productId" in raw && ("unitsSold" in raw || "revenue" in raw);
     const isTikTokSearch = "product_id" in raw && "sold_count" in raw;
     const row = isTikTok ? fromTikTok(raw, ctx) : isTikTokSearch ? fromTikTokSearch(raw, ctx) : "itemId" in raw ? fromShopee(raw, ctx) : null;
-    if (!row) continue;
+    if (!row || isJunkListing(row.title, row.price_idr)) continue;
     const key = `${row.platform}:${row.external_id}`;
     if (seen.has(key)) continue; // an upsert cannot touch the same row twice in one batch
     seen.add(key);
