@@ -1,7 +1,7 @@
 export default function TutorialPage() {
   const steps = [
     ["Data masuk otomatis", "Tiap hari pukul 03.00 WIB produk Shopee dan TikTok Shop diambil sendiri. Tidak ada yang perlu diimpor."],
-    ["Tentukan niche", "Di menu Riset, tambahkan niche (misalnya: tas selempang). Niche itulah yang dicari saat pengambilan data harian, bergiliran bila lebih dari satu."],
+    ["Tentukan niche", "Tiap hari satu kata kunci berbeda diambil dari berbagai kategori. Niche yang kamu tambahkan di menu Riset (misalnya: tas selempang) ikut mendapat giliran, sekitar seminggu sekali."],
     ["Saring dengan filter pintar", "Pakai kategori, 🎯 Siap Affiliate, 💎 Pesaing Sepi, 📅 Musim Berikutnya, dan 🛡️ Sembunyikan Waspada."],
     ["Simpan kandidat", "Klik Simpan pada produk yang menarik. Semua yang disimpan muncul paling atas saat membuat konten."],
     ["Buat konten", "Di menu Konten pilih produk, karakter akun, dan format. AI menyusun hook, storyboard, caption, hashtag, dan prompt video."],

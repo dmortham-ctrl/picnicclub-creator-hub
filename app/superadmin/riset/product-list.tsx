@@ -126,7 +126,7 @@ export function ProductList({ base, initialChips = [], initialSort = "revenue", 
           <form onSubmit={(event) => { event.preventDefault(); addNiche(nicheInput); setNicheInput(""); }}>
             <input value={nicheInput} onChange={(event) => setNicheInput(event.target.value)} placeholder="+ tambah niche" aria-label="Tambah niche" maxLength={60} />
           </form>
-          <small className="th-muted">Niche juga jadi kata kunci pengambilan data otomatis tiap hari.</small>
+          <small className="th-muted">Niche ikut mendapat giliran pengambilan data otomatis, sekitar seminggu sekali.</small>
         </div>
 
         {categories.length > 0 && (

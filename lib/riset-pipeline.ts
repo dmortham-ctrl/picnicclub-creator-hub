@@ -16,9 +16,6 @@ export const ACTORS: Record<Platform, { id: string; maxChargeUsd: number }> = {
   shopee: { id: "gio21~shopee-scraper", maxChargeUsd: 0.25 },
 };
 
-/** Used until the admins save niches of their own (Riset > Niche). */
-export const DEFAULT_KEYWORDS = ["jas hujan", "rak organizer", "botol minum", "lampu tidur", "tas selempang", "serum wajah"];
-
 export const secret = () => process.env.CRON_SECRET ?? "";
 
 /** Key the webhook URL carries, derived from the secret so the raw secret never travels in a URL. */
@@ -48,15 +45,6 @@ export async function jobInfo(): Promise<JobInfo> {
 
 export async function logRun(source: string, platform: string, note: string) {
   await db().rpc("research_log", { p_secret: secret(), p_source: source, p_platform: platform, p_note: note });
-}
-
-/** `count` keywords starting at a day-based offset, so every keyword gets its turn. Shopee uses a shifted offset. */
-export function pickKeywords(pool: string[], count: number, day: number, shift = 0): string[] {
-  const list = [...new Set(pool)];
-  if (list.length === 0 || count <= 0) return [];
-  const n = Math.min(count, list.length);
-  const start = (day * n + shift) % list.length;
-  return Array.from({ length: n }, (_, i) => list[(start + i) % list.length]);
 }
 
 export function actorInput(platform: Platform, keyword: string) {

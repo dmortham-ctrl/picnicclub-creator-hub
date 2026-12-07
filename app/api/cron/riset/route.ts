@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type { Platform } from "@/lib/research";
-import { DEFAULT_KEYWORDS, jobInfo, logRun, pickKeywords, safeEqual, secret, startRun } from "@/lib/riset-pipeline";
+import { jobInfo, logRun, safeEqual, secret, startRun } from "@/lib/riset-pipeline";
+import { ROTATION_START_DAY, dailyPool, pickKeywords } from "@/lib/riset-keywords";
 
 // Daily job (vercel.json). Starts the Apify runs and returns; each run reports back to /api/riset/webhook.
 export const dynamic = "force-dynamic";
@@ -23,12 +24,14 @@ export async function GET(request: NextRequest) {
   const origin = process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : request.nextUrl.origin;
 
   const info = await jobInfo();
-  const pool = info.keywords.length ? info.keywords : DEFAULT_KEYWORDS;
-  const day = Math.floor(Date.now() / 86_400_000);
+  const pool = dailyPool(info.keywords);
+  const run = Math.floor(Date.now() / 86_400_000) - ROTATION_START_DAY;
   const plan: { platform: Platform; keyword: string }[] = [];
   for (const platform of ["tiktok", "shopee"] as const) {
     if (only && only !== platform) continue;
-    const keywords = manual ? [manual] : pickKeywords(pool, count(platform === "tiktok" ? "RISET_TIKTOK_KEYWORDS" : "RISET_SHOPEE_KEYWORDS", platform === "tiktok" ? 3 : 1), day, platform === "shopee" ? 1 : 0);
+    // One search per platform per day keeps the cost at about US$0.34. Shopee starts halfway, so the two differ.
+    const perDay = count(platform === "tiktok" ? "RISET_TIKTOK_KEYWORDS" : "RISET_SHOPEE_KEYWORDS", 1);
+    const keywords = manual ? [manual] : pickKeywords(pool, perDay, run, platform === "shopee" ? Math.floor(pool.length / 2) : 0);
     for (const keyword of keywords) plan.push({ platform, keyword });
   }
   if (dry) return NextResponse.json({ dry: true, plan });
