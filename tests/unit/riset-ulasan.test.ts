@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeReviews, reviewStats, scrubReview, summaryForBrief } from "@/lib/riset-ulasan";
+import { normalizeReviews, reviewStats, scrubReview, summaryForBrief, summarySchema } from "@/lib/riset-ulasan";
 import { buildPrompt } from "@/lib/riset-konten";
 
 describe("scrubReview", () => {
@@ -24,6 +24,14 @@ describe("reviewStats", () => {
   it("shows how rare low ratings really are", () => {
     expect(reviewStats([{ overall_rating: 4.8, rating_result: { "1": "251", "2": "129", "3": "414", "4": "2582", "5": "27100" } }])).toEqual({ average: 4.8, total: 30476, low_percent: 2.6 });
     expect(reviewStats([{}])).toBeNull();
+  });
+});
+
+describe("summarySchema", () => {
+  it("cuts a long list instead of rejecting the whole summary", () => {
+    const many = Array.from({ length: 9 }, (_, i) => `Poin ${i}`);
+    const parsed = summarySchema.parse({ praise: many, complaints: many, tips: [] });
+    expect([parsed.praise.length, parsed.complaints.length]).toEqual([5, 6]);
   });
 });
 

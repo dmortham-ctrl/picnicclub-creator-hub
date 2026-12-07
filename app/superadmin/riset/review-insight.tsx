@@ -48,6 +48,7 @@ export function ReviewInsight({ product }: { product: Product }) {
       const body = (await response.json().catch(() => null)) as (ReviewRow & { error?: string }) | null;
       if (!response.ok || !body?.reviews) throw new Error(body?.error ?? "Gagal mengambil ulasan. Coba lagi.");
       setRow(body);
+      if (!body.summary) setFlash("Ulasan sudah tersimpan, tapi AI belum bisa merangkum. Klik sekali lagi, tanpa biaya tambahan.");
     } catch (error) {
       setFlash(error instanceof Error ? error.message : "Gagal mengambil ulasan. Coba lagi.");
     } finally {

@@ -18,11 +18,9 @@ export const REVIEW_PASSES = [
 export type Review = { rating: number; text: string; variant: string | null };
 export type ReviewStats = { average: number | null; total: number; low_percent: number | null };
 
-export const summarySchema = z.object({
-  praise: z.array(z.string().min(3).max(200)).max(5),
-  complaints: z.array(z.string().min(3).max(200)).max(5),
-  tips: z.array(z.string().min(3).max(200)).max(4),
-});
+// A list that runs long is cut, not rejected: the model often returns one point too many.
+const points = (max: number) => z.array(z.string()).transform((items) => items.map((item) => item.trim().slice(0, 200)).filter(Boolean).slice(0, max));
+export const summarySchema = z.object({ praise: points(5), complaints: points(6), tips: points(4) });
 export type ReviewSummary = z.infer<typeof summarySchema>;
 
 export type ReviewRow = { product_id: string; reviews: Review[]; summary: ReviewSummary | null; stats: ReviewStats | null; fetched_at: string };
@@ -72,8 +70,8 @@ export function reviewStats(items: unknown[]): ReviewStats | null {
 
 export const SUMMARY_SYSTEM = `Kamu merangkum ulasan pembeli sebuah produk untuk creator affiliate di Indonesia.
 Isi:
-- "praise": hal yang dipuji pembeli, kalimat pendek.
-- "complaints": hal yang dikeluhkan, termasuk soal ukuran, kualitas, atau pengiriman.
+- "praise": hal yang dipuji pembeli, kalimat pendek, paling banyak 5.
+- "complaints": hal yang dikeluhkan, termasuk soal ukuran, kualitas, atau pengiriman, paling banyak 6.
 - "tips": saran jujur yang sebaiknya disampaikan creator ke calon pembeli (contoh: "cek tabel ukuran sebelum pesan").
 Aturan:
 - Hanya yang tertulis di ulasan. Jangan menambah fitur atau klaim.
