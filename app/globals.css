@@ -975,3 +975,22 @@ textarea.th-input { resize: vertical; }
 .th-ulasan details { width: 100%; font-size: 12.5px; }
 .th-ulasan summary { cursor: pointer; color: var(--muted); }
 .th-ulasan-list { max-height: 260px; overflow-y: auto; margin: 8px 0 0; padding-left: 18px; line-height: 1.6; }
+
+/* Riset Produk: weekly trends */
+.th-tags { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 0 20px; }
+.th-tags li { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--th-line); min-width: 0; }
+.th-tags li > b { width: 22px; color: var(--muted); font-size: 12px; flex: none; }
+.th-tags li > span { display: grid; flex: 1; min-width: 0; }
+.th-tags a { font-weight: 700; font-size: 13px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.th-tags small { color: var(--muted); font-size: 11.5px; }
+.th-dir { font-size: 11px; font-weight: 700; flex: none; }
+.th-dir.up { color: var(--th-ok); }
+.th-dir.down { color: var(--th-bad); }
+.th-dir.stable { color: var(--muted); }
+.th-videos { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
+.th-video { display: grid; gap: 6px; align-content: start; min-width: 0; color: var(--ink); }
+.th-video img, .th-video .th-noimg { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 12px; background: #e9e7df; }
+.th-video p { margin: 0; font-size: 12.5px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.th-video small { color: var(--muted); font-size: 11.5px; line-height: 1.5; }
+.th-trend-head { display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+.th-trend-head h3 { margin: 0; }

@@ -11,6 +11,7 @@ const NAV = [
   { href: BASE, label: "Dashboard", exact: true },
   { href: `${BASE}/produk`, label: "Riset" },
   { href: `${BASE}/rekomendasi`, label: "Rekomendasi" },
+  { href: `${BASE}/tren`, label: "Tren" },
   { href: `${BASE}/konten`, label: "Konten" },
   { href: `${BASE}/jadwal`, label: "Jadwal" },
   { href: `${BASE}/tutorial`, label: "Tutorial" },

@@ -1,11 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type { Platform } from "@/lib/research";
-import { jobInfo, logRun, safeEqual, secret, startRun } from "@/lib/riset-pipeline";
+import { jobInfo, logRun, refreshTrends, safeEqual, secret, startRun, trendsDue } from "@/lib/riset-pipeline";
 import { ROTATION_START_DAY, dailyPool, pickKeywords } from "@/lib/riset-keywords";
 
-// Daily job (vercel.json). Starts the Apify runs and returns; each run reports back to /api/riset/webhook.
+// Daily job (vercel.json). Starts the product scrapes (each reports back to /api/riset/webhook), then refreshes the trend
+// lists when they are due.
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 const count = (name: string, fallback: number) => {
   const n = Number(process.env[name]);
@@ -18,7 +19,7 @@ export async function GET(request: NextRequest) {
   if (!expected || !safeEqual(given, expected)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const params = request.nextUrl.searchParams;
-  const only = params.get("only"); // tiktok | shopee, for manual tests
+  const only = params.get("only"); // tiktok | shopee | tren, for manual tests
   const manual = params.get("keyword")?.trim().toLowerCase();
   const dry = params.get("dry") === "1";
   const origin = process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : request.nextUrl.origin;
@@ -34,7 +35,11 @@ export async function GET(request: NextRequest) {
     const keywords = manual ? [manual] : pickKeywords(pool, perDay, run, platform === "shopee" ? Math.floor(pool.length / 2) : 0);
     for (const keyword of keywords) plan.push({ platform, keyword });
   }
-  if (dry) return NextResponse.json({ dry: true, plan });
+  const wantTrends = !only || only === "tren";
+  if (dry) {
+    const trends = wantTrends ? (await trendsDue()).map(({ kind, segment }) => `${kind}/${segment.key}`) : [];
+    return NextResponse.json({ dry: true, plan, trends });
+  }
 
   const started: { platform: Platform; keyword: string; runId?: string; error?: string }[] = [];
   for (const item of plan) {
@@ -47,5 +52,7 @@ export async function GET(request: NextRequest) {
       await logRun(`apify/${item.platform}`, item.platform, `Gagal memulai "${item.keyword}": ${message}`).catch(() => undefined);
     }
   }
-  return NextResponse.json({ started });
+  // A trend failure must not hide what happened to the product scrapes.
+  const trends = wantTrends ? await refreshTrends().catch((error) => ({ saved: 0, failed: [error instanceof Error ? error.message : String(error)] })) : null;
+  return NextResponse.json({ started, trends });
 }
