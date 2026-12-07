@@ -73,7 +73,7 @@ export function ReviewInsight({ product }: { product: Product }) {
   return (
     <div className="th-ulasan">
       <p className="th-muted">
-        {stats ? <>Rating {stats.average ?? "–"} dari {number.format(stats.total)} ulasan{stats.low_percent === null ? "" : `, bintang 1–3 hanya ${String(stats.low_percent).replace(".", ",")}%`}. </> : null}
+        {stats ? <>Rating {stats.average === null ? "–" : String(stats.average).replace(".", ",")} dari {number.format(stats.total)} ulasan{stats.low_percent === null ? "" : `, bintang 1–3 hanya ${String(stats.low_percent).replace(".", ",")}%`}. </> : null}
         Dirangkum dari {reviews.length} ulasan (sengaja memuat bintang rendah), diambil {timeAgo(current.fetched_at)}. Otomatis dipakai saat membuat konten.
       </p>
       <div className="th-ulasan-grid">

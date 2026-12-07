@@ -91,5 +91,7 @@ export function summaryForBrief(summary: ReviewSummary | null | undefined): stri
     summary.complaints.length ? `Dikeluhkan sebagian pembeli: ${summary.complaints.join("; ")}` : "",
     summary.tips.length ? `Saran untuk calon pembeli: ${summary.tips.join("; ")}` : "",
   ].filter(Boolean);
-  return lines.length ? ["Rangkuman ulasan pembeli lain:", ...lines].join("\n") : "";
+  // The reminder sits next to the data because the model otherwise states buyers' impressions as product facts.
+  const rule = `WAJIB: setiap sifat produk yang diambil dari ulasan ini diucapkan sebagai pendapat pembeli, di voiceover maupun caption. Contoh: "kata pembeli bahannya adem", bukan "bahannya adem".`;
+  return lines.length ? ["Rangkuman ulasan pembeli lain:", ...lines, rule].join("\n") : "";
 }
