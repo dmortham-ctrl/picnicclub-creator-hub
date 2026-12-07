@@ -12,7 +12,8 @@ import type { Campaign, Platform } from "@/lib/research";
 
 export const ACTORS: Record<Platform, { id: string; maxChargeUsd: number }> = {
   tiktok: { id: "herus13~tiktok-shop-scraper", maxChargeUsd: 0.35 },
-  shopee: { id: "gio21~shopee-scraper", maxChargeUsd: 0.15 },
+  // This actor refuses runs capped below $0.25. The cap is a ceiling: 20 items cost about $0.10.
+  shopee: { id: "gio21~shopee-scraper", maxChargeUsd: 0.25 },
 };
 
 /** Used until the admins save niches of their own (Riset > Niche). */
