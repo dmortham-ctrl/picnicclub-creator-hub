@@ -9,7 +9,7 @@ export default function TutorialPage() {
     ["Bagikan link produk", "Tombol Lihat produk dan Salin link produk untuk Shopee sudah memakai link affiliate Picnic Club."],
   ];
   const terms = [
-    ["Baru Meledak", "Skor potensi 60 ke atas, dihitung dari pertumbuhan penjualan, umur produk, dan volume. Saat ini hampir selalu kosong: sumber data kita hanya memberi total penjualan yang dibulatkan, bukan penjualan per bulan."],
+    ["Baru Meledak", "Skor potensi 60 ke atas, dihitung dari pertumbuhan penjualan, umur produk, dan volume. Saat ini masih kosong: sumber data kita memberi total sejak produk dijual, bukan penjualan per bulan. Angka bulanan baru muncul setelah produk yang sama diambil lagi di hari lain."],
     ["Siap Affiliate", "Harga Rp30–150 rb dan rating minimal 4,7 (atau belum ada rating), dengan penjualan minimal 10 per bulan, atau 20 total bila angka bulanan belum ada."],
     ["Pesaing Sepi", "Paling banyak 3 penjual berbeda dengan judul produk yang mirip di katalog kita. Ini estimasi kasar, bukan seluruh marketplace."],
     ["Musim Berikutnya", "Judul atau kategori cocok dengan kampanye yang sedang berjalan atau mulai dalam 60 hari."],

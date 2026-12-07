@@ -11,7 +11,8 @@ import { createClient } from "@supabase/supabase-js";
 import type { Campaign, Platform } from "@/lib/research";
 
 export const ACTORS: Record<Platform, { id: string; maxChargeUsd: number }> = {
-  tiktok: { id: "herus13~tiktok-shop-scraper", maxChargeUsd: 0.35 },
+  // About $0.002 a product, so 30 cost $0.06.
+  tiktok: { id: "devcake~tiktok-shop-data-scraper", maxChargeUsd: 0.1 },
   // This actor refuses runs capped below $0.25. The cap is a ceiling: 20 items cost about $0.10.
   shopee: { id: "gio21~shopee-scraper", maxChargeUsd: 0.25 },
 };
@@ -49,7 +50,7 @@ export async function logRun(source: string, platform: string, note: string) {
 
 export function actorInput(platform: Platform, keyword: string) {
   return platform === "tiktok"
-    ? { search_terms: [keyword], region: "ID", max_results: 30 }
+    ? { country: "ID", searchKeywords: [keyword], maxProducts: 30 }
     : { keywords: [keyword], country: "ID", maxItems: 20 };
 }
 

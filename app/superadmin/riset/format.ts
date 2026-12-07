@@ -1,4 +1,4 @@
-import { ROUNDED_TOTAL_FROM, type Platform } from "@/lib/research";
+import { isRoundedTotal, type Platform } from "@/lib/research";
 import type { Product } from "./research-context";
 
 const idr = new Intl.NumberFormat("id-ID");
@@ -28,8 +28,8 @@ export function countShort(n: number | null): string {
 export function salesOf(p: Product): { sold: number | null; revenue: number | null; monthly: boolean; text: string } {
   if (p.sold_month_est !== null) return { sold: p.sold_month_est, revenue: p.revenue_month_est_idr, monthly: true, text: `+${countShort(p.sold_month_est)}` };
   const revenue = p.price_idr !== null && p.sold_period !== null ? p.price_idr * p.sold_period : null;
-  // Shopee (and TikTok from 50 up) only report a lower-bound step ("50rb+"), so mark it with a plus.
-  const stepped = p.platform === "shopee" || (p.sold_period ?? 0) >= ROUNDED_TOTAL_FROM;
+  // Shopee (and older TikTok rows from 50 up) only report a lower-bound step ("50rb+"), so mark it with a plus.
+  const stepped = p.platform === "shopee" || isRoundedTotal(p.source, p.sold_period);
   const text = p.sold_period === null ? "–" : `${countShort(p.sold_period)}${stepped ? "+" : ""}`;
   return { sold: p.sold_period, revenue, monthly: false, text };
 }

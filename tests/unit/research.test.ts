@@ -13,6 +13,8 @@ import {
   withSalesDelta,
   stableImageUrl,
   fromTikTokSearch,
+  isRoundedTotal,
+  TIKTOK_DETAIL_SOURCE,
   topCategory,
   trendBadge,
   type Campaign,
@@ -251,6 +253,56 @@ describe("withSalesDelta (monthly rate from two lifetime totals)", () => {
 
   it("does nothing for a product seen the first time", () => {
     expect(withSalesDelta(base, undefined, ctx)).toBe(base);
+  });
+});
+
+describe("TikTok detail rows (devcake)", () => {
+  const item = {
+    product_id: "1729693885231367332",
+    title: "Screamous Celana Cargo SIERA BLACK",
+    currency: "IDR",
+    price: 90985,
+    original_price: 369752,
+    rating: 4.8,
+    review_count: 30475,
+    sold_count: 240446,
+    url: "https://shop-id.tokopedia.com/pdp/1729693885231367332",
+    image_url: "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-x-sg/abc.webp",
+    seller: { seller_id: "7494695883200825508", name: "Screamous Clothing" },
+    categories: [
+      { category_name: "Bawahan Pria", level: 2 },
+      { category_name: "Pakaian & Dalaman Pria", level: 1 },
+    ],
+    description: "panjang",
+    variants: [{ sku: 1 }],
+  };
+  const parse = (extra: Record<string, unknown> = {}) => parseImport(JSON.stringify([{ ...item, ...extra }]), ctx).rows[0];
+
+  it("keeps the exact total, the seller and TikTok's own category, and drops bulky fields", () => {
+    const row = parse();
+    expect(row).toMatchObject({ source: TIKTOK_DETAIL_SOURCE, external_id: item.product_id, sold_period: 240446, price_idr: 90985, shop_name: "Screamous Clothing", category: "Pakaian & Dalaman Pria › Bawahan Pria" });
+    expect(row.raw).not.toHaveProperty("variants");
+    expect(row.raw).not.toHaveProperty("description");
+    expect(isRoundedTotal(row.source, row.sold_period)).toBe(false);
+  });
+
+  it("leaves a promo teaser price empty instead of ranking on it", () => {
+    expect(parse({ price: 900, original_price: 99000, categories: undefined }).price_idr).toBeNull();
+    expect(parse({ price: 6530, original_price: 41950 }).price_idr).toBeNull();
+    expect(parse({ price: 27072, original_price: 132800 }).price_idr).toBe(27072);
+  });
+
+  it("gives the old search source the same id, taken from its link", () => {
+    const old = fromTikTokSearch({ product_id: "100725084261", title: "Serum pria", sold_count: 10, product_url: "https://www.tokopedia.com/toko/serum-pria-1731871658462709125" }, ctx)!;
+    expect(old.external_id).toBe("1731871658462709125");
+  });
+
+  it("estimates a monthly rate only between totals of the same scraper", () => {
+    const later = { usdToIdr: 16000, campaigns: [], now: new Date("2027-01-07T00:00:00Z") };
+    const row = parse();
+    const prior = { sold_period: 240146, sold_month_est: null, last_scraped_at: "2026-12-08T00:00:00Z" };
+    expect(withSalesDelta(row, { ...prior, source: TIKTOK_DETAIL_SOURCE }, later).sold_month_est).toBe(300);
+    expect(withSalesDelta(row, { ...prior, source: "herus13/tiktok-shop-scraper" }, later).sold_month_est).toBeNull();
   });
 });
 

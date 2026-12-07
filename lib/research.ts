@@ -8,7 +8,7 @@
  * All sales numbers are estimates and are labelled that way in the UI.
  */
 
-import { categorize } from "@/lib/categories";
+import { CATEGORY_TOPS, categorize, subsOf } from "@/lib/categories";
 
 export type Platform = "shopee" | "tiktok";
 
@@ -183,8 +183,15 @@ function finish(base: Unscored, ctx: ImportContext): ResearchRow {
   return { ...scored, category: categorize(row.title, row.category) };
 }
 
-/** The TikTok keyword search shows exact totals only for small sellers; from 50 up they are steps (50, 100, 250, 1000...). */
+export const TIKTOK_SEARCH_SOURCE = "herus13/tiktok-shop-scraper";
+export const TIKTOK_DETAIL_SOURCE = "devcake/tiktok-shop-data-scraper";
+
+/** The old TikTok keyword search shows exact totals only for small sellers; from 50 up they are steps (50, 100, 250, 1000...). */
 export const ROUNDED_TOTAL_FROM = 50;
+export const isRoundedTotal = (source: string | null | undefined, total: number | null) => source === TIKTOK_SEARCH_SOURCE && (total ?? 0) >= ROUNDED_TOTAL_FROM;
+
+/** The 19-digit TikTok Shop product id at the end of a product link, so every TikTok source uses the same key. */
+export const tiktokIdFromUrl = (url: string | null): string | null => url?.match(/(?:^|\D)(1\d{18})\/?(?:\?.*)?$/)?.[1] ?? null;
 
 /**
  * Signed TikTok Shop image links stop working about a day after the scrape. The same file is served unsigned by
@@ -195,18 +202,19 @@ export function stableImageUrl(url: string | null): string | null {
   return match ? `https://p16-oec-sg.ibyteimg.com${match[1].replace(/:200:200\./, ":400:400.")}` : url;
 }
 
-export type PriorSales = { sold_period: number | null; sold_month_est: number | null; last_scraped_at: string };
+export type PriorSales = { sold_period: number | null; sold_month_est: number | null; last_scraped_at: string; source?: string | null };
 
 /**
  * Sources that only report a lifetime total (TikTok keyword search) get a monthly rate from two scrapes apart:
  * (total now - total before) / days between * 30. Growth compares that rate with the previous one.
- * Needs at least ~20 hours between scrapes, otherwise the row keeps what it had. Rounded totals and unchanged
- * totals give no estimate: the difference between two steps is not a sales figure, and "0 per month" would be invented.
+ * Needs at least ~20 hours between scrapes, otherwise the row keeps what it had. Rounded totals, unchanged totals and
+ * totals from two different scrapers give no estimate: those differences are not sales figures.
  */
 export function withSalesDelta(row: ResearchRow, prior: PriorSales | undefined, ctx: ImportContext): ResearchRow {
   const now = ctx.now ?? new Date();
   if (!prior || prior.sold_period === null || row.sold_period === null) return row;
-  if (row.sold_period >= ROUNDED_TOTAL_FROM || prior.sold_period >= ROUNDED_TOTAL_FROM) return row;
+  if (prior.source && prior.source !== row.source) return row;
+  if (isRoundedTotal(row.source, row.sold_period) || isRoundedTotal(row.source, prior.sold_period)) return row;
   const days = (now.getTime() - new Date(prior.last_scraped_at).getTime()) / 86_400_000;
   const delta = row.sold_period - prior.sold_period;
   if (days < 0.8 || delta <= 0) {
@@ -334,7 +342,7 @@ export function fromShopee(row: RawRow, ctx: ImportContext): ResearchRow | null 
 
 /** herus13/tiktok-shop-scraper: keyword search results (IDR prices on the ID storefront, lifetime units sold). */
 export function fromTikTokSearch(row: RawRow, ctx: ImportContext): ResearchRow | null {
-  const id = str(row.product_id);
+  const id = tiktokIdFromUrl(str(row.product_url)) ?? str(row.product_id);
   const title = str(row.title);
   if (!id || !title) return null;
   const currency = str(row.currency);
@@ -367,7 +375,7 @@ export function fromTikTokSearch(row: RawRow, ctx: ImportContext): ResearchRow |
       growth_percent: null,
       commission_percent: null,
       launch_date: null,
-      source: "herus13/tiktok-shop-scraper",
+      source: TIKTOK_SEARCH_SOURCE,
       raw: rawRow,
       last_scraped_at: (ctx.now ?? new Date()).toISOString(),
       _units: sold,
@@ -376,6 +384,67 @@ export function fromTikTokSearch(row: RawRow, ctx: ImportContext): ResearchRow |
     },
     ctx,
   );
+}
+
+/**
+ * Some results come from the search card only and carry a promo teaser ("Rp900", normally Rp99.000). Such a price
+ * is not what a buyer pays, so it is left empty instead of ranking the product on it.
+ */
+const isTeaserPrice = (price: number, original: number | null) => original !== null && price < 10_000 && price < original * 0.2;
+
+/** devcake/tiktok-shop-data-scraper: keyword search plus product page, IDR prices, exact lifetime units sold. */
+export function fromTikTokDetail(row: RawRow, ctx: ImportContext): ResearchRow | null {
+  const id = idStr(row.product_id);
+  const title = str(row.title);
+  if (!id || !title) return null;
+  const currency = str(row.currency);
+  if (currency && currency !== "IDR") return null;
+  const seller = (row.seller ?? {}) as RawRow;
+  const path = (Array.isArray(row.categories) ? (row.categories as RawRow[]) : [])
+    .slice()
+    .sort((a, b) => (num(a?.level) ?? 0) - (num(b?.level) ?? 0))
+    .map((node) => str(node?.category_name))
+    .filter((name): name is string => name !== null);
+  const original = num(row.original_price);
+  const listed = num(row.price);
+  const price = listed !== null && isTeaserPrice(listed, original) ? null : listed;
+  const sold = num(row.sold_count);
+  // Long texts and variant lists are not used anywhere and would bloat the table.
+  const rawRow = Object.fromEntries(Object.entries(row).filter(([key]) => !["variants", "variant_defaults", "promotions", "description", "description_images", "videos", "specifications", "shipping"].includes(key)));
+  const product = finish(
+    {
+      platform: "tiktok",
+      external_id: id,
+      title,
+      category: path.length ? path.join(" › ") : null,
+      image_url: stableImageUrl(str(row.image_url)),
+      product_url: str(row.url),
+      shop_id: idStr(seller.seller_id),
+      shop_name: str(seller.name),
+      location: null,
+      price_idr: rounded(price),
+      original_price_idr: rounded(original),
+      rating: num(row.rating),
+      review_count: rounded(num(row.review_count)),
+      period: "total",
+      sold_period: rounded(sold),
+      sold_month_est: null, // a lifetime total, not a monthly figure: monthly needs two scrapes apart
+      revenue_month_est_idr: null,
+      growth_percent: null,
+      commission_percent: null,
+      launch_date: null,
+      source: TIKTOK_DETAIL_SOURCE,
+      raw: rawRow,
+      last_scraped_at: (ctx.now ?? new Date()).toISOString(),
+      _units: sold,
+      _revenue: null,
+      _avg: null,
+    },
+    ctx,
+  );
+  // TikTok's own category tree is the one we copied, so when both levels match it beats guessing from the title.
+  const [top, sub] = path;
+  return top && sub && CATEGORY_TOPS.includes(top) && subsOf(top).includes(sub) ? { ...product, category: `${top} › ${sub}` } : product;
 }
 
 export type ParsedImport = { rows: ResearchRow[]; platform: Platform | null; total: number; skipped: number; error?: string };
@@ -399,7 +468,8 @@ export function parseImport(text: string, ctx: ImportContext): ParsedImport {
     const raw = item as RawRow;
     const isTikTok = "productId" in raw && ("unitsSold" in raw || "revenue" in raw);
     const isTikTokSearch = "product_id" in raw && "sold_count" in raw;
-    const row = isTikTok ? fromTikTok(raw, ctx) : isTikTokSearch ? fromTikTokSearch(raw, ctx) : "itemId" in raw ? fromShopee(raw, ctx) : null;
+    const isTikTokDetail = isTikTokSearch && "seller" in raw;
+    const row = isTikTok ? fromTikTok(raw, ctx) : isTikTokDetail ? fromTikTokDetail(raw, ctx) : isTikTokSearch ? fromTikTokSearch(raw, ctx) : "itemId" in raw ? fromShopee(raw, ctx) : null;
     if (!row || isJunkListing(row.title, row.price_idr)) continue;
     const key = `${row.platform}:${row.external_id}`;
     if (seen.has(key)) continue; // an upsert cannot touch the same row twice in one batch

@@ -29,7 +29,7 @@ export async function GET(request: NextRequest) {
   const plan: { platform: Platform; keyword: string }[] = [];
   for (const platform of ["tiktok", "shopee"] as const) {
     if (only && only !== platform) continue;
-    // One search per platform per day keeps the cost at about US$0.34. Shopee starts halfway, so the two differ.
+    // One search per platform per day keeps the cost at about US$0.16. Shopee starts halfway, so the two differ.
     const perDay = count(platform === "tiktok" ? "RISET_TIKTOK_KEYWORDS" : "RISET_SHOPEE_KEYWORDS", 1);
     const keywords = manual ? [manual] : pickKeywords(pool, perDay, run, platform === "shopee" ? Math.floor(pool.length / 2) : 0);
     for (const keyword of keywords) plan.push({ platform, keyword });
