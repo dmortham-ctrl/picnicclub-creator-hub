@@ -41,6 +41,7 @@ function TopTen({ platform, onDetail }: { platform: Platform; onDetail: (p: Prod
           </select>
         </div>
       </header>
+      <p className="th-muted">Penjualan total sejak produk dijual (kecuali tertulis per bulan), dari {own.length} produk {platformName(platform)} yang sudah kita kumpulkan.</p>
       {top.length === 0 ? (
         <p className="th-muted">Belum ada produk {platformName(platform)}.</p>
       ) : (

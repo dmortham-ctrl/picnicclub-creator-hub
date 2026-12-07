@@ -183,20 +183,34 @@ function finish(base: Unscored, ctx: ImportContext): ResearchRow {
   return { ...scored, category: categorize(row.title, row.category) };
 }
 
+/** The TikTok keyword search shows exact totals only for small sellers; from 50 up they are steps (50, 100, 250, 1000...). */
+export const ROUNDED_TOTAL_FROM = 50;
+
+/**
+ * Signed TikTok Shop image links stop working about a day after the scrape. The same file is served unsigned by
+ * ByteDance's public image host, so store that address instead (and ask for a 400px thumbnail).
+ */
+export function stableImageUrl(url: string | null): string | null {
+  const match = url?.match(/^https:\/\/[a-z0-9-]+\.tokopedia-static\.net(\/tos-[^?]+)/i);
+  return match ? `https://p16-oec-sg.ibyteimg.com${match[1].replace(/:200:200\./, ":400:400.")}` : url;
+}
+
 export type PriorSales = { sold_period: number | null; sold_month_est: number | null; last_scraped_at: string };
 
 /**
  * Sources that only report a lifetime total (TikTok keyword search) get a monthly rate from two scrapes apart:
  * (total now - total before) / days between * 30. Growth compares that rate with the previous one.
- * Needs at least ~20 hours between scrapes, otherwise the row keeps what it had.
+ * Needs at least ~20 hours between scrapes, otherwise the row keeps what it had. Rounded totals and unchanged
+ * totals give no estimate: the difference between two steps is not a sales figure, and "0 per month" would be invented.
  */
 export function withSalesDelta(row: ResearchRow, prior: PriorSales | undefined, ctx: ImportContext): ResearchRow {
   const now = ctx.now ?? new Date();
   if (!prior || prior.sold_period === null || row.sold_period === null) return row;
+  if (row.sold_period >= ROUNDED_TOTAL_FROM || prior.sold_period >= ROUNDED_TOTAL_FROM) return row;
   const days = (now.getTime() - new Date(prior.last_scraped_at).getTime()) / 86_400_000;
   const delta = row.sold_period - prior.sold_period;
-  if (days < 0.8 || delta < 0) {
-    // Too soon (or the listing counter reset): keep the previous estimate instead of inventing one.
+  if (days < 0.8 || delta <= 0) {
+    // Too soon, nothing sold, or the listing counter reset: keep the previous estimate instead of inventing one.
     if (prior.sold_month_est === null) return row;
     const monthly = prior.sold_month_est;
     return rescore({ ...row, sold_month_est: monthly, revenue_month_est_idr: row.price_idr === null ? null : Math.round(monthly * row.price_idr) }, { units: row.sold_period, revenue: null, avg: null }, ctx);
@@ -337,7 +351,7 @@ export function fromTikTokSearch(row: RawRow, ctx: ImportContext): ResearchRow |
       external_id: id,
       title,
       category: path.length ? path.join(" › ") : null,
-      image_url: str(row.main_image),
+      image_url: stableImageUrl(str(row.main_image)),
       product_url: str(row.product_url),
       shop_id: str(row.seller_id),
       shop_name: str(row.seller_name),

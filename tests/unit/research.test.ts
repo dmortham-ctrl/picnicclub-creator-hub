@@ -11,6 +11,7 @@ import {
   seasonalTag,
   toMonthly,
   withSalesDelta,
+  stableImageUrl,
   fromTikTokSearch,
   topCategory,
   trendBadge,
@@ -219,29 +220,50 @@ describe("trendBadge and topCategory", () => {
 
 describe("withSalesDelta (monthly rate from two lifetime totals)", () => {
   const ctx = { usdToIdr: 16000, campaigns: [], now: new Date("2026-12-08T00:00:00Z") };
-  const base = fromTikTokSearch({ product_id: "1", title: "Rak sepatu", currency: "IDR", price: 50000, sold_count: 160, rating: 4.9, _meta: { status: "ok" } }, ctx)!;
+  const seen = (sold: number) => fromTikTokSearch({ product_id: "1", title: "Rak sepatu", currency: "IDR", price: 50000, sold_count: sold, rating: 4.9, _meta: { status: "ok" } }, ctx)!;
+  const base = seen(40);
+  const twoDaysAgo = "2026-12-06T00:00:00Z";
 
-  it("turns +60 sold over 2 days into 900/month and revenue from price", () => {
-    const row = withSalesDelta(base, { sold_period: 100, sold_month_est: null, last_scraped_at: "2026-12-06T00:00:00Z" }, ctx);
-    expect(row.sold_month_est).toBe(900);
-    expect(row.revenue_month_est_idr).toBe(45_000_000);
+  it("turns +30 sold over 2 days into 450/month and revenue from price", () => {
+    const row = withSalesDelta(base, { sold_period: 10, sold_month_est: null, last_scraped_at: twoDaysAgo }, ctx);
+    expect(row.sold_month_est).toBe(450);
+    expect(row.revenue_month_est_idr).toBe(22_500_000);
     expect(row.growth_percent).toBeNull();
     expect(row.is_sweet_spot).toBe(true);
   });
 
   it("computes growth against the previous monthly rate", () => {
-    const row = withSalesDelta(base, { sold_period: 100, sold_month_est: 300, last_scraped_at: "2026-12-06T00:00:00Z" }, ctx);
+    const row = withSalesDelta(base, { sold_period: 10, sold_month_est: 150, last_scraped_at: twoDaysAgo }, ctx);
     expect(row.growth_percent).toBe(200);
     expect(row.breakout_score).toBeGreaterThan(40);
   });
 
   it("keeps the old estimate when scraped again too soon, and ignores counter resets", () => {
-    expect(withSalesDelta(base, { sold_period: 150, sold_month_est: 500, last_scraped_at: "2026-12-07T23:00:00Z" }, ctx).sold_month_est).toBe(500);
-    expect(withSalesDelta(base, { sold_period: 900, sold_month_est: null, last_scraped_at: "2026-12-06T00:00:00Z" }, ctx).sold_month_est).toBeNull();
+    expect(withSalesDelta(base, { sold_period: 30, sold_month_est: 500, last_scraped_at: "2026-12-07T23:00:00Z" }, ctx).sold_month_est).toBe(500);
+    expect(withSalesDelta(base, { sold_period: 45, sold_month_est: null, last_scraped_at: twoDaysAgo }, ctx).sold_month_est).toBeNull();
+  });
+
+  it("never invents a figure from rounded or unchanged totals", () => {
+    expect(withSalesDelta(seen(1000), { sold_period: 1000, sold_month_est: null, last_scraped_at: twoDaysAgo }, ctx).sold_month_est).toBeNull();
+    expect(withSalesDelta(seen(250), { sold_period: 100, sold_month_est: null, last_scraped_at: twoDaysAgo }, ctx).sold_month_est).toBeNull();
+    expect(withSalesDelta(base, { sold_period: 40, sold_month_est: null, last_scraped_at: twoDaysAgo }, ctx).sold_month_est).toBeNull();
   });
 
   it("does nothing for a product seen the first time", () => {
     expect(withSalesDelta(base, undefined, ctx)).toBe(base);
+  });
+});
+
+describe("stableImageUrl", () => {
+  it("swaps an expiring signed TikTok image for the public address", () => {
+    expect(stableImageUrl("https://p19-images-sign-sg.tokopedia-static.net/tos-alisg-i-x-sg/abc~tplv-x-white-pad-v1:200:200.jpeg?x-expires=1&x-signature=z")).toBe(
+      "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-x-sg/abc~tplv-x-white-pad-v1:400:400.jpeg",
+    );
+  });
+
+  it("leaves other images alone", () => {
+    expect(stableImageUrl("https://cf.shopee.com.br/file/abc")).toBe("https://cf.shopee.com.br/file/abc");
+    expect(stableImageUrl(null)).toBeNull();
   });
 });
 
