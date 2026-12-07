@@ -126,6 +126,7 @@ export function ProductList({ base, initialChips = [], initialSort = "revenue", 
           <form onSubmit={(event) => { event.preventDefault(); addNiche(nicheInput); setNicheInput(""); }}>
             <input value={nicheInput} onChange={(event) => setNicheInput(event.target.value)} placeholder="+ tambah niche" aria-label="Tambah niche" maxLength={60} />
           </form>
+          <small className="th-muted">Niche juga jadi kata kunci pengambilan data otomatis tiap hari.</small>
         </div>
 
         {categories.length > 0 && (
@@ -165,7 +166,7 @@ export function ProductList({ base, initialChips = [], initialSort = "revenue", 
       </section>
 
       <p className="th-count">{loading ? "Memuat..." : `${filtered.length} produk`}</p>
-      {!loading && products.length === 0 && <p className="th-empty">Belum ada produk. Buka <strong>Dashboard</strong> lalu impor hasil scraper pertama.</p>}
+      {!loading && products.length === 0 && <p className="th-empty">Belum ada produk. Data masuk otomatis tiap hari pukul 03.00 WIB.</p>}
       {!loading && products.length > 0 && filtered.length === 0 && <p className="th-empty">{emptyHint ?? "Tidak ada produk yang cocok dengan filter ini."}</p>}
 
       {view === "card" ? (

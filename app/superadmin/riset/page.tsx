@@ -6,6 +6,7 @@ import { topCategory, type Platform } from "@/lib/research";
 import { CATEGORY_TOPS } from "@/lib/categories";
 import { useResearch, type Product } from "./research-context";
 import { ImportPanel } from "./import-panel";
+import { useContents } from "./content-store";
 import { ProductDetail } from "./product-detail";
 import { SORTS, sortProducts, type SortKey } from "./filters";
 import { countShort, leafCategory, platformName, rupiahShort, salesOf, timeAgo } from "./format";
@@ -66,6 +67,7 @@ function TopTen({ platform, onDetail }: { platform: Platform; onDetail: (p: Prod
 
 export default function DashboardPage() {
   const { products, watch, displayName, now, nextCampaignDays, campaigns, imports, campaignName, toggleWatch, loading } = useResearch();
+  const { contents } = useContents();
   const [detail, setDetail] = useState<Product | null>(null);
   const [importOpen, setImportOpen] = useState(false);
 
@@ -91,6 +93,7 @@ export default function DashboardPage() {
     { label: "🎯 Siap Affiliate", value: stats.sweet, hint: "Harga, rating, dan penjualan sehat", href: "/superadmin/riset/rekomendasi" },
     { label: "💎 Pesaing Sepi", value: stats.sepi, hint: "Maksimal 3 penjual serupa", href: "/superadmin/riset/produk" },
     { label: "⭐ Tersimpan", value: watch.size, hint: "Produk di watchlist kamu", href: "/superadmin/riset/produk" },
+    { label: "🎬 Konten", value: contents.length, hint: `${contents.filter((row) => row.status === "terjadwal").length} terjadwal · ${contents.filter((row) => row.status === "tayang").length} tayang`, href: "/superadmin/riset/jadwal" },
   ];
 
   return (
@@ -99,10 +102,10 @@ export default function DashboardPage() {
         <div>
           <p className="th-eyebrow">Riset Produk Picnic Club</p>
           <h1>{greeting(now)}, {displayName}!</h1>
-          <p>Temukan produk Shopee dan TikTok Shop yang sedang naik, lihat siapa pesaingnya, lalu bikin kontennya.</p>
+          <p>Temukan produk Shopee dan TikTok Shop yang laris, lihat siapa pesaingnya, lalu bikin kontennya.</p>
           <div className="th-hero-actions">
             <Link href="/superadmin/riset/produk" className="th-btn">Mulai riset</Link>
-            <button type="button" className="th-btn-o" onClick={() => setImportOpen(!importOpen)}>{importOpen ? "Tutup impor" : "Impor data Apify"}</button>
+            <button type="button" className="th-btn-o" onClick={() => setImportOpen(!importOpen)}>{importOpen ? "Tutup impor" : "Impor manual"}</button>
           </div>
         </div>
         <aside className="th-access" aria-label="Akses">
@@ -130,7 +133,7 @@ export default function DashboardPage() {
       </div>
 
       {!loading && stats.total === 0 && (
-        <p className="th-empty">Belum ada data. Klik <strong>Impor data Apify</strong> di atas untuk memasukkan hasil scraper pertama. Setelah itu Top 10 dan semua statistik terisi otomatis.</p>
+        <p className="th-empty">Belum ada data. Pengambilan otomatis berjalan tiap hari pukul 03.00 WIB; Top 10 dan statistik terisi setelahnya.</p>
       )}
 
       <div className="th-two">
@@ -144,11 +147,11 @@ export default function DashboardPage() {
           <dl className="th-kv">
             <div><dt>Terakhir diperbarui</dt><dd>{latest ? timeAgo(latest) : "Belum ada data"}</dd></div>
             <div><dt>Produk dengan peringatan</dt><dd>{stats.risky}</dd></div>
-            <div><dt>Sumber</dt><dd>Impor JSON dari Apify</dd></div>
+            <div><dt>Pembaruan</dt><dd>Otomatis, tiap hari 03.00 WIB</dd></div>
           </dl>
-          <h4 className="th-h3">Riwayat impor</h4>
+          <h4 className="th-h3">Riwayat pengambilan data</h4>
           {imports.length === 0 ? (
-            <p className="th-muted">Belum ada impor.</p>
+            <p className="th-muted">Belum ada riwayat.</p>
           ) : (
             <ul className="th-log">
               {imports.map((log) => (

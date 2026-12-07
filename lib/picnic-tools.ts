@@ -47,7 +47,7 @@ export const TOOL_TYPE_CHIPS = [
 
 // Scarcity / stock language that TikTok now flags as a policy violation.
 // Used in the prompts and as a validation guard on the model output.
-const BANNED_URGENCY_RULE = `LARANGAN KERAS - jangan pernah menyinggung stok, persediaan, atau kelangkaan barang:
+export const BANNED_URGENCY_RULE = `LARANGAN KERAS - jangan pernah menyinggung stok, persediaan, atau kelangkaan barang:
 - Dilarang menyebut: stok, stock, persediaan, restock, "keburu habis", "sebelum kehabisan", "jangan sampai kehabisan", "sisa sedikit", "barang/unit terbatas", "sold out", "limited stock", "buruan sebelum habis", atau ajakan apa pun yang berbasis takut kehabisan barang.
 - Boleh: ajakan santai untuk cek link / keranjang kuning / info lengkap, atau urgensi berbasis WAKTU promo (mis. "promo cuma sampai malam ini") - bukan berbasis jumlah barang.
 - CTA yang aman: "cek keranjang kuning ya", "info lengkap di link bio", "klik keranjang kuning kalau mau lihat harganya", "geser ke keranjang kuning buat detailnya".`;
