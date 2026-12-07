@@ -6,6 +6,7 @@ import { getServerSupabase } from "@/lib/supabase-server";
 import { rateLimit, clientIp } from "@/lib/rate-limit";
 import { TOOL_PLATFORM_VALUES } from "@/lib/picnic-tools";
 import { affiliateUrl } from "@/lib/affiliate";
+import { summaryForBrief, type ReviewSummary } from "@/lib/riset-ulasan";
 import { ANGLES, CONTENT_DAILY_LIMIT, CONTENT_SYSTEM, DURATIONS, buildPrompt, outputSchema, type Persona } from "@/lib/riset-konten";
 
 export const maxDuration = 60;
@@ -52,6 +53,9 @@ export async function POST(request: Request) {
     persona = data as Persona | null;
   }
 
+  const { data: review } = await supabase.from("research_reviews").select("summary").eq("product_id", product.id).maybeSingle();
+  const reviews = summaryForBrief(review?.summary as ReviewSummary | null | undefined);
+
   let output;
   try {
     ({ object: output } = await generateObject({
@@ -60,7 +64,7 @@ export async function POST(request: Request) {
       temperature: 0.9,
       maxRetries: 3,
       system: CONTENT_SYSTEM,
-      prompt: buildPrompt({ title: product.title, category: product.category, platform: body.platform, angle: body.angle, durationSec: body.duration_sec, persona, notes: body.notes }),
+      prompt: buildPrompt({ title: product.title, category: product.category, platform: body.platform, angle: body.angle, durationSec: body.duration_sec, persona, notes: body.notes, reviews }),
     }));
   } catch (error) {
     console.error("[riset/konten]", error);

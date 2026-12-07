@@ -964,3 +964,14 @@ textarea.th-input { resize: vertical; }
   .th-user .th-pill { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .th * { transition: none !important; } }
+
+/* Riset Produk: buyer review summary in the content studio */
+.th-ulasan { display: grid; gap: 8px; justify-items: start; min-width: 0; }
+.th-ulasan .th-muted { margin: 0; }
+.th-ulasan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; width: 100%; }
+.th-ulasan-grid > div { border: 1px solid var(--th-line); border-radius: 10px; padding: 10px 12px; font-size: 13px; line-height: 1.6; }
+.th-ulasan-grid h4 { margin: 0 0 4px; font-size: 12.5px; }
+.th-ulasan-grid ul { margin: 0; padding-left: 18px; }
+.th-ulasan details { width: 100%; font-size: 12.5px; }
+.th-ulasan summary { cursor: pointer; color: var(--muted); }
+.th-ulasan-list { max-height: 260px; overflow-y: auto; margin: 8px 0 0; padding-left: 18px; line-height: 1.6; }

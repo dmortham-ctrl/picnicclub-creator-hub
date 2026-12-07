@@ -4,7 +4,7 @@ export default function TutorialPage() {
     ["Tentukan niche", "Tiap hari satu kata kunci berbeda diambil dari berbagai kategori. Niche yang kamu tambahkan di menu Riset (misalnya: tas selempang) ikut mendapat giliran, sekitar seminggu sekali."],
     ["Saring dengan filter pintar", "Pakai kategori, 🎯 Siap Affiliate, 💎 Pesaing Sepi, 📅 Musim Berikutnya, dan 🛡️ Sembunyikan Waspada."],
     ["Simpan kandidat", "Klik Simpan pada produk yang menarik. Semua yang disimpan muncul paling atas saat membuat konten."],
-    ["Buat konten", "Di menu Konten pilih produk, karakter akun, dan format. AI menyusun hook, storyboard, caption, hashtag, dan prompt video."],
+    ["Buat konten", "Di menu Konten pilih produk, karakter akun, dan format. Untuk produk TikTok Shop, klik Ambil ulasan pembeli lebih dulu supaya naskahnya berangkat dari pengalaman pembeli asli. AI menyusun hook, storyboard, caption, hashtag, dan prompt video."],
     ["Atur jadwal", "Di menu Jadwal ubah status (Siap Produksi, Rekaman, Terjadwal, Tayang) dan isi tanggal. Setelah tayang, catat tayangan dan pesanannya."],
     ["Bagikan link produk", "Tombol Lihat produk dan Salin link produk untuk Shopee sudah memakai link affiliate Picnic Club."],
   ];

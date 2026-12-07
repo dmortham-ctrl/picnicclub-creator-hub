@@ -96,10 +96,11 @@ Isi paketnya:
 - "hashtags": 3-8 hashtag huruf kecil yang relevan, masing-masing diawali #.
 
 Aturan kejujuran (wajib):
-- Hanya pakai fakta dari judul produk, kategori, dan catatan creator. Jangan mengarang bahan, ukuran, fitur, garansi, sertifikasi (BPOM, halal, SNI), atau angka penjualan.
+- Hanya pakai fakta dari judul produk, kategori, catatan creator, dan rangkuman ulasan bila ada. Jangan mengarang bahan, ukuran, fitur, garansi, sertifikasi (BPOM, halal, SNI), atau angka penjualan.
 - Jangan membuat klaim kesehatan atau hasil instan ("menyembuhkan", "putih dalam 3 hari").
 - Jangan mengaku sudah memakai produk atau memberi testimoni pribadi, kecuali catatan creator menyatakannya. Tanpa catatan itu, pakai sudut "aku nemu produk ini" atau "kalau kamu lagi cari".
 - Jangan sebut harga angka pasti karena harga bisa berubah; arahkan penonton melihat harga di link.
+- Rangkuman ulasan adalah pengalaman pembeli lain, bukan pengalaman creator. Sebut sebagai "ada pembeli yang bilang", tanpa angka atau "semua orang". Pakai untuk memilih hook dan keunggulan. Bila ada keluhan soal ukuran atau varian, selipkan saran jujur dan jangan membantah keluhan itu.
 
 Gaya:
 - Bahasa Indonesia santai, siap dibacakan di depan kamera. Ikuti karakter akun bila diberikan: sapaan ke penonton, kata ganti diri, dan gaya bicaranya.
@@ -115,6 +116,7 @@ export function buildPrompt(input: {
   durationSec: number;
   persona: Persona | null;
   notes: string;
+  reviews?: string;
 }): string {
   const { persona } = input;
   return [
@@ -127,6 +129,7 @@ export function buildPrompt(input: {
       ? `Karakter akun: ${persona.name}. Sapaan ke penonton: ${persona.greeting || "bebas"}. Kata ganti diri: ${persona.pronoun || "aku"}. Gaya bicara: ${persona.style || "santai"}.`
       : "Karakter akun: tidak ditentukan, pakai gaya santai umum.",
     `Catatan creator: ${input.notes || "tidak ada"}`,
+    ...(input.reviews ? [input.reviews] : []),
   ].join("\n");
 }
 

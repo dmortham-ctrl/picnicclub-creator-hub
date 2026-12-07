@@ -9,6 +9,7 @@ import { ANGLES, DURATIONS, angleLabel, statusLabel, type Persona } from "@/lib/
 import { useResearch, type Product } from "../research-context";
 import { useContents } from "../content-store";
 import { ContentView, DeleteButton } from "../content-view";
+import { ReviewInsight } from "../review-insight";
 import { sortProducts } from "../filters";
 import { leafCategory, platformName, rupiah, timeAgo } from "../format";
 
@@ -190,6 +191,7 @@ function Studio() {
       <section className="th-card th-studio">
         <h3>1. Produk</h3>
         <ProductPicker picked={picked} onPick={setProductId} />
+        {picked && <ReviewInsight key={picked.id} product={picked} />}
 
         <h3>2. Karakter akun</h3>
         <Personas selected={personaId} onSelect={setPersonaId} />
