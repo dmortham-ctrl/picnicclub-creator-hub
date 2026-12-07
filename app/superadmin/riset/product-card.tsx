@@ -1,5 +1,6 @@
 "use client";
 
+import { affiliateUrl } from "@/lib/affiliate";
 import type { Product } from "./research-context";
 import { CAMPAIGN_ICON, countShort, leafCategory, platformName, rupiah, rupiahShort, salesOf } from "./format";
 import { trendBadge } from "@/lib/research";
@@ -51,7 +52,7 @@ export function ProductCard({ product, saved, campaignName, onSave, onDetail }: 
           <div><dt>Skor potensi</dt><dd>{product.breakout_score}</dd></div>
         </dl>
         <div className="th-pactions">
-          {product.product_url ? <a className="th-btn" href={product.product_url} target="_blank" rel="noopener noreferrer">Lihat produk</a> : <span className="th-btn is-off">Lihat produk</span>}
+          {product.product_url ? <a className="th-btn" href={affiliateUrl(product.product_url)} target="_blank" rel="noopener noreferrer">Lihat produk</a> : <span className="th-btn is-off">Lihat produk</span>}
           <button type="button" className={`th-btn-o${saved ? " on" : ""}`} aria-pressed={saved} onClick={() => onSave(product)}>{saved ? "Tersimpan" : "Simpan"}</button>
         </div>
       </div>
