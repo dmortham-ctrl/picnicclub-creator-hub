@@ -11,7 +11,7 @@ const PLATFORM = { tiktok: "TikTok", instagram: "Instagram" } as const;
 const profileUrl = (platform: StatPlatform, handle: string) => (platform === "tiktok" ? `https://www.tiktok.com/@${handle}` : `https://www.instagram.com/${handle}/`);
 
 /** Look up any TikTok or Instagram account, registered or not. Results are kept so they can be compared. */
-export function AccountChecker({ initial }: { initial: string }) {
+export function AccountChecker({ initial, onSales }: { initial: string; onSales: (handle: string) => void }) {
   const [text, setText] = useState(initial);
   const [platform, setPlatform] = useState<StatPlatform>("tiktok");
   const [rows, setRows] = useState<AccountCheck[] | null>(null);
@@ -78,7 +78,7 @@ export function AccountChecker({ initial }: { initial: string }) {
           <tbody>
             {(rows ?? []).map((row) => (
               <tr key={`${row.platform}:${row.handle}`}>
-                <td><a href={profileUrl(row.platform, row.handle)} target="_blank" rel="noopener noreferrer"><strong>@{row.handle}</strong></a>{row.window_days !== WINDOW_DAYS ? <small>Angka lama, cek ulang</small> : row.note && <small>{row.note}</small>}</td>
+                <td><a href={profileUrl(row.platform, row.handle)} target="_blank" rel="noopener noreferrer"><strong>@{row.handle}</strong></a>{row.platform === "tiktok" && <button type="button" className="stat-remove stat-sales-link" onClick={() => onSales(row.handle)}>Penjualan</button>}{row.window_days !== WINDOW_DAYS ? <small>Angka lama, cek ulang</small> : row.note && <small>{row.note}</small>}</td>
                 <td>{PLATFORM[row.platform]}</td>
                 <td className="n">{show(row.followers)}</td>
                 <td className="n">{show(row.posts_counted)}</td>

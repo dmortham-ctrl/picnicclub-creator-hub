@@ -1002,6 +1002,19 @@ textarea.th-input { resize: vertical; }
 @media (max-width: 760px) { .stat-check { grid-template-columns: 1fr; } }
 .stat-table.stat-checks thead th:nth-child(n) { text-align: left; }
 .stat-table.stat-checks thead th.n:nth-child(n) { text-align: right; }
+.stat-sales-link { display: block; margin-top: 4px; }
+.stat-dialog { width: min(560px, calc(100vw - 32px)); max-height: min(80vh, 720px); overflow-y: auto; padding: 22px; border: 1px solid var(--line); border-radius: 16px; background: white; color: var(--ink); font-size: 13px; line-height: 1.6; }
+.stat-dialog::backdrop { background: rgba(0, 0, 0, .45); }
+.stat-dialog-head { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+.stat-dialog h3, .stat-dialog h4 { margin: 0 0 8px; }
+.stat-dialog h4 { margin-top: 16px; font-size: 13px; }
+.stat-dialog ol { margin: 0 0 16px; padding-left: 18px; }
+.stat-dialog li { margin-bottom: 8px; overflow-wrap: anywhere; }
+.stat-dialog li a { text-decoration: underline; }
+.stat-dialog li small, .stat-foot { display: block; color: var(--muted); font-size: 11.5px; }
+.stat-foot { margin-top: 12px; }
+.stat-total strong { font-size: 24px; }
+.stat-total span { color: var(--muted); }
 .stat-remove { border: 0; background: none; padding: 0; color: var(--muted); font: inherit; text-decoration: underline; cursor: pointer; }
 .stat-wrap { overflow-x: auto; margin-top: 14px; border: 1px solid var(--line); background: white; }
 .stat-table { width: 100%; border-collapse: collapse; font-size: 11.5px; }

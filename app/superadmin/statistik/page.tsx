@@ -7,6 +7,7 @@ import { MAX_USD_PER_CREATOR, STATS_BATCH, STATS_REFRESH_DAYS, WINDOW_DAYS, hand
 import { BrandLogo } from "@/app/components/brand-logo";
 import { CmsSidebar } from "../sidebar";
 import { AccountChecker } from "./account-checker";
+import { SalesDialog } from "./sales-dialog";
 
 type Creator = { id: string; username: string; display_name: string; category: string | null; level: string | null; handles: Handles; tiktok?: CreatorStat; instagram?: CreatorStat };
 type SortKey = "tt_followers" | "tt_views" | "tt_engagement" | "ig_followers" | "ig_engagement" | "name";
@@ -60,6 +61,7 @@ export default function CreatorStatsPage() {
   const [message, setMessage] = useState("");
   const [tab, setTab] = useState<"terdaftar" | "lain">("terdaftar");
   const [draft, setDraft] = useState("");
+  const [salesFor, setSalesFor] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -142,6 +144,7 @@ export default function CreatorStatsPage() {
     return (
       <>
         <a href={profileUrl(platform, handle)} target="_blank" rel="noopener noreferrer">@{handle}</a>
+        {platform === "tiktok" && <button type="button" className="stat-remove stat-sales-link" onClick={() => setSalesFor(handle)}>Penjualan</button>}
         {!stat ? <small>Belum diambil</small> : stat.window_days !== WINDOW_DAYS ? <small>Angka lama, perlu diperbarui</small> : stat.note ? <small>{stat.note}</small> : null}
       </>
     );
@@ -167,7 +170,7 @@ export default function CreatorStatsPage() {
             <button type="button" aria-pressed={tab === "terdaftar"} className={tab === "terdaftar" ? "button-dark" : "button-outline"} onClick={() => setTab("terdaftar")}>Kreator terdaftar</button>
             <button type="button" aria-pressed={tab === "lain"} className={tab === "lain" ? "button-dark" : "button-outline"} onClick={() => setTab("lain")}>Cek akun lain</button>
           </div>
-          {tab === "lain" ? <AccountChecker initial={draft} /> : <>
+          {tab === "lain" ? <AccountChecker initial={draft} onSales={setSalesFor} /> : <>
           <div className="creator-toolbar">
             <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari nama atau username..." aria-label="Cari kreator" />
             <select value={category} onChange={(event) => setCategory(event.target.value)} aria-label="Kategori">
@@ -217,6 +220,7 @@ export default function CreatorStatsPage() {
           </>}
         </section>
         <Link href="/superadmin" className="panel-back">← Back to CMS</Link>
+        {salesFor && <SalesDialog key={salesFor} handle={salesFor} onClose={() => setSalesFor(null)} />}
       </div>
     </main>
   );
