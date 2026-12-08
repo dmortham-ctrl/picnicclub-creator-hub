@@ -57,7 +57,11 @@ export function SalesDialog({ handle, onClose }: { handle: string; onClose: () =
 
       {sales === undefined && <p>Memuat...</p>}
       {sales === null && <p>Belum pernah dicek. Yang diambil: video TikTok Shop dengan penjualan tertinggi dalam 30 hari terakhir.</p>}
-      {sales && sales.videos_counted === 0 && <p>{sales.note}.</p>}
+      {sales && sales.videos_counted === 0 && (
+        <p>
+          <strong>Sumber data tidak mencatat penjualan lewat video untuk akun ini.</strong> Ini bukan bukti akunnya tidak menjual: penjualan lewat LIVE atau etalase tidak terhitung, dan sebagian akun tidak terpantau. Pastikan lewat dasbor affiliate kreator.
+        </p>
+      )}
       {sales && sales.videos_counted > 0 && (
         <>
           <p className="stat-total"><strong>{usd(revenue)}</strong> <span>± {rupiah(revenue)}</span></p>
