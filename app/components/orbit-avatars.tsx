@@ -14,8 +14,13 @@ const ENTER_MS = 850; // matches .avatar-enter in globals.css
 const HOLD_MS = 10000; // how long the landed avatars stay put before leaving again
 const EXIT_MS = 450; // matches .avatar-exit in globals.css
 const TITLE_MS = 3000; // the "TOP 40" title card between rounds; matches the .orbit-title timeline in globals.css
-const AWARD_MS = 5500; // the "Rising Star MCN 2026" photo after the title card; matches .orbit-award in globals.css
-const AWARD_SRC = "/rising-star-2026.jpeg";
+const AWARD_MS = 4500; // each achievement poster after the avatars leave; matches .orbit-award in globals.css
+// Shown one after another. width/height give the card each poster's own shape, so nothing is cropped.
+const AWARDS = [
+  { src: "/rising-star-2026.jpeg", width: 900, height: 1600, alt: "Picnic Club meraih penghargaan Rising Star MCN 2026 dari TikTok Shop Indonesia" },
+  { src: "/top-9-mcn-indonesia.jpg", width: 900, height: 1272, alt: "Picnic Club peringkat 9 dari Top 30 MCN Indonesia, level S" },
+  { src: "/rising-star-mcn-merah.jpg", width: 900, height: 1272, alt: "Rising Star MCN 2026 pada Tokopedia dan TikTok Shop Mega Summit 2026" },
+];
 
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
 
@@ -59,7 +64,7 @@ export function OrbitAvatars({ creators }: { creators: OrbitCreator[] }) {
   const [slotOf, setSlotOf] = useState<number[] | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [title, setTitle] = useState(false); // the "TOP 40" card shown after the avatars leave
-  const [award, setAward] = useState(false); // the Rising Star photo shown after the title card
+  const [award, setAward] = useState<number | null>(null); // which achievement poster is showing
   const [cycle, setCycle] = useState(0); // bumped each launch so the avatars remount and replay
   const hovering = useRef(0);
 
@@ -69,11 +74,11 @@ export function OrbitAvatars({ creators }: { creators: OrbitCreator[] }) {
       return;
     }
     let timer: ReturnType<typeof setTimeout>;
-    new window.Image().src = AWARD_SRC; // warm the cache so the photo doesn't pop in late
+    for (const poster of AWARDS) new window.Image().src = poster.src; // warm the cache so no poster pops in late
 
-    // The loop: TOP 40 title card -> avatars fly in and stay -> avatars leave -> Rising Star photo -> TOP 40 again.
+    // The loop: TOP 40 title card -> avatars fly in and stay -> avatars leave -> achievement posters -> TOP 40 again.
     const showTitle = () => {
-      setAward(false);
+      setAward(null);
       setTitle(true);
       timer = setTimeout(launch, TITLE_MS);
     };
@@ -82,7 +87,7 @@ export function OrbitAvatars({ creators }: { creators: OrbitCreator[] }) {
       const next = randomFlights(creators.length);
       hovering.current = 0;
       setTitle(false);
-      setAward(false);
+      setAward(null);
       setFlights(next);
       setSlotOf(shuffledSlots(creators.length));
       setLeaving(false);
@@ -97,11 +102,12 @@ export function OrbitAvatars({ creators }: { creators: OrbitCreator[] }) {
         return;
       }
       setLeaving(true);
-      // Avatars are gone -> show the award photo -> then the title card comes round again.
-      timer = setTimeout(() => {
-        setAward(true);
-        timer = setTimeout(showTitle, AWARD_MS);
-      }, EXIT_MS);
+      // Avatars are gone -> show the posters in turn -> then the title card comes round again.
+      timer = setTimeout(() => showAward(0), EXIT_MS);
+    };
+    const showAward = (index: number) => {
+      setAward(index);
+      timer = setTimeout(() => (index + 1 < AWARDS.length ? showAward(index + 1) : showTitle()), AWARD_MS);
     };
 
     showTitle();
@@ -138,11 +144,12 @@ export function OrbitAvatars({ creators }: { creators: OrbitCreator[] }) {
           </Link>
         );
       })}
-      {award && (
-        <div className="orbit-award">
-          <span className="oa-card">
+      {award !== null && (
+        // The key remounts the card for every poster, so each one gets its own entrance and exit.
+        <div className="orbit-award" key={award}>
+          <span className="oa-card" style={{ aspectRatio: `${AWARDS[award].width} / ${AWARDS[award].height}` }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={AWARD_SRC} alt="Picnic Club meraih penghargaan Rising Star MCN 2026 dari TikTok Shop Indonesia" width={900} height={1600} />
+            <img src={AWARDS[award].src} alt={AWARDS[award].alt} width={AWARDS[award].width} height={AWARDS[award].height} />
           </span>
         </div>
       )}
