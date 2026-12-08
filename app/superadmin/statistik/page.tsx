@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { STATS_BATCH, STATS_REFRESH_DAYS, handlesByProfile, type CreatorStat, type Handles, type LinkRow, type StatPlatform } from "@/lib/creator-stats";
+import { MAX_USD_PER_CREATOR, STATS_BATCH, STATS_REFRESH_DAYS, WINDOW_DAYS, handlesByProfile, type CreatorStat, type Handles, type LinkRow, type StatPlatform } from "@/lib/creator-stats";
 import { BrandLogo } from "@/app/components/brand-logo";
 import { CmsSidebar } from "../sidebar";
 import { AccountChecker } from "./account-checker";
@@ -48,7 +48,7 @@ const stale = (creator: Creator) =>
   (["tiktok", "instagram"] as const).some((platform) => {
     const handle = creator.handles[platform];
     const stat = creator[platform];
-    return !!handle && (!stat || stat.handle !== handle || Date.now() - new Date(stat.fetched_at).getTime() >= STATS_REFRESH_DAYS * 86_400_000);
+    return !!handle && (!stat || stat.handle !== handle || stat.window_days !== WINDOW_DAYS || Date.now() - new Date(stat.fetched_at).getTime() >= STATS_REFRESH_DAYS * 86_400_000);
   });
 
 export default function CreatorStatsPage() {
@@ -66,7 +66,7 @@ export default function CreatorStatsPage() {
       const [profiles, links, stats] = await Promise.all([
         readAll<Omit<Creator, "handles">>("profiles", "id,username,display_name,category,level", "id"),
         readAll<LinkRow>("profile_links", "profile_id,url,block_type,content", "sort_order"),
-        readAll<CreatorStat>("creator_stats", "profile_id,platform,handle,followers,median_views,engagement_percent,posts_counted,note,fetched_at", "profile_id"),
+        readAll<CreatorStat>("creator_stats", "profile_id,platform,handle,followers,median_views,engagement_percent,posts_counted,note,fetched_at,window_days", "profile_id"),
       ]);
       const handles = handlesByProfile(links);
       setCreators(
@@ -142,7 +142,7 @@ export default function CreatorStatsPage() {
     return (
       <>
         <a href={profileUrl(platform, handle)} target="_blank" rel="noopener noreferrer">@{handle}</a>
-        {!stat ? <small>Belum diambil</small> : stat.note ? <small>{stat.note}</small> : null}
+        {!stat ? <small>Belum diambil</small> : stat.window_days !== WINDOW_DAYS ? <small>Angka lama, perlu diperbarui</small> : stat.note ? <small>{stat.note}</small> : null}
       </>
     );
   };
@@ -161,7 +161,7 @@ export default function CreatorStatsPage() {
           <h2>Siapa yang cocok untuk brand.</h2>
           <p className="hero-copy">
             {tab === "terdaftar" ? "Akun diambil dari link TikTok dan Instagram di halaman profil kreator. " : "Isi username siapa saja, orangnya tidak perlu mendaftar. "}
-            <strong>Tayangan tengah</strong> adalah nilai tengah dari 12 video terbaru, jadi satu video viral tidak menggelembungkan angka. Interaksi TikTok dihitung terhadap tayangan, Instagram terhadap followers.
+            Angka dihitung dari unggahan <strong>30 hari terakhir</strong>. <strong>Tayangan tengah</strong> adalah nilai tengah tayangan per video, jadi satu video viral tidak menggelembungkan angka. Video TikTok 2 hari terakhir belum dihitung karena tayangannya masih bertambah. Interaksi TikTok dihitung terhadap tayangan, Instagram terhadap followers.
           </p>
           <div className="stat-tabs">
             <button type="button" aria-pressed={tab === "terdaftar"} className={tab === "terdaftar" ? "button-dark" : "button-outline"} onClick={() => setTab("terdaftar")}>Kreator terdaftar</button>
@@ -182,8 +182,8 @@ export default function CreatorStatsPage() {
             <span>{creators === null ? "Memuat..." : `${shown.length} kreator punya akun terhubung`}</span>
             <div>
               <button type="button" className="button-outline" disabled={shown.length === 0} onClick={download}>Unduh CSV</button>
-              <button type="button" className="button-dark" disabled={!!progress || due.length === 0} onClick={refresh} title={`Perkiraan biaya Apify US$${(due.length * 0.007).toFixed(2)}`}>
-                {progress || (due.length ? `Perbarui ${due.length} kreator (± US$${(due.length * 0.007).toFixed(2)})` : "Semua sudah terbaru")}
+              <button type="button" className="button-dark" disabled={!!progress || due.length === 0} onClick={refresh} title="Biaya Apify paling banyak; biasanya lebih murah">
+                {progress || (due.length ? `Perbarui ${due.length} kreator (maks. US$${(due.length * MAX_USD_PER_CREATOR).toFixed(2)})` : "Semua sudah terbaru")}
               </button>
             </div>
           </div>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { handleFromUrl, handlesByProfile, instagramFigures, median, parseAccountInput, tiktokFigures } from "@/lib/creator-stats";
+import { handleFromUrl, handlesByProfile, instagramFigures, median, parseAccountInput, tiktokFigures, tiktokQuietFigures, tiktokSlices } from "@/lib/creator-stats";
 
 describe("handleFromUrl", () => {
   it("reads the account from profile links, ignoring tracking parameters", () => {
@@ -31,16 +31,44 @@ describe("figures", () => {
     expect(median([1, 4])).toBe(3);
     expect(median([])).toBeNull();
   });
-  it("summarises TikTok videos of the asked account only, keeping no contacts", () => {
-    const post = (views: number, username = "saya") => ({ views, likes: 10, comments: 5, shares: 5, channel: { username, followers: 3854 }, emails: ["a@b.com"] });
-    const figures = tiktokFigures([post(1000), post(3000), post(9999, "lain")], "saya");
-    expect(figures).toEqual({ followers: 3854, median_views: 2000, engagement_percent: 1, posts_counted: 2, note: null });
-    expect(tiktokFigures([], "saya").note).toMatch(/privat/);
+  const now = new Date("2026-12-08T10:00:00Z");
+  const post = (views: number, username = "saya") => ({ views, likes: 10, comments: 5, shares: 5, uploadedAt: now.getTime() / 1000 - 3600, channel: { username, followers: 3854 }, emails: ["a@b.com"] });
+
+  it("covers the 30 days up to two days ago with ranges that neither overlap nor leave gaps", () => {
+    const slices = tiktokSlices(now);
+    expect(slices[0].until).toBe("2026-11-08");
+    expect(slices[slices.length - 1].since).toBe("2026-12-06");
+    slices.slice(1).forEach((slice, i) => expect(slice.until).toBe(slices[i].since));
   });
-  it("summarises Instagram against followers, skipping hidden likes and pinned posts", () => {
-    const profile = { username: "Saya", followersCount: 1000, latestPosts: [{ likesCount: 40, commentsCount: 10 }, { likesCount: -1, commentsCount: 3 }, { likesCount: 900, commentsCount: 0, isPinned: true }] };
-    expect(instagramFigures([profile], "saya")).toMatchObject({ followers: 1000, engagement_percent: 5, posts_counted: 1 });
-    expect(instagramFigures([{ username: "saya", error: "not_found" }], "saya").note).toBe("Akun tidak ditemukan");
+  it("summarises TikTok videos of the asked account only, keeping no contacts", () => {
+    const figures = tiktokFigures([[post(1000)], [post(3000), post(9999, "lain")]], "saya");
+    expect(figures).toEqual({ followers: 3854, median_views: 2000, engagement_percent: 1, posts_counted: 2, note: null });
+    expect(tiktokFigures([[], []], "saya").note).toMatch(/privat/);
+  });
+  it("says it is a sample when a slice hits its limit", () => {
+    const full = Array.from({ length: 30 }, () => post(100));
+    expect(tiktokFigures([full, [post(100)]], "saya").note).toMatch(/sampel 31/);
+  });
+  it("tells an inactive account from one that only just posted", () => {
+    const old = { ...post(5), uploadedAt: now.getTime() / 1000 - 90 * 86_400 };
+    expect(tiktokQuietFigures([old], "saya", now)).toMatchObject({ followers: 3854, posts_counted: 0, note: "Tidak ada video dalam 30 hari terakhir" });
+    expect(tiktokQuietFigures([post(5)], "saya", now).note).toMatch(/Baru unggah/);
+    expect(tiktokQuietFigures([], "saya", now).followers).toBeNull();
+  });
+  it("summarises Instagram posts of the last 30 days against followers, skipping hidden likes and pinned posts", () => {
+    const recent = "2026-12-01T00:00:00.000Z";
+    const profile = {
+      username: "Saya",
+      followersCount: 1000,
+      latestPosts: [
+        { likesCount: 40, commentsCount: 10, timestamp: recent },
+        { likesCount: -1, commentsCount: 3, timestamp: recent },
+        { likesCount: 900, commentsCount: 0, isPinned: true, timestamp: recent },
+        { likesCount: 700, commentsCount: 0, timestamp: "2026-09-01T00:00:00.000Z" },
+      ],
+    };
+    expect(instagramFigures([profile], "saya", now)).toMatchObject({ followers: 1000, engagement_percent: 5, posts_counted: 1 });
+    expect(instagramFigures([{ username: "saya", error: "not_found" }], "saya", now).note).toBe("Akun tidak ditemukan");
   });
 });
 

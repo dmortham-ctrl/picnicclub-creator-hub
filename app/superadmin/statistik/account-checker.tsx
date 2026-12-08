@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { supabase } from "@/lib/supabase";
-import { parseAccountInput, type AccountCheck, type StatPlatform } from "@/lib/creator-stats";
+import { WINDOW_DAYS, parseAccountInput, type AccountCheck, type StatPlatform } from "@/lib/creator-stats";
 
 const number = new Intl.NumberFormat("id-ID");
 const show = (value: number | null) => (value === null ? "–" : number.format(value));
@@ -20,7 +20,7 @@ export function AccountChecker({ initial }: { initial: string }) {
 
   const load = useCallback(async () => {
     if (!supabase) return setRows([]);
-    const { data, error } = await supabase.from("account_checks").select("platform,handle,followers,median_views,engagement_percent,posts_counted,note,fetched_at").order("fetched_at", { ascending: false }).limit(500);
+    const { data, error } = await supabase.from("account_checks").select("platform,handle,followers,median_views,engagement_percent,posts_counted,note,fetched_at,window_days").order("fetched_at", { ascending: false }).limit(500);
     if (error) setMessage("Gagal memuat daftar.");
     setRows((data ?? []) as AccountCheck[]);
   }, []);
@@ -43,7 +43,7 @@ export function AccountChecker({ initial }: { initial: string }) {
       if (result.followers === null) setMessage(`${name}: ${result.note ?? "tidak terbaca"}.`);
       else {
         setText("");
-        setMessage(body.cached ? `${name} sudah dicek dalam 7 hari terakhir, ada di daftar.` : `${name} selesai dicek.`);
+        setMessage(body.cached ? `${name} sudah dicek dalam 7 hari ini, ada di daftar.` : `${name} selesai dicek.`);
         await load();
       }
     } catch (error) {
@@ -67,20 +67,21 @@ export function AccountChecker({ initial }: { initial: string }) {
           <option value="tiktok">TikTok</option>
           <option value="instagram">Instagram</option>
         </select>
-        <button type="submit" className="button-dark" disabled={busy || !text.trim()}>{busy ? "Mengecek... (± 30 detik)" : "Cek statistik"}</button>
+        <button type="submit" className="button-dark" disabled={busy || !text.trim()}>{busy ? "Mengecek... (1–3 menit)" : "Cek statistik"}</button>
       </form>
       {message && <p className="cms-message" role="status">{message}</p>}
       <div className="stat-wrap">
-        <table className="stat-table">
+        <table className="stat-table stat-checks">
           <thead>
-            <tr><th>Akun</th><th>Platform</th><th>Followers</th><th>Tayangan tengah</th><th>Interaksi</th><th>Dicek</th><th></th></tr>
+            <tr><th>Akun</th><th>Platform</th><th className="n">Followers</th><th className="n">Video dihitung</th><th className="n">Tayangan tengah</th><th className="n">Interaksi</th><th>Dicek</th><th></th></tr>
           </thead>
           <tbody>
             {(rows ?? []).map((row) => (
               <tr key={`${row.platform}:${row.handle}`}>
-                <td><a href={profileUrl(row.platform, row.handle)} target="_blank" rel="noopener noreferrer"><strong>@{row.handle}</strong></a>{row.note && <small>{row.note}</small>}</td>
+                <td><a href={profileUrl(row.platform, row.handle)} target="_blank" rel="noopener noreferrer"><strong>@{row.handle}</strong></a>{row.window_days !== WINDOW_DAYS ? <small>Angka lama, cek ulang</small> : row.note && <small>{row.note}</small>}</td>
                 <td>{PLATFORM[row.platform]}</td>
                 <td className="n">{show(row.followers)}</td>
+                <td className="n">{show(row.posts_counted)}</td>
                 <td className="n">{show(row.median_views)}</td>
                 <td className="n">{showPercent(row.engagement_percent)}</td>
                 <td>{new Date(row.fetched_at).toLocaleDateString("id-ID", { day: "numeric", month: "short" })}</td>
