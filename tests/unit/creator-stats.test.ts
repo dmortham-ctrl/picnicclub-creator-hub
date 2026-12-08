@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { handleFromUrl, handlesByProfile, instagramFigures, median, tiktokFigures } from "@/lib/creator-stats";
+import { handleFromUrl, handlesByProfile, instagramFigures, median, parseAccountInput, tiktokFigures } from "@/lib/creator-stats";
 
 describe("handleFromUrl", () => {
   it("reads the account from profile links, ignoring tracking parameters", () => {
@@ -41,5 +41,17 @@ describe("figures", () => {
     const profile = { username: "Saya", followersCount: 1000, latestPosts: [{ likesCount: 40, commentsCount: 10 }, { likesCount: -1, commentsCount: 3 }, { likesCount: 900, commentsCount: 0, isPinned: true }] };
     expect(instagramFigures([profile], "saya")).toMatchObject({ followers: 1000, engagement_percent: 5, posts_counted: 1 });
     expect(instagramFigures([{ username: "saya", error: "not_found" }], "saya").note).toBe("Akun tidak ditemukan");
+  });
+});
+
+describe("parseAccountInput", () => {
+  it("takes a username for the chosen platform, or a link that decides it", () => {
+    expect(parseAccountInput(" @Meydy.Chairany ", "tiktok")).toEqual({ platform: "tiktok", handle: "meydy.chairany" });
+    expect(parseAccountInput("https://www.instagram.com/saya.ig/?hl=id", "tiktok")).toEqual({ platform: "instagram", handle: "saya.ig" });
+  });
+  it("rejects names with spaces, short links and other addresses", () => {
+    expect(parseAccountInput("nama lengkap", "tiktok")).toBeNull();
+    expect(parseAccountInput("https://vt.tiktok.com/ZS123/", "tiktok")).toBeNull();
+    expect(parseAccountInput("https://evil.com/x", "instagram")).toBeNull();
   });
 });

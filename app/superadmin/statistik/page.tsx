@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { STATS_BATCH, STATS_REFRESH_DAYS, handlesByProfile, type CreatorStat, type Handles, type LinkRow, type StatPlatform } from "@/lib/creator-stats";
 import { BrandLogo } from "@/app/components/brand-logo";
 import { CmsSidebar } from "../sidebar";
+import { AccountChecker } from "./account-checker";
 
 type Creator = { id: string; username: string; display_name: string; category: string | null; level: string | null; handles: Handles; tiktok?: CreatorStat; instagram?: CreatorStat };
 type SortKey = "tt_followers" | "tt_views" | "tt_engagement" | "ig_followers" | "ig_engagement" | "name";
@@ -57,6 +58,8 @@ export default function CreatorStatsPage() {
   const [sort, setSort] = useState<SortKey>("tt_views");
   const [progress, setProgress] = useState("");
   const [message, setMessage] = useState("");
+  const [tab, setTab] = useState<"terdaftar" | "lain">("terdaftar");
+  const [draft, setDraft] = useState("");
 
   const load = useCallback(async () => {
     try {
@@ -157,9 +160,14 @@ export default function CreatorStatsPage() {
           <div className="eyebrow">Creators / statistik</div>
           <h2>Siapa yang cocok untuk brand.</h2>
           <p className="hero-copy">
-            Akun diambil dari link TikTok dan Instagram di halaman profil kreator. <strong>Tayangan tengah</strong> adalah nilai tengah dari {" "}
-            12 video terbaru, jadi satu video viral tidak menggelembungkan angka. Interaksi TikTok dihitung terhadap tayangan, Instagram terhadap followers.
+            {tab === "terdaftar" ? "Akun diambil dari link TikTok dan Instagram di halaman profil kreator. " : "Isi username siapa saja, orangnya tidak perlu mendaftar. "}
+            <strong>Tayangan tengah</strong> adalah nilai tengah dari 12 video terbaru, jadi satu video viral tidak menggelembungkan angka. Interaksi TikTok dihitung terhadap tayangan, Instagram terhadap followers.
           </p>
+          <div className="stat-tabs">
+            <button type="button" aria-pressed={tab === "terdaftar"} className={tab === "terdaftar" ? "button-dark" : "button-outline"} onClick={() => setTab("terdaftar")}>Kreator terdaftar</button>
+            <button type="button" aria-pressed={tab === "lain"} className={tab === "lain" ? "button-dark" : "button-outline"} onClick={() => setTab("lain")}>Cek akun lain</button>
+          </div>
+          {tab === "lain" ? <AccountChecker initial={draft} /> : <>
           <div className="creator-toolbar">
             <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari nama atau username..." aria-label="Cari kreator" />
             <select value={category} onChange={(event) => setCategory(event.target.value)} aria-label="Kategori">
@@ -200,7 +208,13 @@ export default function CreatorStatsPage() {
               </tbody>
             </table>
           </div>
-          {creators !== null && shown.length === 0 && <p className="hero-copy">Tidak ada kreator yang cocok.</p>}
+          {creators !== null && shown.length === 0 && (
+            <p className="hero-copy">
+              Tidak ada kreator terdaftar yang cocok.{" "}
+              {search.trim() && <button type="button" className="button-outline" onClick={() => { setDraft(search.trim()); setTab("lain"); }}>Cek “{search.trim()}” sebagai akun lain</button>}
+            </p>
+          )}
+          </>}
         </section>
         <Link href="/superadmin" className="panel-back">← Back to CMS</Link>
       </div>

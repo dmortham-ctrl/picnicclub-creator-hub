@@ -25,6 +25,9 @@ export type CreatorStat = {
   fetched_at: string;
 };
 export type Figures = Pick<CreatorStat, "followers" | "median_views" | "engagement_percent" | "posts_counted" | "note">;
+/** An account the admin looked up directly; its owner need not be registered. */
+export type AccountCheck = Omit<CreatorStat, "profile_id">;
+export const HANDLE_PATTERN = /^[a-z0-9._]{2,30}$/;
 
 const NOT_ACCOUNTS = new Set(["p", "reel", "reels", "explore", "stories", "tv", "accounts", "share"]);
 
@@ -35,6 +38,14 @@ export function handleFromUrl(url: string | null | undefined): { platform: StatP
   const instagram = url.match(/^(?:https?:\/\/)?(?:www\.)?instagram\.com\/([A-Za-z0-9._]{2,30})\/?(?:[?#]|$)/i);
   if (instagram && !NOT_ACCOUNTS.has(instagram[1].toLowerCase())) return { platform: "instagram", handle: instagram[1].toLowerCase() };
   return null;
+}
+
+/** What the admin typed: a username (with or without @) for the chosen platform, or a profile link, which decides the platform itself. */
+export function parseAccountInput(text: string, platform: StatPlatform): { platform: StatPlatform; handle: string } | null {
+  const value = text.trim();
+  if (/(tiktok|instagram)\.com\//i.test(value)) return handleFromUrl(value);
+  const handle = value.replace(/^@/, "").toLowerCase();
+  return HANDLE_PATTERN.test(handle) ? { platform, handle } : null;
 }
 
 export type LinkRow = { profile_id: string; url: string | null; block_type: string | null; content: { items?: { url?: string }[] } | null };
