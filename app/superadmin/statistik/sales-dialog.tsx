@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { RUPIAH_PER_USD, SALES_COLUMNS, SALES_COST_LABEL, SALES_REFRESH_DAYS, type AccountSales } from "@/lib/creator-sales";
+import { PriceCard } from "./price-card";
 
 const number = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 0 });
 const compact = new Intl.NumberFormat("id-ID", { notation: "compact", maximumFractionDigits: 1 });
@@ -51,10 +52,12 @@ export function SalesDialog({ handle, onClose }: { handle: string; onClose: () =
   return (
     <dialog ref={dialog} className="stat-dialog" onClose={onClose} aria-labelledby="sales-title">
       <div className="stat-dialog-head">
-        <h3 id="sales-title">Penjualan @{handle}</h3>
+        <h3 id="sales-title">Harga & penjualan @{handle}</h3>
         <button type="button" className="stat-remove" onClick={() => dialog.current?.close()}>Tutup</button>
       </div>
 
+      <PriceCard handle={handle} estimateJuta={sales && sales.videos_counted > 0 ? (revenue * RUPIAH_PER_USD) / 1_000_000 : null} />
+      <h4>Penjualan lewat video</h4>
       {sales === undefined && <p>Memuat...</p>}
       {sales === null && <p>Belum pernah dicek. Yang diambil: video TikTok Shop dengan penjualan tertinggi dalam 30 hari terakhir.</p>}
       {sales && sales.videos_counted === 0 && (

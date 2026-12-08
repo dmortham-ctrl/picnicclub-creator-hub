@@ -144,7 +144,7 @@ export default function CreatorStatsPage() {
     return (
       <>
         <a href={profileUrl(platform, handle)} target="_blank" rel="noopener noreferrer">@{handle}</a>
-        {platform === "tiktok" && <button type="button" className="stat-remove stat-sales-link" onClick={() => setSalesFor(handle)}>Penjualan</button>}
+        {platform === "tiktok" && <button type="button" className="stat-remove stat-sales-link" onClick={() => setSalesFor(handle)}>Harga & penjualan</button>}
         {!stat ? <small>Belum diambil</small> : stat.window_days !== WINDOW_DAYS ? <small>Angka lama, perlu diperbarui</small> : stat.note ? <small>{stat.note}</small> : null}
       </>
     );
