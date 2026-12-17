@@ -1,23 +1,35 @@
 /**
- * Riset Produk: turns the product rankings of TikTok Shop Partner Center (the MCN's own dashboard) into rows for
- * public.research_products. The rows are collected by scripts/tiktok-mcn-collect.js on the ranking page and handed
- * to /superadmin/riset/impor-mcn, so no paid scraper is involved.
+ * Riset Produk: turns the product rankings of the MCN's own dashboards (TikTok Shop Partner Center and Shopee MCN
+ * Program) into rows for public.research_products. The rows are collected by scripts/tiktok-mcn-collect.js and
+ * scripts/shopee-mcn-collect.js on the ranking pages and handed to /superadmin/riset/impor-mcn, so no paid scraper is
+ * involved.
  */
 
 import { CATEGORY_TOPS, classifyTitle } from "@/lib/categories";
 import { isJunkListing, rescore, topCategory, type ImportContext, type ResearchRow } from "@/lib/research";
 
 export const MCN_SOURCE = "tiktok-partner-center";
+export const SHOPEE_SOURCE = "shopee-mcn";
 
-/** The three ranking tabs of the dashboard, under the dashboard's own names. */
-export type McnList = "bestsellers" | "toprated" | "trending";
-export const MCN_TABS: { key: McnList; label: string; icon: string; metric: string }[] = [
+export type McnPlatform = "tiktok" | "shopee";
+/** The ranking tabs of both dashboards. "naik" is Shopee's "Trending": it measures something else than TikTok's. */
+export type McnList = "bestsellers" | "toprated" | "trending" | "naik" | "terlaris";
+export type McnTab = { key: McnList; label: string; icon: string; metric: string };
+
+/** The three ranking tabs of the TikTok dashboard, under the dashboard's own names. */
+export const MCN_TABS: McnTab[] = [
   { key: "bestsellers", label: "Bestsellers", icon: "🔥", metric: "Terjual per bulan" },
   { key: "toprated", label: "Top-rated", icon: "👍", metric: "Ulasan positif" },
   { key: "trending", label: "Trending", icon: "📈", metric: "Terjual 7 hari" },
 ];
 
-/** The dashboard's category row, in its order and wording. */
+/** The two tabs of Shopee's "Leaderboard Produk", each with the period it opens on. */
+export const SHOPEE_TABS: McnTab[] = [
+  { key: "naik", label: "Trending", icon: "📈", metric: "Kenaikan penjualan 7 hari" },
+  { key: "terlaris", label: "Terlaris", icon: "🔥", metric: "Terjual 30 hari" },
+];
+
+/** The TikTok dashboard's category row, in its order and wording. */
 export const MCN_CATEGORIES = [
   "All",
   "Beauty & Personal Care",
@@ -32,6 +44,48 @@ export const MCN_CATEGORIES = [
   "Luggage & Bags",
 ];
 
+/** The Shopee dashboard's category chips, in the order it showed them on 17 December 2026. */
+export const SHOPEE_CATEGORIES = [
+  "Semua",
+  "Perlengkapan Rumah",
+  "Ibu & Bayi",
+  "Pakaian Pria",
+  "Sepatu Wanita",
+  "Tas Pria",
+  "Perawatan & Kecantikan",
+  "Aksesoris Fashion",
+  "Sepatu Pria",
+  "Pakaian Wanita",
+  "Jam Tangan",
+  "Handphone & Aksesoris",
+  "Fashion Muslim",
+  "Tas Wanita",
+  "Hewan Peliharaan",
+  "Mobil",
+  "Voucher",
+  "Kesehatan",
+  "Elektronik",
+  "Olahraga & Outdoor",
+  "Motor",
+  "Fotografi",
+  "Hobi & Koleksi",
+  "Buku",
+  "Komputer & Aksesoris",
+  "Perangkat Audio",
+  "Fashion Bayi & Anak",
+  "Perlengkapan Game",
+  "Makanan & Minuman",
+  "Alat Tulis",
+];
+
+export const MCN_PLATFORMS: { key: McnPlatform; label: string; source: string; tabs: McnTab[]; categories: string[]; commission: string; perSale: string }[] = [
+  { key: "tiktok", label: "TikTok Shop", source: MCN_SOURCE, tabs: MCN_TABS, categories: MCN_CATEGORIES, commission: "Komisi affiliate", perSale: "Komisi per penjualan" },
+  // Shopee states a ceiling ("Komisi hingga"), not the rate every sale earns.
+  { key: "shopee", label: "Shopee", source: SHOPEE_SOURCE, tabs: SHOPEE_TABS, categories: SHOPEE_CATEGORIES, commission: "Komisi hingga", perSale: "Per penjualan, hingga" },
+];
+
+export const mcnPlatform = (key: string) => MCN_PLATFORMS.find((platform) => platform.key === key) ?? MCN_PLATFORMS[0];
+
 /** A product's standing in one tab: the figure the dashboard shows, and its rank in each category it appears in. */
 export type McnRanking = { value: string | null; ranks: Record<string, number> };
 export type McnLists = Partial<Record<McnList, McnRanking>>;
@@ -39,16 +93,18 @@ export type McnLists = Partial<Record<McnList, McnRanking>>;
 export const rankOf = (product: { lists?: McnLists | null }, list: McnList, category: string): number | undefined => product.lists?.[list]?.ranks[category];
 
 /**
- * A ranking is a snapshot: once the dashboard has delivered, only the newest delivery is shown (plus anything the
- * admin saved, without its old rank). Rows from the earlier scrapers stay in the database, hidden.
+ * A ranking is a snapshot: once a dashboard has delivered, only the newest delivery of each dashboard is shown (plus
+ * anything the admin saved, without its old rank). Rows from the earlier scrapers stay in the database, hidden.
  */
 export function currentSnapshot<T extends { id: string; source: string; last_scraped_at: string; lists?: McnLists | null }>(rows: T[], saved: Set<string>): T[] {
-  let latest = "";
-  for (const row of rows) if (row.source === MCN_SOURCE && row.last_scraped_at > latest) latest = row.last_scraped_at;
-  if (!latest) return rows;
+  const latest = new Map<string, string>();
+  for (const row of rows) {
+    if (MCN_PLATFORMS.some((platform) => platform.source === row.source) && row.last_scraped_at > (latest.get(row.source) ?? "")) latest.set(row.source, row.last_scraped_at);
+  }
+  if (!latest.size) return rows;
   return rows
-    .filter((row) => row.source === MCN_SOURCE && (row.last_scraped_at === latest || saved.has(row.id)))
-    .map((row) => (row.last_scraped_at === latest ? row : { ...row, lists: null }));
+    .filter((row) => latest.has(row.source) && (row.last_scraped_at === latest.get(row.source) || saved.has(row.id)))
+    .map((row) => (row.last_scraped_at === latest.get(row.source) ? row : { ...row, lists: null }));
 }
 
 /** One line of a ranking table, as the dashboard writes it. */
@@ -58,7 +114,7 @@ export type McnItem = {
   image: string | null;
   price: string | null; // "Rp87.407"
   sales: string | null; // the tab's figure: "102.3K" sold, or "92.5%" positive on Top-rated
-  list: McnList;
+  list: "bestsellers" | "toprated" | "trending";
   rank: number | null;
   rate: string | null; // hundredths of a percent: "800" = 8%
   shop: string | null;
@@ -118,8 +174,8 @@ function imageUrl(url: string | null): string | null {
   return url.split("?")[0];
 }
 
-function category(title: string, tab: string | null): string | null {
-  const fromTab = tab ? CATEGORY_NAMES[tab.trim().toLowerCase()] : undefined;
+function category(title: string, tab: string | null, names: Record<string, string> = CATEGORY_NAMES): string | null {
+  const fromTab = tab ? names[tab.trim().toLowerCase()] : undefined;
   const fromTitle = classifyTitle(title);
   if (!fromTab || !CATEGORY_TOPS.includes(fromTab)) return fromTitle;
   // The tab is TikTok's own answer; the title only adds the sub-category when both agree.
@@ -189,6 +245,116 @@ export function parseMcn(items: McnItem[], ctx: ImportContext): { rows: Research
         last_scraped_at: now.toISOString(),
       },
       { units: sold, revenue: null, avg: null },
+      ctx,
+    );
+    rows.push(row);
+  }
+  return { rows, skipped };
+}
+
+/** One line of Shopee's leaderboard: the table's own data plus the figures as the cells word them. */
+export type ShopeeItem = {
+  id: string;
+  shopId: string;
+  title: string;
+  image: string | null; // Shopee's file key, not a URL
+  price: string | null; // rupiah times 100.000: "1597500000" = Rp15.975
+  sold: string | null; // exact count behind the tab's column
+  value: string | null; // that column as shown: "8,9RB"
+  rate: string | null; // "Komisi hingga" as shown: "0,5%"
+  shop: string | null;
+  rating: number | null;
+  reviews: number | null;
+  list: "naik" | "terlaris";
+  rank: number | null;
+  category: string; // the category chip, "Semua" for the overall list
+};
+
+/** Shopee's category chips, in our own category names. Chips without a counterpart are decided by the title. */
+const SHOPEE_CATEGORY_NAMES: Record<string, string> = {
+  "perlengkapan rumah": "Perlengkapan Rumah",
+  "ibu & bayi": "Bayi & Ibu Hamil",
+  "pakaian pria": "Pakaian & Dalaman Pria",
+  "pakaian wanita": "Pakaian & Dalaman Wanita",
+  "sepatu pria": "Sepatu",
+  "sepatu wanita": "Sepatu",
+  "tas pria": "Tas & Koper",
+  "tas wanita": "Tas & Koper",
+  "perawatan & kecantikan": "Kecantikan & Perawatan Pribadi",
+  "aksesoris fashion": "Aksesoris Fashion",
+  "jam tangan": "Aksesoris Fashion",
+  "handphone & aksesoris": "Ponsel & Elektronik",
+  "fashion muslim": "Fashion Muslim",
+  "hewan peliharaan": "Perlengkapan Hewan Peliharaan",
+  kesehatan: "Kesehatan",
+  "olahraga & outdoor": "Olahraga & Outdoor",
+  mobil: "Otomotif & Motor",
+  motor: "Otomotif & Motor",
+  "hobi & koleksi": "Mainan & Hobi",
+  buku: "Buku, Majalah & Audio",
+  "komputer & aksesoris": "Komputer & Peralatan Kantor",
+  "fashion bayi & anak": "Fashion Anak",
+  "makanan & minuman": "Makanan & Minuman",
+};
+
+export function parseShopee(items: ShopeeItem[], ctx: ImportContext): { rows: ResearchRow[]; skipped: number } {
+  const byId = new Map<string, { item: ShopeeItem; lists: McnLists; sold: Partial<Record<McnList, number>>; tab: string | null }>();
+  let skipped = 0;
+  for (const item of items) {
+    if (!/^\d{5,20}$/.test(item?.id ?? "") || !/^\d{3,20}$/.test(item.shopId ?? "") || !item.title?.trim() || !SHOPEE_TABS.some((tab) => tab.key === item.list)) {
+      skipped += 1;
+      continue;
+    }
+    const entry = byId.get(item.id) ?? { item, lists: {}, sold: {}, tab: null };
+    const ranking = (entry.lists[item.list] ??= { value: item.value, ranks: {} });
+    if (item.rank !== null) ranking.ranks[item.category] ??= item.rank;
+    const sold = item.sold === null ? NaN : Number(item.sold);
+    if (Number.isFinite(sold)) entry.sold[item.list] ??= sold;
+    if (item.category !== "Semua") entry.tab ??= item.category;
+    byId.set(item.id, entry);
+  }
+
+  const now = ctx.now ?? new Date();
+  const rows: ResearchRow[] = [];
+  for (const [id, entry] of byId) {
+    const { item, lists } = entry;
+    const title = item.title.trim();
+    const amount = Math.round(Number(item.price) / 100_000);
+    const price = Number.isFinite(amount) && amount > 0 ? amount : null;
+    if (isJunkListing(title, price !== null && price < 1000 ? null : price)) {
+      skipped += 1;
+      continue;
+    }
+    // "Terlaris" counts the units of the last 30 days. "Trending" is how much sales went up, which is not a total.
+    const monthly = entry.sold.terlaris ?? null;
+    const rate = Number(item.rate?.replace("%", "").replace(",", "."));
+    const row = rescore(
+      {
+        platform: "shopee",
+        external_id: id,
+        title,
+        category: category(title, entry.tab, SHOPEE_CATEGORY_NAMES),
+        image_url: /^[\w-]+$/.test(item.image ?? "") ? `https://down-id.img.susercontent.com/file/${item.image}` : null,
+        product_url: `https://shopee.co.id/product/${item.shopId}/${id}`,
+        shop_id: item.shopId,
+        shop_name: item.shop,
+        location: null,
+        price_idr: price,
+        original_price_idr: null,
+        rating: item.rating ? Math.round(item.rating * 100) / 100 : null,
+        review_count: item.reviews,
+        period: monthly !== null ? "last30Day" : "last7Day",
+        sold_period: monthly,
+        sold_month_est: monthly,
+        revenue_month_est_idr: price === null || monthly === null ? null : price * monthly,
+        growth_percent: null,
+        commission_percent: Number.isFinite(rate) && rate > 0 ? rate : null,
+        launch_date: null,
+        source: SHOPEE_SOURCE,
+        raw: { lists },
+        last_scraped_at: now.toISOString(),
+      },
+      { units: monthly, revenue: null, avg: null },
       ctx,
     );
     rows.push(row);

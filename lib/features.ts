@@ -20,7 +20,7 @@ export const RISET_NICHE_ENABLED: boolean = false;
 
 /**
  * APIFY_ENABLED: the paid scrapers behind Riset Produk (daily product search, trend lists, buyer reviews). Off since
- * 17 December 2026: TikTok Shop data now comes from the MCN's own dashboard (lib/riset-mcn.ts). Shopee and trends
- * have no free source yet, so they stop updating. The creator statistics tool has its own routes and still uses Apify.
+ * 17 December 2026: TikTok Shop and Shopee data now come from the MCN's own dashboards (lib/riset-mcn.ts). Trends
+ * have no free source, so they stop updating. The creator statistics tool has its own routes and still uses Apify.
  */
 export const APIFY_ENABLED: boolean = false;

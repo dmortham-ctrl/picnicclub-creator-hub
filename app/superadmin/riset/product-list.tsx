@@ -6,16 +6,17 @@ import { SORTS, pageWindow, sortProducts, type SortKey } from "./filters";
 import { ProductCard, ProductRow } from "./product-card";
 import { ProductDetail } from "./product-detail";
 import { downloadCsv, productsToCsv } from "./format";
-import { MCN_CATEGORIES, MCN_TABS, rankOf, type McnList } from "@/lib/riset-mcn";
+import { MCN_PLATFORMS, mcnPlatform, rankOf, type McnList, type McnPlatform } from "@/lib/riset-mcn";
 import { RISET_NICHE_ENABLED } from "@/lib/features";
 
 const PAGE_SIZE = 24;
 
-/** The dashboard's rankings: a tab (Bestsellers, Top-rated, Trending), then a category. */
+/** The dashboards' rankings: a marketplace, one of its tabs, then one of its categories. */
 export function ProductList() {
   const { products, watch, toggleWatch, niches, addNiche, removeNiche, loading } = useResearch();
+  const [platform, setPlatform] = useState<McnPlatform>("tiktok");
   const [list, setList] = useState<McnList>("bestsellers");
-  const [category, setCategory] = useState(MCN_CATEGORIES[0]);
+  const [category, setCategory] = useState(MCN_PLATFORMS[0].categories[0]);
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<SortKey>("rank");
   const [onlyWatch, setOnlyWatch] = useState(false);
@@ -24,23 +25,36 @@ export function ProductList() {
   const [detail, setDetail] = useState<Product | null>(null);
   const [nicheInput, setNicheInput] = useState("");
 
-  // The dashboard cards link here with ?tab=trending and the like.
+  const { tabs, categories, commission, perSale } = mcnPlatform(platform);
+  const choosePlatform = (key: McnPlatform) => {
+    const next = mcnPlatform(key);
+    setPlatform(next.key);
+    setList(next.tabs[0].key);
+    setCategory(next.categories[0]);
+    setPage(0);
+  };
+
+  // The dashboard cards link here with ?platform=shopee&tab=terlaris and the like.
   useEffect(() => {
-    const asked = new URLSearchParams(window.location.search).get("tab");
-    const tab = MCN_TABS.find((item) => item.key === asked);
-    if (tab) setList(tab.key);
+    const asked = new URLSearchParams(window.location.search);
+    const next = mcnPlatform(asked.get("platform") ?? "tiktok");
+    const tab = next.tabs.find((item) => item.key === asked.get("tab")) ?? next.tabs[0];
+    setPlatform(next.key);
+    setList(tab.key);
+    setCategory(next.categories[0]);
   }, []);
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
     const matches = products.filter((product) => {
+      if (product.platform !== platform) return false;
       if (onlyWatch ? !watch.has(product.id) : rankOf(product, list, category) === undefined) return false;
       return !term || `${product.title} ${product.shop_name ?? ""}`.toLowerCase().includes(term);
     });
     if (sort !== "rank") return sortProducts(matches, sort);
     const position = (product: Product) => rankOf(product, list, category) ?? Number.MAX_SAFE_INTEGER;
     return [...matches].sort((a, b) => position(a) - position(b));
-  }, [products, list, category, search, onlyWatch, watch, sort]);
+  }, [products, platform, list, category, search, onlyWatch, watch, sort]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages - 1);
@@ -51,8 +65,16 @@ export function ProductList() {
   return (
     <div className="th-list">
       <section className="th-card th-filters">
+        <div className="th-seg th-platforms" role="group" aria-label="Marketplace">
+          {MCN_PLATFORMS.map((item) => (
+            <button key={item.key} type="button" className={platform === item.key ? "on" : ""} aria-pressed={platform === item.key} onClick={() => choosePlatform(item.key)}>
+              {item.label}
+            </button>
+          ))}
+        </div>
+
         <div className="th-seg" role="group" aria-label="Daftar peringkat">
-          {MCN_TABS.map((tab) => (
+          {tabs.map((tab) => (
             <button key={tab.key} type="button" className={list === tab.key ? "on" : ""} aria-pressed={list === tab.key} onClick={() => { setList(tab.key); reset(); }}>
               {tab.icon} {tab.label}
             </button>
@@ -60,7 +82,7 @@ export function ProductList() {
         </div>
 
         <div className="th-cats" role="group" aria-label="Kategori">
-          {MCN_CATEGORIES.map((name) => (
+          {categories.map((name) => (
             <button key={name} type="button" className={category === name ? "on" : ""} aria-pressed={category === name} onClick={() => { setCategory(name); reset(); }}>
               {name}
             </button>
@@ -92,13 +114,13 @@ export function ProductList() {
             <button type="button" className={view === "card" ? "on" : ""} aria-pressed={view === "card"} onClick={() => setView("card")}>Kartu</button>
             <button type="button" className={view === "table" ? "on" : ""} aria-pressed={view === "table"} onClick={() => setView("table")}>Tabel</button>
           </div>
-          <button type="button" className="th-btn-o" disabled={filtered.length === 0} onClick={() => downloadCsv(`riset-${list}-${new Date().toISOString().slice(0, 10)}.csv`, productsToCsv(filtered))} title="File CSV, bisa dibuka di Excel">Unduh Excel (CSV)</button>
+          <button type="button" className="th-btn-o" disabled={filtered.length === 0} onClick={() => downloadCsv(`riset-${platform}-${list}-${new Date().toISOString().slice(0, 10)}.csv`, productsToCsv(filtered))} title="File CSV, bisa dibuka di Excel">Unduh Excel (CSV)</button>
         </div>
       </section>
 
       <p className="th-count">{loading ? "Memuat..." : `${filtered.length} produk`}</p>
       {!loading && filtered.length === 0 && (
-        <p className="th-empty">{products.some((product) => product.lists) ? "Tidak ada produk yang cocok di daftar ini." : "Belum ada data dari dashboard MCN."}</p>
+        <p className="th-empty">{products.some((product) => product.platform === platform && product.lists) ? "Tidak ada produk yang cocok di daftar ini." : `Belum ada data dari dashboard MCN ${mcnPlatform(platform).label}.`}</p>
       )}
 
       {view === "card" ? (
@@ -107,7 +129,7 @@ export function ProductList() {
         pageRows.length > 0 && (
           <div className="th-tablewrap">
             <table className="th-table">
-              <thead><tr><th>Produk</th><th className="n">Harga</th><th className="n">{MCN_TABS.find((tab) => tab.key === list)?.metric}</th><th className="n">Komisi</th><th className="n">Komisi per penjualan</th><th /></tr></thead>
+              <thead><tr><th>Produk</th><th className="n">Harga</th><th className="n">{tabs.find((tab) => tab.key === list)?.metric}</th><th className="n">{commission}</th><th className="n">{perSale}</th><th /></tr></thead>
               <tbody>{pageRows.map((product) => <ProductRow key={product.id} {...rowProps(product)} />)}</tbody>
             </table>
           </div>

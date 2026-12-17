@@ -7,7 +7,7 @@ export default function RisetPage() {
     <>
       <div className="th-head">
         <h1>Riset Produk</h1>
-        <p>Peringkat produk TikTok Shop dari dashboard MCN, dengan komisinya. Angka berlaku saat data terakhir diambil.</p>
+        <p>Peringkat produk TikTok Shop dan Shopee dari dashboard MCN, dengan komisinya. Angka berlaku saat data terakhir diambil.</p>
       </div>
       <ProductList />
     </>

@@ -2,20 +2,22 @@ import { APIFY_ENABLED, RISET_NICHE_ENABLED } from "@/lib/features";
 
 export default function TutorialPage() {
   const steps = [
-    ["Sumber data", "Produk TikTok Shop, penjualan, dan komisinya diambil dari dashboard MCN Picnic Club dan diperbarui oleh admin. Data Shopee adalah data terakhir sebelum 17 Desember 2026."],
+    ["Sumber data", "Produk TikTok Shop dan Shopee, penjualan, dan komisinya diambil dari dashboard MCN Picnic Club dan diperbarui oleh admin."],
     ...(RISET_NICHE_ENABLED ? [["Tentukan niche", "Tiap hari satu kata kunci berbeda diambil dari berbagai kategori. Niche yang kamu tambahkan di menu Riset (misalnya: tas selempang) ikut mendapat giliran, sekitar seminggu sekali."]] : []),
-    ["Pilih daftar dan kategori", "Di menu Riset pilih Bestsellers, Top-rated, atau Trending, lalu kategorinya. Urutannya sama dengan dashboard MCN, dan bisa diurutkan ulang menurut komisi."],
+    ["Pilih marketplace, daftar, dan kategori", "Di menu Riset pilih TikTok Shop atau Shopee, lalu daftarnya (TikTok: Bestsellers, Top-rated, Trending; Shopee: Trending, Terlaris) dan kategorinya. Urutannya sama dengan dashboard MCN, dan bisa diurutkan ulang menurut komisi."],
     ...(APIFY_ENABLED ? [["Cek tren minggu ini", "Menu Tren berisi hashtag yang sedang ramai dan video organik teratas di TikTok Indonesia, diperbarui tiap 6 hari. Pakai sebagai ide format, bukan untuk disalin."]] : []),
     ["Simpan kandidat", "Klik Simpan pada produk yang menarik. Semua yang disimpan muncul paling atas saat membuat konten."],
     ["Buat konten", "Di menu Konten pilih produk, karakter akun, dan format."],
     ["Atur jadwal", "Di menu Jadwal ubah status (Siap Produksi, Rekaman, Terjadwal, Tayang) dan isi tanggal. Setelah tayang, catat tayangan dan pesanannya."],
-    ["Bagikan link produk", "Tombol Cari produk membuka pencarian Tokopedia untuk nama produk itu."],
+    ["Bagikan link produk", "Untuk Shopee, tombol Lihat produk membuka halaman produk lewat link affiliate Picnic Club. Untuk TikTok Shop, tombol Cari produk membuka pencarian Tokopedia untuk nama produk itu."],
   ];
   const terms = [
     ["Bestsellers", "Produk terlaris menurut penjualan sebulan."],
     ["Top-rated", "Produk dengan persentase ulasan positif tertinggi."],
-    ["Trending", "Produk dengan penjualan 7 hari terakhir yang sedang naik."],
+    ["Trending", "TikTok Shop: penjualan 7 hari terakhir. Shopee: produk dengan kenaikan penjualan terbesar dalam 7 hari."],
+    ["Terlaris", "Shopee: jumlah barang terjual dalam 30 hari terakhir."],
     ["Komisi affiliate", "Persentase yang dibayar penjual untuk setiap penjualan. Komisi per penjualan adalah nilainya dalam rupiah dari harga yang tertera."],
+    ["Komisi hingga", "Shopee hanya menyebut batas tertinggi komisi, jadi komisi yang diterima bisa lebih kecil."],
   ];
   return (
     <>

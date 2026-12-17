@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { MCN_CATEGORIES, MCN_TABS, rankOf, type McnList } from "@/lib/riset-mcn";
+import { MCN_PLATFORMS, mcnPlatform, rankOf, type McnPlatform, type McnTab } from "@/lib/riset-mcn";
 import { RISET_ADMIN_TOOLS_VISIBLE } from "@/lib/features";
 import { useResearch, type Product } from "./research-context";
 import { ImportPanel } from "./import-panel";
@@ -15,17 +15,18 @@ function greeting(now: Date) {
   return hour < 11 ? "Selamat pagi" : hour < 15 ? "Selamat siang" : hour < 18 ? "Selamat sore" : "Selamat malam";
 }
 
-function TopTen({ list, onDetail }: { list: McnList; onDetail: (p: Product) => void }) {
+function TopTen({ platform, tab, onDetail }: { platform: McnPlatform; tab: McnTab; onDetail: (p: Product) => void }) {
   const { products } = useResearch();
-  const [category, setCategory] = useState(MCN_CATEGORIES[0]);
-  const tab = MCN_TABS.find((item) => item.key === list)!;
+  const { categories } = mcnPlatform(platform);
+  const [category, setCategory] = useState(categories[0]);
+  const list = tab.key;
   const top = useMemo(
     () =>
       products
-        .filter((product) => rankOf(product, list, category) !== undefined)
+        .filter((product) => product.platform === platform && rankOf(product, list, category) !== undefined)
         .sort((a, b) => rankOf(a, list, category)! - rankOf(b, list, category)!)
         .slice(0, 10),
-    [products, list, category],
+    [products, platform, list, category],
   );
 
   return (
@@ -34,7 +35,7 @@ function TopTen({ list, onDetail }: { list: McnList; onDetail: (p: Product) => v
         <h3>{tab.icon} Top 10 {tab.label}</h3>
         <div>
           <select value={category} onChange={(event) => setCategory(event.target.value)} aria-label={`Kategori ${tab.label}`}>
-            {MCN_CATEGORIES.map((name) => <option key={name} value={name}>{name}</option>)}
+            {categories.map((name) => <option key={name} value={name}>{name}</option>)}
           </select>
         </div>
       </header>
@@ -50,7 +51,7 @@ function TopTen({ list, onDetail }: { list: McnList; onDetail: (p: Product) => v
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {product.image_url ? <img src={product.image_url} alt="" width={40} height={40} loading="lazy" referrerPolicy="no-referrer" /> : <span className="th-noimg-s" />}
                 <span className="th-top-t"><strong>{product.title}</strong><small>{product.shop_name ?? "–"}</small></span>
-                <span className="th-top-n"><strong>{product.lists?.[list]?.value ?? "–"}</strong><small>Komisi {commissionText(product)}</small></span>
+                <span className="th-top-n"><strong>{product.lists?.[list]?.value ?? "–"}</strong><small>Komisi {platform === "shopee" ? "hingga " : ""}{commissionText(product)}</small></span>
               </button>
             </li>
           ))}
@@ -65,17 +66,25 @@ export default function DashboardPage() {
   const { contents } = useContents();
   const [detail, setDetail] = useState<Product | null>(null);
   const [importOpen, setImportOpen] = useState(false);
+  const [platform, setPlatform] = useState<McnPlatform>("tiktok");
+  const chosen = mcnPlatform(platform);
+  const own = products.filter((product) => product.platform === platform);
 
   const latest = products.reduce<string | null>((acc, p) => (acc === null || p.last_scraped_at > acc ? p.last_scraped_at : acc), null);
   const upcoming = campaigns.filter((campaign) => new Date(campaign.ends_on).getTime() >= now.getTime()).slice(0, 3);
 
   const cards = [
-    { label: "Total produk", value: products.length, hint: "TikTok Shop, dari dashboard MCN", href: "/superadmin/riset/produk" },
-    ...MCN_TABS.map((tab) => ({
+    {
+      label: "Total produk",
+      value: products.length,
+      hint: MCN_PLATFORMS.map((item) => `${products.filter((product) => product.platform === item.key).length} ${item.label}`).join(" · "),
+      href: "/superadmin/riset/produk",
+    },
+    ...chosen.tabs.map((tab) => ({
       label: `${tab.icon} ${tab.label}`,
-      value: products.filter((product) => product.lists?.[tab.key]).length,
-      hint: tab.metric,
-      href: `/superadmin/riset/produk?tab=${tab.key}`,
+      value: own.filter((product) => product.lists?.[tab.key]).length,
+      hint: `${tab.metric} · ${chosen.label}`,
+      href: `/superadmin/riset/produk?platform=${platform}&tab=${tab.key}`,
     })),
     { label: "⭐ Tersimpan", value: watch.size, hint: "Produk di watchlist kamu", href: "/superadmin/riset/produk" },
     { label: "🎬 Konten", value: contents.length, hint: `${contents.filter((row) => row.status === "terjadwal").length} terjadwal · ${contents.filter((row) => row.status === "tayang").length} tayang`, href: "/superadmin/riset/jadwal" },
@@ -87,7 +96,7 @@ export default function DashboardPage() {
         <div>
           <p className="th-eyebrow">Riset Produk Picnic Club</p>
           <h1>{greeting(now)}, {displayName}!</h1>
-          <p>Lihat peringkat produk TikTok Shop dari dashboard MCN, lengkap dengan komisinya, lalu bikin kontennya.</p>
+          <p>Lihat peringkat produk TikTok Shop dan Shopee dari dashboard MCN, lengkap dengan komisinya, lalu bikin kontennya.</p>
           <div className="th-hero-actions">
             <Link href="/superadmin/riset/produk" className="th-btn">Mulai riset</Link>
             {RISET_ADMIN_TOOLS_VISIBLE && (
@@ -109,6 +118,14 @@ export default function DashboardPage() {
 
       {importOpen && <ImportPanel onDone={() => setImportOpen(false)} />}
 
+      <div className="th-seg th-platforms" role="group" aria-label="Marketplace">
+        {MCN_PLATFORMS.map((item) => (
+          <button key={item.key} type="button" className={platform === item.key ? "on" : ""} aria-pressed={platform === item.key} onClick={() => setPlatform(item.key)}>
+            {item.label}
+          </button>
+        ))}
+      </div>
+
       <div className="th-stat-grid">
         {cards.map((card) => (
           <Link key={card.label} href={card.href} className="th-stat">
@@ -124,7 +141,7 @@ export default function DashboardPage() {
       )}
 
       <div className="th-three">
-        {MCN_TABS.map((tab) => <TopTen key={tab.key} list={tab.key} onDetail={setDetail} />)}
+        {chosen.tabs.map((tab) => <TopTen key={tab.key} platform={platform} tab={tab} onDetail={setDetail} />)}
       </div>
 
       <div className="th-two">
@@ -132,7 +149,7 @@ export default function DashboardPage() {
           <h3>Status data</h3>
           <dl className="th-kv">
             <div><dt>Terakhir diperbarui</dt><dd>{latest ? timeAgo(latest) : "Belum ada data"}</dd></div>
-            <div><dt>Sumber</dt><dd>Dashboard MCN TikTok Shop</dd></div>
+            <div><dt>Sumber</dt><dd>Dashboard MCN TikTok Shop dan Shopee</dd></div>
           </dl>
           {RISET_ADMIN_TOOLS_VISIBLE && (
             <>

@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import type { Product } from "./research-context";
 import { ProductButton } from "./product-card";
-import { MCN_TABS } from "@/lib/riset-mcn";
+import { mcnPlatform } from "@/lib/riset-mcn";
 import { commissionPerSale, commissionText, leafCategory, platformName, rupiah, rupiahShort, salesOf, timeAgo } from "./format";
 
 type Snapshot = { scraped_at: string; price_idr: number | null; sold_period: number | null; revenue_month_est_idr: number | null };
@@ -45,6 +45,7 @@ export function ProductDetail({ product, saved, onSave, onClose }: { product: Pr
   }, [product.id, onClose]);
 
   const sales = salesOf(product);
+  const { tabs, commission, perSale } = mcnPlatform(product.platform);
   const series = (history ?? []).map((row) => (sales.monthly ? row.revenue_month_est_idr : row.sold_period)).filter((value): value is number => value !== null);
   return (
     <div className="th-modal" role="dialog" aria-modal="true" aria-label={product.title} onClick={(event) => event.target === event.currentTarget && onClose()}>
@@ -60,17 +61,17 @@ export function ProductDetail({ product, saved, onSave, onClose }: { product: Pr
         </div>
         <dl className="th-detail-grid">
           <div><dt>Harga</dt><dd>{rupiah(product.price_idr)}</dd></div>
-          <div><dt>Komisi affiliate</dt><dd>{commissionText(product)}</dd></div>
-          <div><dt>Komisi per penjualan</dt><dd>{rupiah(commissionPerSale(product))}</dd></div>
-          {MCN_TABS.map((tab) => (
+          <div><dt>{commission}</dt><dd>{commissionText(product)}</dd></div>
+          <div><dt>{perSale}</dt><dd>{rupiah(commissionPerSale(product))}</dd></div>
+          {tabs.map((tab) => (
             <div key={tab.key}><dt>{tab.metric}</dt><dd>{product.lists?.[tab.key]?.value ?? "–"}</dd></div>
           ))}
           <div><dt>Omzet per bulan (est)</dt><dd>{rupiahShort(sales.monthly ? sales.revenue : null)}</dd></div>
           <div><dt>Toko</dt><dd>{product.shop_name ?? "–"}</dd></div>
         </dl>
-        {MCN_TABS.some((tab) => product.lists?.[tab.key]) && (
+        {tabs.some((tab) => product.lists?.[tab.key]) && (
           <p className="th-muted">
-            Peringkat: {MCN_TABS.flatMap((tab) => Object.entries(product.lists?.[tab.key]?.ranks ?? {}).map(([name, rank]) => `#${rank} ${tab.label} (${name})`)).join(" · ")}
+            Peringkat: {tabs.flatMap((tab) => Object.entries(product.lists?.[tab.key]?.ranks ?? {}).map(([name, rank]) => `#${rank} ${tab.label} (${name})`)).join(" · ")}
           </p>
         )}
         <h3 className="th-h3">{sales.monthly ? "Tren omzet" : "Tren terjual total"}</h3>

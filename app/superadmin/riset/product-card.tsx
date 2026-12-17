@@ -1,14 +1,15 @@
 "use client";
 
 import { productLink } from "@/lib/product-link";
-import { MCN_TABS, rankOf, type McnList } from "@/lib/riset-mcn";
+import { mcnPlatform, rankOf, type McnList } from "@/lib/riset-mcn";
 import type { Product } from "./research-context";
 import { commissionPerSale, commissionText, rupiah } from "./format";
 
 type CardProps = { product: Product; list: McnList; category: string; saved: boolean; onSave: (p: Product) => void; onDetail: (p: Product) => void };
 
 export function ProductCard({ product, list, category, saved, onSave, onDetail }: CardProps) {
-  const tab = MCN_TABS.find((item) => item.key === list)!;
+  const { tabs, commission, perSale } = mcnPlatform(product.platform);
+  const metric = tabs.find((item) => item.key === list)?.metric ?? tabs[0].metric;
   const rank = rankOf(product, list, category);
   return (
     <article className="th-pcard">
@@ -22,9 +23,9 @@ export function ProductCard({ product, list, category, saved, onSave, onDetail }
         {product.shop_name && <p className="th-pcat">{product.shop_name}</p>}
         <p className="th-price"><strong>{rupiah(product.price_idr)}</strong></p>
         <dl className="th-stats">
-          <div><dt>{tab.metric}</dt><dd>{product.lists?.[list]?.value ?? "–"}</dd></div>
-          <div><dt>Komisi affiliate</dt><dd>{commissionText(product)}</dd></div>
-          <div><dt>Komisi per penjualan</dt><dd>{rupiah(commissionPerSale(product))}</dd></div>
+          <div><dt>{metric}</dt><dd>{product.lists?.[list]?.value ?? "–"}</dd></div>
+          <div><dt>{commission}</dt><dd>{commissionText(product)}</dd></div>
+          <div><dt>{perSale}</dt><dd>{rupiah(commissionPerSale(product))}</dd></div>
         </dl>
         <div className="th-pactions">
           {product.product_url ? <ProductButton url={product.product_url} title={product.title} /> : <span className="th-btn is-off">Lihat produk</span>}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MCN_SOURCE, currentSnapshot, parseCount, parseMcn, parseRupiah, type McnItem } from "@/lib/riset-mcn";
+import { MCN_SOURCE, SHOPEE_SOURCE, currentSnapshot, parseCount, parseMcn, parseRupiah, parseShopee, type McnItem, type ShopeeItem } from "@/lib/riset-mcn";
 
 const ctx = { usdToIdr: 16_000, campaigns: [], now: new Date("2026-12-17T00:00:00Z") };
 const item = (over: Partial<McnItem> = {}): McnItem => ({
@@ -92,5 +92,54 @@ describe("bait prices", () => {
     const rows = parseMcn([item({ price: "Rp100" }), item({ id: "1729383306180430999", price: "Rp999.999" }), item({ id: "1729383306180430998", title: "Paket alat kuku jangan dibeli" })], ctx);
     expect(rows.rows.map((row) => row.price_idr)).toEqual([100]);
     expect(rows.skipped).toBe(2);
+  });
+});
+
+const shopee = (over: Partial<ShopeeItem> = {}): ShopeeItem => ({
+  id: "2685818534",
+  shopId: "3343006",
+  title: "My Baby Minyak Telon Plus 8 Jam Anti Nyamuk",
+  image: "id-11134211-82250-mjur9p697zep75",
+  price: "1597500000",
+  sold: "148470",
+  value: "148,5RB",
+  rate: "0,5%",
+  shop: "Clodistore Official Shop",
+  rating: 4.914740933680625,
+  reviews: 617681,
+  list: "terlaris",
+  rank: 3,
+  category: "Semua",
+  ...over,
+});
+
+describe("parseShopee", () => {
+  it("turns the two leaderboards into one row", () => {
+    const { rows } = parseShopee([shopee(), shopee({ category: "Ibu & Bayi", rank: 1 }), shopee({ list: "naik", sold: "8913", value: "8,9RB", rank: 11 })], ctx);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      platform: "shopee",
+      source: SHOPEE_SOURCE,
+      price_idr: 15975,
+      sold_month_est: 148470,
+      commission_percent: 0.5,
+      rating: 4.91,
+      product_url: "https://shopee.co.id/product/3343006/2685818534",
+      image_url: "https://down-id.img.susercontent.com/file/id-11134211-82250-mjur9p697zep75",
+    });
+    expect(rows[0].raw).toEqual({
+      lists: { terlaris: { value: "148,5RB", ranks: { Semua: 3, "Ibu & Bayi": 1 } }, naik: { value: "8,9RB", ranks: { Semua: 11 } } },
+    });
+  });
+
+  it("does not call a sales increase a monthly total", () => {
+    const [row] = parseShopee([shopee({ list: "naik", sold: "8913" })], ctx).rows;
+    expect(row).toMatchObject({ sold_month_est: null, sold_period: null, revenue_month_est_idr: null });
+  });
+
+  it("keeps the newest delivery of each dashboard", () => {
+    const row = (id: string, source: string, at: string) => ({ id, source, last_scraped_at: at, lists: null });
+    const rows = [row("tt", MCN_SOURCE, "2026-12-17"), row("sp", SHOPEE_SOURCE, "2026-12-18"), row("sp-old", SHOPEE_SOURCE, "2026-12-17"), row("apify", "gio21/shopee-scraper", "2026-12-19")];
+    expect(currentSnapshot(rows, new Set()).map((r) => r.id)).toEqual(["tt", "sp"]);
   });
 });

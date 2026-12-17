@@ -1,4 +1,5 @@
 import { productLink } from "@/lib/product-link";
+import { mcnPlatform } from "@/lib/riset-mcn";
 import { isRoundedTotal, type Platform } from "@/lib/research";
 import type { Product } from "./research-context";
 
@@ -52,18 +53,22 @@ export function timeAgo(iso: string, now = new Date()): string {
 export const commissionText = (p: Product) => (p.commission_percent ? `${String(p.commission_percent).replace(".", ",")}%` : "–");
 export const commissionPerSale = (p: Product): number | null => (p.price_idr === null || !p.commission_percent ? null : (p.price_idr * p.commission_percent) / 100);
 
-const CSV_COLUMNS: [string, (p: Product) => string | number | null][] = [
-  ["Judul", (p) => p.title],
-  ["Kategori", (p) => p.category],
-  ["Toko", (p) => p.shop_name],
-  ["Harga (Rp)", (p) => p.price_idr],
-  ["Terjual per bulan", (p) => p.lists?.bestsellers?.value ?? null],
-  ["Ulasan positif", (p) => p.lists?.toprated?.value ?? null],
-  ["Terjual 7 hari", (p) => p.lists?.trending?.value ?? null],
-  ["Komisi (%)", (p) => p.commission_percent],
-  ["Komisi per penjualan (Rp)", (p) => commissionPerSale(p)],
-  ["Link produk", (p) => (p.product_url ? productLink(p.product_url, p.title).href : null)],
-];
+type Column = [string, (p: Product) => string | number | null];
+
+/** A download holds one marketplace, so its columns follow that dashboard's tabs. */
+function csvColumns(platform: Platform | string): Column[] {
+  const { tabs, commission, perSale } = mcnPlatform(platform);
+  return [
+    ["Judul", (p) => p.title],
+    ["Kategori", (p) => p.category],
+    ["Toko", (p) => p.shop_name],
+    ["Harga (Rp)", (p) => p.price_idr],
+    ...tabs.map((tab): Column => [tab.metric, (p) => p.lists?.[tab.key]?.value ?? null]),
+    [`${commission} (%)`, (p) => p.commission_percent],
+    [`${perSale} (Rp)`, (p) => commissionPerSale(p)],
+    ["Link produk", (p) => (p.product_url ? productLink(p.product_url, p.title).href : null)],
+  ];
+}
 
 /** CSV with a BOM so Excel opens the accents correctly. */
 export function productsToCsv(products: Product[]): string {
@@ -71,8 +76,9 @@ export function productsToCsv(products: Product[]): string {
     const text = value === null || value === undefined ? "" : String(value);
     return /[",\n;]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
   };
-  const rows = [CSV_COLUMNS.map(([name]) => name).join(",")];
-  for (const product of products) rows.push(CSV_COLUMNS.map(([, get]) => cell(get(product))).join(","));
+  const columns = csvColumns(products[0]?.platform ?? "tiktok");
+  const rows = [columns.map(([name]) => cell(name)).join(",")];
+  for (const product of products) rows.push(columns.map(([, get]) => cell(get(product))).join(","));
   return `﻿${rows.join("\n")}`;
 }
 
