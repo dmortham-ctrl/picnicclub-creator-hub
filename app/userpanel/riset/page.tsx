@@ -8,7 +8,7 @@ import { useResearch, type Product } from "./research-context";
 import { ImportPanel } from "./import-panel";
 import { useContents } from "./content-store";
 import { ProductDetail } from "./product-detail";
-import { commissionText, platformName, timeAgo } from "./format";
+import { commissionText } from "./format";
 import { useFeed } from "./use-feed";
 
 function greeting(now: Date) {
@@ -57,14 +57,13 @@ function TopTen({ platform, tab, onDetail }: { platform: McnPlatform; tab: McnTa
 }
 
 export default function DashboardPage() {
-  const { summary, watch, isAdmin, displayName, now, nextCampaignDays, campaigns, imports, campaignName, toggleWatch, loading } = useResearch();
+  const { summary, watch, isAdmin, displayName, now, nextCampaignDays, campaigns, campaignName, toggleWatch, loading } = useResearch();
   const { contents } = useContents();
   const [detail, setDetail] = useState<Product | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [platform, setPlatform] = useState<McnPlatform>("tiktok");
   const chosen = mcnPlatform(platform);
   const total = (summary?.total.tiktok ?? 0) + (summary?.total.shopee ?? 0);
-  const latest = summary?.updated ?? null;
   const upcoming = campaigns.filter((campaign) => new Date(campaign.ends_on).getTime() >= now.getTime()).slice(0, 3);
 
   const cards = [
@@ -134,33 +133,7 @@ export default function DashboardPage() {
         {chosen.tabs.map((tab) => <TopTen key={`${platform}-${tab.key}`} platform={platform} tab={tab} onDetail={setDetail} />)}
       </div>
 
-      <div className="th-two">
-        <section className="th-card">
-          <h3>Status data</h3>
-          <dl className="th-kv">
-            <div><dt>Terakhir diperbarui</dt><dd>{latest ? timeAgo(latest) : "Belum ada data"}</dd></div>
-            <div><dt>Sumber</dt><dd>Dashboard MCN TikTok Shop dan Shopee</dd></div>
-          </dl>
-          {RISET_ADMIN_TOOLS_VISIBLE && isAdmin && (
-            <>
-              <h4 className="th-h3">Riwayat pengambilan data</h4>
-            {imports.length === 0 ? (
-              <p className="th-muted">Belum ada riwayat.</p>
-            ) : (
-              <ul className="th-log">
-                {imports.map((log) => (
-                  <li key={log.id}>
-                    <span><b>{platformName(log.platform)}</b> · {log.rows_saved} dari {log.rows_in} baris{log.note ? ` · ${log.note}` : ""}</span>
-                    <small>{timeAgo(log.created_at)}</small>
-                  </li>
-                ))}
-              </ul>
-            )}
-            </>
-          )}
-        </section>
-
-        {isAdmin && (
+      {isAdmin && (
         <section className="th-card">
           <h3>Kalender musiman</h3>
           <ul className="th-log">
@@ -173,8 +146,7 @@ export default function DashboardPage() {
           </ul>
           <Link href="/userpanel/riset/jadwal" className="th-link">Lihat semua jadwal →</Link>
         </section>
-        )}
-      </div>
+      )}
 
       {detail && <ProductDetail product={detail} saved={watch.has(detail.id)} onSave={toggleWatch} onClose={() => setDetail(null)} />}
     </div>
