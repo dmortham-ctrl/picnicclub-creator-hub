@@ -1,19 +1,20 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useResearch, type Product } from "./research-context";
-import { SORTS, pageWindow, sortProducts, type SortKey } from "./filters";
+import { SORTS, pageWindow, type SortKey } from "./filters";
+import { fetchFeed, useFeed, type FeedQuery } from "./use-feed";
 import { ProductCard, ProductRow } from "./product-card";
 import { ProductDetail } from "./product-detail";
 import { downloadCsv, productsToCsv } from "./format";
-import { MCN_PLATFORMS, MCN_SUBCATEGORIES, PRICE_RANGES, SHOPEE_CHANNELS, categoryKey, inPriceRange, listKey, mcnPlatform, rankOf, rankingFigure, type McnList, type McnPlatform, type PriceRange, type ShopeeChannel } from "@/lib/riset-mcn";
+import { MCN_PLATFORMS, MCN_SUBCATEGORIES, PRICE_RANGES, SHOPEE_CHANNELS, categoryKey, listKey, mcnPlatform, type McnList, type McnPlatform, type PriceRange, type ShopeeChannel } from "@/lib/riset-mcn";
 import { RISET_NICHE_ENABLED } from "@/lib/features";
 
 const PAGE_SIZE = 24;
 
 /** The dashboards' rankings: a marketplace, one of its tabs, then one of its categories. */
 export function ProductList() {
-  const { products, watch, toggleWatch, isAdmin, niches, addNiche, removeNiche, loading } = useResearch();
+  const { summary, watch, toggleWatch, isAdmin, niches, addNiche, removeNiche, setFlash } = useResearch();
   const [platform, setPlatform] = useState<McnPlatform>("tiktok");
   const [list, setList] = useState<McnList>("bestsellers");
   const [category, setCategory] = useState(MCN_PLATFORMS[0].categories[0]);
@@ -42,51 +43,42 @@ export function ProductList() {
   };
   const shownList = listKey(list, channel);
   const shownCategory = categoryKey(category, sub);
-  // TikTok's sub-categories, offered once an import has brought their rankings.
-  const subs = useMemo(
-    () =>
-      platform !== "tiktok"
-        ? []
-        : (MCN_SUBCATEGORIES[category] ?? []).filter((name) => products.some((product) => product.platform === "tiktok" && Object.values(product.lists ?? {}).some((ranking) => categoryKey(category, name) in ranking.ranks))),
-    [products, platform, category],
-  );
-  // A platform is offered once an import has brought its ranking.
-  const channels = useMemo(
-    () => SHOPEE_CHANNELS.filter((item) => !item.key || products.some((product) => product.platform === "shopee" && (product.lists?.[listKey("naik", item.key)] || product.lists?.[listKey("terlaris", item.key)]))),
-    [products],
-  );
+  const subs = platform === "tiktok" ? (MCN_SUBCATEGORIES[category] ?? []) : [];
 
-  // The dashboard cards link here with ?platform=shopee&tab=terlaris and the like.
+  // Waits for a pause in the typing before asking the database.
+  const [term, setTerm] = useState("");
   useEffect(() => {
-    const asked = new URLSearchParams(window.location.search);
-    const next = mcnPlatform(asked.get("platform") ?? "tiktok");
-    const tab = next.tabs.find((item) => item.key === asked.get("tab")) ?? next.tabs[0];
-    setPlatform(next.key);
-    setList(tab.key);
-    setCategory(next.categories[0]);
-  }, []);
+    const timer = setTimeout(() => setTerm(search.trim()), 350);
+    return () => clearTimeout(timer);
+  }, [search]);
 
   // A price range would leave little of the overall top 100, so it looks through every category's ranking instead.
   const pooled = price !== "" && category === categories[0] && !onlyWatch;
-
-  const filtered = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    const matches = products.filter((product) => {
-      if (product.platform !== platform) return false;
-      if (onlyWatch ? !watch.has(product.id) : pooled ? !product.lists?.[shownList] : rankOf(product, shownList, shownCategory) === undefined) return false;
-      if (!inPriceRange(product.price_idr, price)) return false;
-      return !term || `${product.title} ${product.shop_name ?? ""}`.toLowerCase().includes(term);
-    });
-    if (sort !== "rank") return sortProducts(matches, sort);
-    // Ranks from different categories cannot be compared; the sales figure behind them can.
-    if (pooled) return [...matches].sort((a, b) => rankingFigure(platform, b.lists?.[shownList]?.value) - rankingFigure(platform, a.lists?.[shownList]?.value));
-    const position = (product: Product) => rankOf(product, shownList, shownCategory) ?? Number.MAX_SAFE_INTEGER;
-    return [...matches].sort((a, b) => position(a) - position(b));
-  }, [products, platform, shownList, shownCategory, price, pooled, search, onlyWatch, watch, sort]);
-
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const range = PRICE_RANGES.find((item) => item.key === price)!;
+  const query: FeedQuery = {
+    platform,
+    list: shownList,
+    category: pooled ? null : shownCategory,
+    above: price ? range.above : null,
+    upTo: price && Number.isFinite(range.upTo) ? range.upTo : null,
+    search: term,
+    sort,
+    saved: onlyWatch,
+    limit: PAGE_SIZE,
+    offset: page * PAGE_SIZE,
+  };
+  const { rows: pageRows, total, loading } = useFeed(query, onlyWatch ? watch.size : 0);
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const safePage = Math.min(page, totalPages - 1);
-  const pageRows = filtered.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE);
+
+  async function download() {
+    try {
+      const all = await fetchFeed({ ...query, limit: 5000, offset: 0 });
+      downloadCsv(`riset-${platform}-${list}-${new Date().toISOString().slice(0, 10)}.csv`, productsToCsv(all.rows));
+    } catch (error) {
+      setFlash(error instanceof Error ? error.message : String(error));
+    }
+  }
   const reset = () => setPage(0);
   const rowProps = (product: Product) => ({ product, list: shownList, category: shownCategory, saved: watch.has(product.id), onSave: toggleWatch, onDetail: setDetail });
 
@@ -109,10 +101,10 @@ export function ProductList() {
           ))}
         </div>
 
-        {platform === "shopee" && channels.length > 1 && (
+        {platform === "shopee" && (
           <div className="th-cats" role="group" aria-label="Platform">
             <span className="th-label">Platform</span>
-            {channels.map((item) => (
+            {SHOPEE_CHANNELS.map((item) => (
               <button key={item.key} type="button" className={channel === item.key ? "on" : ""} aria-pressed={channel === item.key} onClick={() => { setChannel(item.key); reset(); }}>
                 {item.label}
               </button>
@@ -174,13 +166,13 @@ export function ProductList() {
             <button type="button" className={view === "card" ? "on" : ""} aria-pressed={view === "card"} onClick={() => setView("card")}>Kartu</button>
             <button type="button" className={view === "table" ? "on" : ""} aria-pressed={view === "table"} onClick={() => setView("table")}>Tabel</button>
           </div>
-          {isAdmin && <button type="button" className="th-btn-o" disabled={filtered.length === 0} onClick={() => downloadCsv(`riset-${platform}-${list}-${new Date().toISOString().slice(0, 10)}.csv`, productsToCsv(filtered))} title="File CSV, bisa dibuka di Excel">Unduh Excel (CSV)</button>}
+          {isAdmin && <button type="button" className="th-btn-o" disabled={total === 0} onClick={download} title="File CSV, bisa dibuka di Excel">Unduh Excel (CSV)</button>}
         </div>
       </section>
 
-      <p className="th-count">{loading ? "Memuat..." : `${filtered.length} produk${pooled ? " dari semua kategori pada rentang harga ini" : ""}`}</p>
-      {!loading && filtered.length === 0 && (
-        <p className="th-empty">{products.some((product) => product.platform === platform && product.lists) ? "Tidak ada produk yang cocok di daftar ini." : `Belum ada data dari dashboard MCN ${mcnPlatform(platform).label}.`}</p>
+      <p className="th-count">{loading ? "Memuat..." : `${total} produk${pooled ? " dari semua kategori pada rentang harga ini" : ""}`}</p>
+      {!loading && total === 0 && (
+        <p className="th-empty">{summary?.total[platform] ? "Tidak ada produk yang cocok di daftar ini." : `Belum ada data dari dashboard MCN ${mcnPlatform(platform).label}.`}</p>
       )}
 
       {view === "card" ? (

@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { supabase } from "@/lib/supabase";
-import { currentSnapshot, type McnLists } from "@/lib/riset-mcn";
+import type { McnLists } from "@/lib/riset-mcn";
 import { campaignIsNear, daysUntil, type Campaign, type Platform } from "@/lib/research";
 
 export type Product = {
@@ -25,11 +25,19 @@ export type Product = {
   lists?: McnLists | null;
 };
 
+/** The catalogue's figures (public.research_summary); the products themselves are asked for page by page. */
+export type Summary = {
+  updated: string | null;
+  total: Partial<Record<Platform, number>>;
+  lists: Record<string, number>;
+  seasons: Record<string, number>;
+};
+
+export const PRODUCT_COLUMNS =
+  "id,platform,title,category,image_url,product_url,shop_name,price_idr,sold_period,sold_month_est,revenue_month_est_idr,commission_percent,seasonal_tag,source,last_scraped_at,lists:raw->lists";
+
 export type Niche = { id: string; term: string };
 export type ImportLog = { id: string; source: string; platform: string; period: string | null; rows_in: number; rows_saved: number; note: string | null; created_at: string };
-
-const COLUMNS =
-  "id,platform,title,category,image_url,product_url,shop_name,price_idr,sold_period,sold_month_est,revenue_month_est_idr,commission_percent,seasonal_tag,source,last_scraped_at,lists:raw->lists";
 
 type ResearchState = {
   status: "loading" | "denied" | "ready";
@@ -38,7 +46,9 @@ type ResearchState = {
   denial: string;
   userId: string | null;
   displayName: string;
-  products: Product[];
+  summary: Summary | null;
+  /** Goes up after an import, so that open views ask again. */
+  version: number;
   campaigns: Campaign[];
   nearKeys: Set<string>;
   campaignName: Record<string, string>;
@@ -72,7 +82,8 @@ export function ResearchProvider({ children }: { children: ReactNode }) {
   const [userId, setUserId] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [displayName, setDisplayName] = useState("Kreator");
-  const [stored, setProducts] = useState<Product[]>([]);
+  const [summary, setSummary] = useState<Summary | null>(null);
+  const [version, setVersion] = useState(0);
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [watch, setWatch] = useState<Set<string>>(new Set());
   const [niches, setNiches] = useState<Niche[]>([]);
@@ -85,19 +96,16 @@ export function ResearchProvider({ children }: { children: ReactNode }) {
     if (!supabase) return;
     const client = supabase;
     setLoading(true);
-    // The API returns at most 1000 rows a request: the first one also counts, the rest then run side by side.
-    const page = (from: number, count?: "exact") => client.from("research_products").select(COLUMNS, { count }).order("id").range(from, from + 999);
-    const first = await page(0, "exact");
-    const rest = await Promise.all(Array.from({ length: Math.max(0, Math.ceil((first.count ?? 0) / 1000) - 1) }, (_, i) => page((i + 1) * 1000)));
-    const failed = [first, ...rest].find((result) => result.error);
-    if (failed?.error) setFlash(failed.error.message);
-    setProducts([first, ...rest].flatMap((result) => (result.data as Product[] | null) ?? []));
-    const [campaignRows, watchRows, nicheRows, importRows] = await Promise.all([
+    const [summaryRow, campaignRows, watchRows, nicheRows, importRows] = await Promise.all([
+      client.rpc("research_summary"),
       client.from("research_campaigns").select("key,name,starts_on,peak_on,ends_on,keywords").order("sort_order"),
       client.from("research_watchlist").select("product_id"),
       client.from("research_niches").select("id,term").order("created_at"),
       client.from("research_imports").select("id,source,platform,period,rows_in,rows_saved,note,created_at").order("created_at", { ascending: false }).limit(12),
     ]);
+    if (summaryRow.error) setFlash(summaryRow.error.message);
+    setSummary((summaryRow.data as Summary | null) ?? null);
+    setVersion((current) => current + 1);
     setCampaigns((campaignRows.data as Campaign[]) ?? []);
     setWatch(new Set((watchRows.data ?? []).map((row) => row.product_id as string)));
     setNiches((nicheRows.data as Niche[]) ?? []);
@@ -127,7 +135,6 @@ export function ResearchProvider({ children }: { children: ReactNode }) {
     });
   }, [reload]);
 
-  const products = useMemo(() => currentSnapshot(stored, watch), [stored, watch]);
   const nearKeys = useMemo(() => new Set(campaigns.filter((campaign) => campaignIsNear(campaign, now)).map((campaign) => campaign.key)), [campaigns, now]);
   const campaignName = useMemo(() => Object.fromEntries(campaigns.map((campaign) => [campaign.key, campaign.name])), [campaigns]);
   const nextCampaignDays = useMemo(() => {
@@ -181,7 +188,7 @@ export function ResearchProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value: ResearchState = {
-    status, denial, isAdmin, userId, displayName, products, campaigns, nearKeys, campaignName, nextCampaignDays, watch, niches, imports, loading, now,
+    status, denial, isAdmin, userId, displayName, summary, version, campaigns, nearKeys, campaignName, nextCampaignDays, watch, niches, imports, loading, now,
     flash, setFlash, reload, toggleWatch, addNiche, removeNiche, signOut,
   };
   return <Context.Provider value={value}>{children}</Context.Provider>;

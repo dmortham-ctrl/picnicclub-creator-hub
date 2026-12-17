@@ -1,14 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import { MCN_PLATFORMS, mcnPlatform, rankOf, type McnPlatform, type McnTab } from "@/lib/riset-mcn";
+import { useState } from "react";
+import { MCN_PLATFORMS, mcnPlatform, type McnPlatform, type McnTab } from "@/lib/riset-mcn";
 import { RISET_ADMIN_TOOLS_VISIBLE } from "@/lib/features";
 import { useResearch, type Product } from "./research-context";
 import { ImportPanel } from "./import-panel";
 import { useContents } from "./content-store";
 import { ProductDetail } from "./product-detail";
 import { commissionText, platformName, timeAgo } from "./format";
+import { useFeed } from "./use-feed";
 
 function greeting(now: Date) {
   const hour = now.getHours();
@@ -16,32 +17,26 @@ function greeting(now: Date) {
 }
 
 function TopTen({ platform, tab, onDetail }: { platform: McnPlatform; tab: McnTab; onDetail: (p: Product) => void }) {
-  const { products } = useResearch();
   const { categories } = mcnPlatform(platform);
   const [category, setCategory] = useState(categories[0]);
   const list = tab.key;
-  const top = useMemo(
-    () =>
-      products
-        .filter((product) => product.platform === platform && rankOf(product, list, category) !== undefined)
-        .sort((a, b) => rankOf(a, list, category)! - rankOf(b, list, category)!)
-        .slice(0, 10),
-    [products, platform, list, category],
-  );
+  // Another marketplace has its own categories.
+  const shown = categories.includes(category) ? category : categories[0];
+  const { rows: top, loading } = useFeed({ platform, list, category: shown, limit: 10 });
 
   return (
     <section className="th-card th-top">
       <header>
         <h3>{tab.icon} Top 10 {tab.label}</h3>
         <div>
-          <select value={category} onChange={(event) => setCategory(event.target.value)} aria-label={`Kategori ${tab.label}`}>
+          <select value={shown} onChange={(event) => setCategory(event.target.value)} aria-label={`Kategori ${tab.label}`}>
             {categories.map((name) => <option key={name} value={name}>{name}</option>)}
           </select>
         </div>
       </header>
       <p className="th-muted">{tab.metric}, dari peringkat di dashboard MCN.</p>
       {top.length === 0 ? (
-        <p className="th-muted">Belum ada data.</p>
+        <p className="th-muted">{loading ? "Memuat..." : "Belum ada data."}</p>
       ) : (
         <ol>
           {top.map((product, index) => (
@@ -62,27 +57,26 @@ function TopTen({ platform, tab, onDetail }: { platform: McnPlatform; tab: McnTa
 }
 
 export default function DashboardPage() {
-  const { products, watch, isAdmin, displayName, now, nextCampaignDays, campaigns, imports, campaignName, toggleWatch, loading } = useResearch();
+  const { summary, watch, isAdmin, displayName, now, nextCampaignDays, campaigns, imports, campaignName, toggleWatch, loading } = useResearch();
   const { contents } = useContents();
   const [detail, setDetail] = useState<Product | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [platform, setPlatform] = useState<McnPlatform>("tiktok");
   const chosen = mcnPlatform(platform);
-  const own = products.filter((product) => product.platform === platform);
-
-  const latest = products.reduce<string | null>((acc, p) => (acc === null || p.last_scraped_at > acc ? p.last_scraped_at : acc), null);
+  const total = (summary?.total.tiktok ?? 0) + (summary?.total.shopee ?? 0);
+  const latest = summary?.updated ?? null;
   const upcoming = campaigns.filter((campaign) => new Date(campaign.ends_on).getTime() >= now.getTime()).slice(0, 3);
 
   const cards = [
     {
       label: "Total produk",
-      value: products.length,
-      hint: MCN_PLATFORMS.map((item) => `${products.filter((product) => product.platform === item.key).length} ${item.label}`).join(" · "),
+      value: summary ? total : "…",
+      hint: MCN_PLATFORMS.map((item) => `${summary?.total[item.key] ?? 0} ${item.label}`).join(" · "),
       href: "/userpanel/riset/produk",
     },
     ...chosen.tabs.map((tab) => ({
       label: `${tab.icon} ${tab.label}`,
-      value: own.filter((product) => product.lists?.[tab.key]).length,
+      value: summary ? (summary.lists[tab.key] ?? 0) : "…",
       hint: `${tab.metric} · ${chosen.label}`,
       href: `/userpanel/riset/produk?platform=${platform}&tab=${tab.key}`,
     })),
@@ -132,12 +126,12 @@ export default function DashboardPage() {
         ))}
       </div>
 
-      {!loading && products.length === 0 && (
+      {!loading && summary && total === 0 && (
         <p className="th-empty">Belum ada data. Top 10 dan statistik terisi setelah admin memasukkan data.</p>
       )}
 
       <div className="th-three">
-        {chosen.tabs.map((tab) => <TopTen key={tab.key} platform={platform} tab={tab} onDetail={setDetail} />)}
+        {chosen.tabs.map((tab) => <TopTen key={`${platform}-${tab.key}`} platform={platform} tab={tab} onDetail={setDetail} />)}
       </div>
 
       <div className="th-two">

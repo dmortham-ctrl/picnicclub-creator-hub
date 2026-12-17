@@ -123,7 +123,7 @@ function Queue() {
 }
 
 function Seasons() {
-  const { campaigns, now, products, loading } = useResearch();
+  const { campaigns, now, summary, loading } = useResearch();
   return (
     <div className="th-sched">
       {campaigns.map((campaign) => {
@@ -132,7 +132,7 @@ function Seasons() {
         const toEnd = daysUntil(campaign.ends_on, now);
         const state = toEnd < 0 ? "past" : toStart <= 0 ? "live" : "next";
         const label = state === "past" ? "Selesai" : state === "next" ? `Mulai ${toStart} hari lagi` : toPeak >= 0 ? `Berlangsung · puncak ${toPeak === 0 ? "hari ini" : `${toPeak} hari lagi`}` : "Berlangsung";
-        const matches = products.filter((p) => p.seasonal_tag === campaign.key).length;
+        const matches = summary?.seasons[campaign.key] ?? 0;
         return (
           <article key={campaign.key} className={`th-card th-camp is-${state}`}>
             <span className="th-camp-i" aria-hidden="true">{CAMPAIGN_ICON[campaign.key] ?? "📅"}</span>

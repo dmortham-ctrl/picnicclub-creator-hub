@@ -1,6 +1,3 @@
-import type { Product } from "./research-context";
-import { salesOf } from "./format";
-
 export const SORTS = [
   ["rank", "Peringkat"],
   ["commission", "Komisi tertinggi"],
@@ -8,17 +5,6 @@ export const SORTS = [
   ["price", "Harga terendah"],
 ] as const;
 export type SortKey = (typeof SORTS)[number][0];
-
-/** Every order except "rank", which depends on the tab and category on screen. */
-export function sortProducts(list: Product[], sort: Exclude<SortKey, "rank"> | "revenue"): Product[] {
-  const value = (p: Product): number => {
-    if (sort === "revenue") return salesOf(p).revenue ?? -1;
-    if (sort === "sold") return salesOf(p).sold ?? -1;
-    if (sort === "commission") return p.commission_percent ?? -1;
-    return p.price_idr === null ? -Infinity : -p.price_idr;
-  };
-  return [...list].sort((a, b) => value(b) - value(a));
-}
 
 /** Page numbers with gaps: 1 … 4 5 [6] 7 8 … 20 */
 export function pageWindow(current: number, total: number): (number | "gap")[] {

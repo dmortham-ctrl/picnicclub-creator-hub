@@ -122,27 +122,6 @@ export const PRICE_RANGES = [
 ] as const;
 export type PriceRange = (typeof PRICE_RANGES)[number]["key"];
 
-export function inPriceRange(price: number | null, key: PriceRange): boolean {
-  if (!key) return true;
-  const range = PRICE_RANGES.find((item) => item.key === key)!;
-  return price !== null && price > range.above && price <= range.upTo;
-}
-
-/** A leaderboard figure as Shopee words it: "8,9RB" -> 8900, "1,2JT" -> 1200000. */
-export function parseShopeeCount(text: string | null | undefined): number {
-  const match = text?.trim().match(/^([\d.]+(?:,\d+)?)\s*(RB|JT)?\+?$/i);
-  if (!match) return 0;
-  const unit = match[2]?.toUpperCase();
-  return Math.round(Number(match[1].replace(/\./g, "").replace(",", ".")) * (unit === "JT" ? 1_000_000 : unit === "RB" ? 1_000 : 1));
-}
-
-/** The figure of a ranking as a number, to order products from different category rankings. */
-export function rankingFigure(platform: McnPlatform, text: string | null | undefined): number {
-  if (platform === "shopee") return parseShopeeCount(text);
-  // TikTok writes "102.3K" sold, or "92.5%" positive on Top-rated.
-  return parseCount(text ?? null) ?? (Number.parseFloat(text ?? "") || 0);
-}
-
 /** A tab, or a tab under one Shopee platform ("terlaris@live"). */
 export type McnListKey = McnList | `${McnList}@${Exclude<ShopeeChannel, "">}`;
 export const listKey = (list: McnList, channel: ShopeeChannel = ""): McnListKey => (channel ? `${list}@${channel}` : list);
@@ -152,21 +131,6 @@ export type McnRanking = { value: string | null; ranks: Record<string, number> }
 export type McnLists = Partial<Record<McnListKey, McnRanking>>;
 
 export const rankOf = (product: { lists?: McnLists | null }, list: McnListKey, category: string): number | undefined => product.lists?.[list]?.ranks[category];
-
-/**
- * A ranking is a snapshot: once a dashboard has delivered, only the newest delivery of each dashboard is shown (plus
- * anything the admin saved, without its old rank). Rows from the earlier scrapers stay in the database, hidden.
- */
-export function currentSnapshot<T extends { id: string; source: string; last_scraped_at: string; lists?: McnLists | null }>(rows: T[], saved: Set<string>): T[] {
-  const latest = new Map<string, string>();
-  for (const row of rows) {
-    if (MCN_PLATFORMS.some((platform) => platform.source === row.source) && row.last_scraped_at > (latest.get(row.source) ?? "")) latest.set(row.source, row.last_scraped_at);
-  }
-  if (!latest.size) return rows;
-  return rows
-    .filter((row) => latest.has(row.source) && (row.last_scraped_at === latest.get(row.source) || saved.has(row.id)))
-    .map((row) => (row.last_scraped_at === latest.get(row.source) ? row : { ...row, lists: null }));
-}
 
 /** One line of a ranking table, as the dashboard writes it. */
 export type McnItem = {

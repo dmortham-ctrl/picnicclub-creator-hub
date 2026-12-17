@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MCN_SOURCE, SHOPEE_SOURCE, currentSnapshot, inPriceRange, parseCount, parseMcn, parseRupiah, parseShopee, parseShopeeCount, rankingFigure, type McnItem, type ShopeeItem } from "@/lib/riset-mcn";
+import { MCN_SOURCE, SHOPEE_SOURCE, parseCount, parseMcn, parseRupiah, parseShopee, type McnItem, type ShopeeItem } from "@/lib/riset-mcn";
 
 const ctx = { usdToIdr: 16_000, campaigns: [], now: new Date("2026-12-17T00:00:00Z") };
 const item = (over: Partial<McnItem> = {}): McnItem => ({
@@ -76,15 +76,6 @@ describe("rankings", () => {
     const [row] = parseMcn([item({ list: "toprated", sales: "92.5%" })], ctx).rows;
     expect(row).toMatchObject({ sold_month_est: null, sold_period: null, period: null });
   });
-
-  it("shows only the newest delivery, keeping saved products without their old rank", () => {
-    const row = (id: string, source: string, at: string) => ({ id, source, last_scraped_at: at, lists: { bestsellers: { value: "1", ranks: { All: 1 } } } });
-    const rows = [row("new", MCN_SOURCE, "2026-12-18"), row("old", MCN_SOURCE, "2026-12-17"), row("saved", MCN_SOURCE, "2026-12-17"), row("shopee", "apify", "2026-12-19")];
-    const shown = currentSnapshot(rows, new Set(["saved"]));
-    expect(shown.map((r) => r.id)).toEqual(["new", "saved"]);
-    expect(shown[1].lists).toBeNull();
-    expect(currentSnapshot([rows[3]], new Set())).toHaveLength(1);
-  });
 });
 
 describe("bait prices", () => {
@@ -149,37 +140,8 @@ describe("parseShopee", () => {
     expect(liveOnly.sold_month_est).toBeNull();
   });
 
-  it("reads the leaderboard's figures", () => {
-    expect(parseShopeeCount("8,9RB")).toBe(8_900);
-    expect(parseShopeeCount("148,5RB")).toBe(148_500);
-    expect(parseShopeeCount("1,2JT")).toBe(1_200_000);
-    expect(parseShopeeCount("950")).toBe(950);
-    expect(parseShopeeCount(null)).toBe(0);
-  });
-
-  it("orders each dashboard's figures as numbers", () => {
-    expect(rankingFigure("tiktok", "102.3K")).toBe(102_300);
-    expect(rankingFigure("tiktok", "92.5%")).toBe(92.5);
-    expect(rankingFigure("shopee", "24,1RB")).toBe(24_100);
-    expect(rankingFigure("tiktok", null)).toBe(0);
-  });
-
-  it("splits prices the way the dashboard's filter does", () => {
-    expect(inPriceRange(75_000, "0-75")).toBe(true);
-    expect(inPriceRange(75_000, "75-150")).toBe(false);
-    expect(inPriceRange(250_000, "200")).toBe(true);
-    expect(inPriceRange(null, "0-75")).toBe(false);
-    expect(inPriceRange(null, "")).toBe(true);
-  });
-
   it("does not call a sales increase a monthly total", () => {
     const [row] = parseShopee([shopee({ list: "naik", sold: "8913" })], ctx).rows;
     expect(row).toMatchObject({ sold_month_est: null, sold_period: null, revenue_month_est_idr: null });
-  });
-
-  it("keeps the newest delivery of each dashboard", () => {
-    const row = (id: string, source: string, at: string) => ({ id, source, last_scraped_at: at, lists: null });
-    const rows = [row("tt", MCN_SOURCE, "2026-12-17"), row("sp", SHOPEE_SOURCE, "2026-12-18"), row("sp-old", SHOPEE_SOURCE, "2026-12-17"), row("apify", "gio21/shopee-scraper", "2026-12-19")];
-    expect(currentSnapshot(rows, new Set()).map((r) => r.id)).toEqual(["tt", "sp"]);
   });
 });

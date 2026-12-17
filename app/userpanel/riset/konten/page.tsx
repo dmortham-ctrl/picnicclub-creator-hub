@@ -2,15 +2,15 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { supabase } from "@/lib/supabase";
 import { TOOL_PLATFORMS, toolPlatformLabel } from "@/lib/picnic-tools";
+import { MCN_PLATFORMS } from "@/lib/riset-mcn";
 import { ANGLES, DURATIONS, angleLabel, statusLabel, type Persona } from "@/lib/riset-konten";
-import { useResearch, type Product } from "../research-context";
+import { PRODUCT_COLUMNS, useResearch, type Product } from "../research-context";
 import { useContents } from "../content-store";
 import { ContentView, DeleteButton } from "../content-view";
 import { ReviewInsight } from "../review-insight";
-import { sortProducts } from "../filters";
 import { leafCategory, platformName, rupiah, timeAgo } from "../format";
 
 const EMPTY_PERSONA = { name: "", greeting: "", pronoun: "", style: "" };
@@ -20,15 +20,37 @@ function Thumb({ src }: { src: string | null }) {
   return src ? <img src={src} alt="" width={48} height={48} loading="lazy" referrerPolicy="no-referrer" /> : <span className="th-noimg-s" />;
 }
 
+const SOURCES = MCN_PLATFORMS.map((platform) => platform.source);
+
 function ProductPicker({ picked, onPick }: { picked: Product | undefined; onPick: (id: string) => void }) {
-  const { products, watch, loading } = useResearch();
+  const { watch } = useResearch();
   const [search, setSearch] = useState("");
-  const options = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    if (term) return sortProducts(products.filter((p) => p.title.toLowerCase().includes(term)), "revenue").slice(0, 8);
-    const saved = products.filter((p) => watch.has(p.id));
-    return [...saved, ...sortProducts(products.filter((p) => !watch.has(p.id)), "revenue")].slice(0, 8);
-  }, [products, watch, search]);
+  const [options, setOptions] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  // Saved products first, then the best sellers; typing searches the titles.
+  useEffect(() => {
+    if (!supabase) return;
+    const client = supabase;
+    let alive = true;
+    const best = () => client.from("research_products").select(PRODUCT_COLUMNS).in("source", SOURCES).order("revenue_month_est_idr", { ascending: false, nullsFirst: false }).limit(8);
+    const timer = setTimeout(async () => {
+      const term = search.trim().replace(/[%_\\]/g, "\\$&");
+      const [saved, rest] = await Promise.all([
+        !term && watch.size ? client.from("research_products").select(PRODUCT_COLUMNS).in("id", [...watch].slice(0, 8)) : null,
+        term ? best().ilike("title", `%${term}%`) : best(),
+      ]);
+      if (!alive) return;
+      const first = (saved?.data ?? []) as unknown as Product[];
+      const others = ((rest.data ?? []) as unknown as Product[]).filter((product) => !first.some((item) => item.id === product.id));
+      setOptions([...first, ...others].slice(0, 8));
+      setLoading(false);
+    }, 300);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [search, watch]);
 
   if (picked) {
     return (
@@ -141,7 +163,7 @@ function Personas({ selected, onSelect }: { selected: string; onSelect: (id: str
 
 function Studio() {
   const params = useSearchParams();
-  const { products, setFlash } = useResearch();
+  const { setFlash } = useResearch();
   const { contents, loadingContents, reload, remove } = useContents();
   const [productId, setProductId] = useState(params.get("produk") ?? "");
   const [personaId, setPersonaId] = useState("");
@@ -153,7 +175,21 @@ function Studio() {
   const [openId, setOpenId] = useState("");
   const resultRef = useRef<HTMLElement>(null);
 
-  const picked = products.find((product) => product.id === productId);
+  const [picked, setPicked] = useState<Product>();
+  useEffect(() => {
+    setPicked(undefined);
+    if (!supabase || !productId) return;
+    let alive = true;
+    supabase
+      .from("research_products")
+      .select(PRODUCT_COLUMNS)
+      .eq("id", productId)
+      .maybeSingle()
+      .then(({ data }) => alive && setPicked((data as unknown as Product) ?? undefined));
+    return () => {
+      alive = false;
+    };
+  }, [productId]);
   const chosenPlatform = platform || (picked?.platform === "shopee" ? "shopee_live" : "tiktok");
   const open = contents.find((row) => row.id === openId);
 
