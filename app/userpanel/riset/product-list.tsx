@@ -45,6 +45,16 @@ export function ProductList() {
   const shownCategory = categoryKey(category, sub);
   const subs = platform === "tiktok" ? (MCN_SUBCATEGORIES[category] ?? []) : [];
 
+  // The dashboard cards link here with ?platform=shopee&tab=terlaris and the like.
+  useEffect(() => {
+    const asked = new URLSearchParams(window.location.search);
+    const next = mcnPlatform(asked.get("platform") ?? "tiktok");
+    const tab = next.tabs.find((item) => item.key === asked.get("tab")) ?? next.tabs[0];
+    setPlatform(next.key);
+    setList(tab.key);
+    setCategory(next.categories[0]);
+  }, []);
+
   // Waits for a pause in the typing before asking the database.
   const [term, setTerm] = useState("");
   useEffect(() => {
