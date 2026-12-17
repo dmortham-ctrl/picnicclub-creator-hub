@@ -7,30 +7,33 @@ import { BrandLogo } from "@/app/components/brand-logo";
 import { APIFY_ENABLED, RISET_ADMIN_TOOLS_VISIBLE } from "@/lib/features";
 import { useResearch } from "./research-context";
 
-const BASE = "/superadmin/riset";
+const BASE = "/userpanel/riset";
+/** Pages members cannot open: AI content writing costs money, and the import writes the catalogue. */
+const ADMIN_PAGES = [`${BASE}/tren`, `${BASE}/konten`, `${BASE}/jadwal`, `${BASE}/impor-mcn`];
 const NAV = [
   { href: BASE, label: "Dashboard", exact: true },
   { href: `${BASE}/produk`, label: "Riset" },
-  { href: `${BASE}/tren`, label: "Tren" },
-  { href: `${BASE}/konten`, label: "Konten" },
-  { href: `${BASE}/jadwal`, label: "Jadwal" },
+  { href: `${BASE}/tren`, label: "Tren", admin: true },
+  { href: `${BASE}/konten`, label: "Konten", admin: true },
+  { href: `${BASE}/jadwal`, label: "Jadwal", admin: true },
   { href: `${BASE}/tutorial`, label: "Tutorial" },
 ];
 
 export function ResearchShell({ children }: { children: ReactNode }) {
   const path = usePathname();
-  const { status, denial, displayName, flash, setFlash, signOut } = useResearch();
+  const { status, denial, isAdmin, displayName, flash, setFlash, signOut } = useResearch();
+  const locked = !isAdmin && ADMIN_PAGES.some((page) => path.startsWith(page));
 
   return (
     <div className="th">
       <header className="th-bar">
         <div className="th-bar-inner">
           <div className="th-brand">
-            <BrandLogo href="/superadmin" />
+            <BrandLogo href={isAdmin ? "/superadmin" : "/userpanel"} />
             <span className="th-brand-tag">Riset Produk</span>
           </div>
           <nav className="th-nav" aria-label="Menu riset">
-            {NAV.filter((item) => APIFY_ENABLED || item.href !== `${BASE}/tren`).map((item) => {
+            {NAV.filter((item) => (isAdmin || !item.admin) && (APIFY_ENABLED || item.href !== `${BASE}/tren`)).map((item) => {
               const active = item.exact ? path === item.href : path.startsWith(item.href);
               return (
                 <Link key={item.href} href={item.href} className={active ? "on" : ""} aria-current={active ? "page" : undefined}>
@@ -40,8 +43,9 @@ export function ResearchShell({ children }: { children: ReactNode }) {
             })}
           </nav>
           <div className="th-user">
-            {RISET_ADMIN_TOOLS_VISIBLE && <Link href="/superadmin" className="th-ghost">← CMS</Link>}
-            <span className="th-pill" title="Akun admin"><i>{displayName.slice(0, 1).toUpperCase()}</i>{displayName}</span>
+            {RISET_ADMIN_TOOLS_VISIBLE && isAdmin && <Link href="/superadmin" className="th-ghost">← CMS</Link>}
+            <Link href="/userpanel" className="th-ghost">← Akun saya</Link>
+            <span className="th-pill" title={isAdmin ? "Akun admin" : "Akun kamu"}><i>{displayName.slice(0, 1).toUpperCase()}</i>{displayName}</span>
             <button type="button" className="th-ghost" onClick={signOut}>Keluar</button>
           </div>
         </div>
@@ -63,7 +67,7 @@ export function ResearchShell({ children }: { children: ReactNode }) {
                 <button type="button" aria-label="Tutup pesan" onClick={() => setFlash("")}>×</button>
               </p>
             )}
-            {children}
+            {locked ? <p className="th-state">Menu ini khusus admin.</p> : children}
           </>
         )}
       </main>

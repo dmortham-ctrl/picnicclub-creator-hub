@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import type { Product } from "./research-context";
+import { useResearch, type Product } from "./research-context";
 import { ProductButton } from "./product-card";
 import { mcnPlatform } from "@/lib/riset-mcn";
 import { commissionPerSale, commissionText, leafCategory, platformName, rupiah, rupiahShort, salesOf, timeAgo } from "./format";
@@ -44,6 +44,7 @@ export function ProductDetail({ product, saved, onSave, onClose }: { product: Pr
     };
   }, [product.id, onClose]);
 
+  const { isAdmin } = useResearch();
   const sales = salesOf(product);
   const { tabs, commission, perSale } = mcnPlatform(product.platform);
   const series = (history ?? []).map((row) => (sales.monthly ? row.revenue_month_est_idr : row.sold_period)).filter((value): value is number => value !== null);
@@ -80,7 +81,7 @@ export function ProductDetail({ product, saved, onSave, onClose }: { product: Pr
         <div className="th-modal-actions">
           {product.product_url && <ProductButton url={product.product_url} title={product.title} />}
           <button type="button" className={`th-btn-o${saved ? " on" : ""}`} aria-pressed={saved} onClick={() => onSave(product)}>{saved ? "Tersimpan" : "Simpan ke watchlist"}</button>
-          <Link className="th-btn-o" href={`/superadmin/riset/konten?produk=${product.id}`}>Buat Konten →</Link>
+          {isAdmin && <Link className="th-btn-o" href={`/userpanel/riset/konten?produk=${product.id}`}>Buat Konten →</Link>}
         </div>
       </div>
     </div>

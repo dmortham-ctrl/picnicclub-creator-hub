@@ -1,7 +1,7 @@
 /**
  * Riset Produk: turns the product rankings of the MCN's own dashboards (TikTok Shop Partner Center and Shopee MCN
  * Program) into rows for public.research_products. The rows are collected by scripts/tiktok-mcn-collect.js and
- * scripts/shopee-mcn-collect.js on the ranking pages and handed to /superadmin/riset/impor-mcn, so no paid scraper is
+ * scripts/shopee-mcn-collect.js on the ranking pages and handed to /userpanel/riset/impor-mcn, so no paid scraper is
  * involved.
  */
 

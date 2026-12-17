@@ -90,7 +90,7 @@
     button.textContent = `Kirim ${state.items.length} baris ke Picnic Club`;
     button.style.cssText = "position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:2147483647;padding:14px 22px;border:0;border-radius:999px;background:#4f46e5;color:#fff;font-weight:700;font-size:14px;cursor:pointer";
     button.onclick = () => {
-      const target = window.open(`${SITE}/superadmin/riset/impor-mcn`, "picnic-mcn");
+      const target = window.open(`${SITE}/userpanel/riset/impor-mcn`, "picnic-mcn");
       window.addEventListener("message", (event) => {
         if (event.origin !== SITE || event.data?.type !== "picnic-mcn-ready") return;
         target.postMessage({ type: "picnic-mcn-products", items: state.items }, SITE);

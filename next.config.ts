@@ -13,7 +13,11 @@ const legacyMediaOrigin = process.env.LEGACY_MEDIA_ORIGIN?.replace(/\/$/, "");
 
 const nextConfig: NextConfig = {
   async redirects() {
-    return wordpressRedirects;
+    return [
+      ...wordpressRedirects,
+      // Riset Produk moved to the member area when it was opened to every account (17 December 2026).
+      { source: "/superadmin/riset/:path*", destination: "/userpanel/riset/:path*", permanent: false },
+    ];
   },
   async rewrites() {
     return legacyMediaOrigin

@@ -13,26 +13,12 @@ export type Product = {
   image_url: string | null;
   product_url: string | null;
   shop_name: string | null;
-  location: string | null;
   price_idr: number | null;
-  original_price_idr: number | null;
-  rating: number | null;
-  review_count: number | null;
-  period: string | null;
   sold_period: number | null;
   sold_month_est: number | null;
   revenue_month_est_idr: number | null;
-  growth_percent: number | null;
   commission_percent: number | null;
-  launch_date: string | null;
-  breakout_score: number;
-  is_breakout: boolean;
-  is_sweet_spot: boolean;
-  competitor_shops: number | null;
-  is_low_competition: boolean;
   seasonal_tag: string | null;
-  is_risky: boolean;
-  risk_reason: string | null;
   source: string;
   last_scraped_at: string;
   /** Standing in the MCN dashboard rankings; null for rows from the earlier scrapers. */
@@ -43,10 +29,12 @@ export type Niche = { id: string; term: string };
 export type ImportLog = { id: string; source: string; platform: string; period: string | null; rows_in: number; rows_saved: number; note: string | null; created_at: string };
 
 const COLUMNS =
-  "id,platform,title,category,image_url,product_url,shop_name,location,price_idr,original_price_idr,rating,review_count,period,sold_period,sold_month_est,revenue_month_est_idr,growth_percent,commission_percent,launch_date,breakout_score,is_breakout,is_sweet_spot,competitor_shops,is_low_competition,seasonal_tag,is_risky,risk_reason,source,last_scraped_at,lists:raw->lists";
+  "id,platform,title,category,image_url,product_url,shop_name,price_idr,sold_period,sold_month_est,revenue_month_est_idr,commission_percent,seasonal_tag,source,last_scraped_at,lists:raw->lists";
 
 type ResearchState = {
   status: "loading" | "denied" | "ready";
+  /** Members read the rankings and keep a watchlist; the rest of the panel is for admins. */
+  isAdmin: boolean;
   denial: string;
   userId: string | null;
   displayName: string;
@@ -82,7 +70,8 @@ export function ResearchProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<ResearchState["status"]>("loading");
   const [denial, setDenial] = useState("");
   const [userId, setUserId] = useState<string | null>(null);
-  const [displayName, setDisplayName] = useState("admin");
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [displayName, setDisplayName] = useState("Kreator");
   const [stored, setProducts] = useState<Product[]>([]);
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [watch, setWatch] = useState<Set<string>>(new Set());
@@ -129,16 +118,13 @@ export function ResearchProvider({ children }: { children: ReactNode }) {
     const client = supabase;
     client.auth.getUser().then(async ({ data }) => {
       if (!data.user) {
-        setDenial("Silakan login sebagai admin terlebih dahulu.");
+        setDenial("Silakan login terlebih dahulu.");
         return setStatus("denied");
       }
-      const { data: isAdmin } = await client.rpc("is_admin");
-      if (isAdmin !== true) {
-        setDenial("Riset Produk hanya tersedia untuk admin.");
-        return setStatus("denied");
-      }
+      const { data: admin } = await client.rpc("is_admin");
+      setIsAdmin(admin === true);
       const meta = data.user.user_metadata as { full_name?: string; name?: string } | undefined;
-      setDisplayName(meta?.full_name || meta?.name || data.user.email?.split("@")[0] || "admin");
+      setDisplayName(meta?.full_name || meta?.name || data.user.email?.split("@")[0] || "Kreator");
       setUserId(data.user.id);
       setStatus("ready");
       reload();
@@ -199,7 +185,7 @@ export function ResearchProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value: ResearchState = {
-    status, denial, userId, displayName, products, campaigns, nearKeys, campaignName, nextCampaignDays, watch, niches, imports, loading, now,
+    status, denial, isAdmin, userId, displayName, products, campaigns, nearKeys, campaignName, nextCampaignDays, watch, niches, imports, loading, now,
     flash, setFlash, reload, toggleWatch, addNiche, removeNiche, signOut,
   };
   return <Context.Provider value={value}>{children}</Context.Provider>;

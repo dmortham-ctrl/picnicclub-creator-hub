@@ -1,15 +1,24 @@
+"use client";
+
 import { APIFY_ENABLED, RISET_NICHE_ENABLED } from "@/lib/features";
+import { useResearch } from "../research-context";
 
 export default function TutorialPage() {
+  const { isAdmin } = useResearch();
   const steps = [
     ["Sumber data", "Produk TikTok Shop dan Shopee, penjualan, dan komisinya diambil dari dashboard MCN Picnic Club dan diperbarui oleh admin."],
     ...(RISET_NICHE_ENABLED ? [["Tentukan niche", "Tiap hari satu kata kunci berbeda diambil dari berbagai kategori. Niche yang kamu tambahkan di menu Riset (misalnya: tas selempang) ikut mendapat giliran, sekitar seminggu sekali."]] : []),
     ["Pilih marketplace, daftar, dan kategori", "Di menu Riset pilih TikTok Shop atau Shopee, lalu daftarnya (TikTok: Bestsellers, Top-rated, Trending; Shopee: Trending, Terlaris) dan kategorinya. Urutannya sama dengan dashboard MCN, dan bisa diurutkan ulang menurut komisi."],
     ...(APIFY_ENABLED ? [["Cek tren minggu ini", "Menu Tren berisi hashtag yang sedang ramai dan video organik teratas di TikTok Indonesia, diperbarui tiap 6 hari. Pakai sebagai ide format, bukan untuk disalin."]] : []),
-    ["Simpan kandidat", "Klik Simpan pada produk yang menarik. Semua yang disimpan muncul paling atas saat membuat konten."],
-    ["Buat konten", "Di menu Konten pilih produk, karakter akun, dan format."],
-    ["Atur jadwal", "Di menu Jadwal ubah status (Siap Produksi, Rekaman, Terjadwal, Tayang) dan isi tanggal. Setelah tayang, catat tayangan dan pesanannya."],
-    ["Bagikan link produk", "Untuk Shopee, tombol Lihat produk membuka halaman produk lewat link affiliate Picnic Club. Untuk TikTok Shop, tombol Cari produk membuka pencarian Tokopedia untuk nama produk itu."],
+    ["Simpan kandidat", "Klik Simpan pada produk yang menarik, lalu lihat lagi lewat centang Tersimpan di menu Riset."],
+    ...(isAdmin
+      ? [
+          ["Buat konten", "Di menu Konten pilih produk, karakter akun, dan format."],
+          ["Atur jadwal", "Di menu Jadwal ubah status (Siap Produksi, Rekaman, Terjadwal, Tayang) dan isi tanggal. Setelah tayang, catat tayangan dan pesanannya."],
+        ]
+      : []),
+    ["Tambahkan ke etalase kamu", "Cari produk yang sama di aplikasi TikTok atau Shopee dari akunmu sendiri, tambahkan ke etalase, lalu pasang di videomu supaya komisinya masuk ke akunmu."],
+    ["Tombol produk di panel", "Lihat produk (Shopee) memakai link affiliate Picnic Club, jadi jangan disebarkan sebagai linkmu. Cari produk (TikTok) membuka pencarian Tokopedia."],
   ];
   const terms = [
     ["Bestsellers", "Produk terlaris menurut penjualan sebulan."],
@@ -23,7 +32,7 @@ export default function TutorialPage() {
     <>
       <div className="th-head">
         <h1>Tutorial</h1>
-        <p>Cara memakai Riset Produk, dari mencari produk sampai konten tayang.</p>
+        <p>Cara memakai Riset Produk, dari mencari produk sampai dipasang di video.</p>
       </div>
       <section className="th-card">
         <h3>Langkah singkat</h3>

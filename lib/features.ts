@@ -10,7 +10,7 @@
 export const RATECARD_ENABLED = false;
 
 /**
- * Riset Produk, switched off for now (17 December 2026) while the panel is prepared for members.
+ * Riset Produk (app/userpanel/riset, open to every account since 17 December 2026): parts switched off for now.
  *
  * RISET_ADMIN_TOOLS_VISIBLE: the "Impor manual" button, the "CMS" shortcut and the scrape history.
  * RISET_NICHE_ENABLED: the "Niche saya" keywords. Saved niches stay in the database and in the daily rotation.

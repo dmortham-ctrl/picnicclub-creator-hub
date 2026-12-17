@@ -560,6 +560,8 @@ a.bio-ratecard-cta:hover { transform: translateY(-2px); }
 .panel-sidebar-group { padding: 12px 12px 3px; font: 9px 'DM Mono', monospace; text-transform: uppercase; letter-spacing: .1em; color: #ffffff66; }
 .panel-sidebar-nav button { display: flex; align-items: center; gap: 11px; width: 100%; padding: 11px 12px; border: none; border-radius: 9px; background: none; color: #ffffffcc; font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; }
 .panel-sidebar-nav button:hover { background: #ffffff12; color: #fff; }
+.panel-sidebar-nav .panel-sidebar-link { display: flex; align-items: center; gap: 11px; width: 100%; padding: 11px 12px; border-radius: 9px; color: #ffffffcc; font-size: 13px; font-weight: 600; }
+.panel-sidebar-nav .panel-sidebar-link:hover { background: #ffffff12; color: #fff; }
 .panel-sidebar-nav button.is-active { background: var(--lime); color: var(--ink); }
 .panel-sidebar-foot { margin-top: auto; display: grid; gap: 2px; padding-top: 14px; border-top: 1px solid #ffffff1f; }
 .panel-sidebar-foot a, .panel-sidebar-foot button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 12px; border: none; border-radius: 8px; background: none; color: #ffffffb0; font-size: 12px; font-weight: 600; text-align: left; cursor: pointer; }

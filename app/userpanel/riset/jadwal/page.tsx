@@ -114,7 +114,7 @@ function Queue() {
         {shown.map((row) => <QueueItem key={row.id} row={row} onUpdate={update} onRemove={remove} />)}
         {loadingContents && <p className="th-state">Memuat antrean...</p>}
         {!loadingContents && shown.length === 0 && (
-          <p className="th-empty">Belum ada konten {filter ? "dengan status ini" : "di antrean"}. <Link href="/superadmin/riset/konten" className="th-link">Buat konten →</Link></p>
+          <p className="th-empty">Belum ada konten {filter ? "dengan status ini" : "di antrean"}. <Link href="/userpanel/riset/konten" className="th-link">Buat konten →</Link></p>
         )}
       </div>
       <p className="th-muted">Jadwal ini pengingat produksi. Postingan tetap diunggah manual dari aplikasi masing-masing.</p>

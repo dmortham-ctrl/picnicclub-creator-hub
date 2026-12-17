@@ -105,7 +105,7 @@ export default function ImportMcnPage() {
         <p className="th-muted">Menunggu data dari dashboard MCN TikTok Shop atau Shopee. Halaman ini diisi oleh pengambil data dari dashboard.</p>
       )}
       {note && <p className="th-note" role="status">{note}</p>}
-      <p><Link href="/superadmin/riset" className="th-link">Kembali ke dashboard →</Link></p>
+      <p><Link href="/userpanel/riset" className="th-link">Kembali ke dashboard →</Link></p>
     </section>
   );
 }

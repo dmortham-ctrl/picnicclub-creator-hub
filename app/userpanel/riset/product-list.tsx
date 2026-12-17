@@ -13,7 +13,7 @@ const PAGE_SIZE = 24;
 
 /** The dashboards' rankings: a marketplace, one of its tabs, then one of its categories. */
 export function ProductList() {
-  const { products, watch, toggleWatch, niches, addNiche, removeNiche, loading } = useResearch();
+  const { products, watch, toggleWatch, isAdmin, niches, addNiche, removeNiche, loading } = useResearch();
   const [platform, setPlatform] = useState<McnPlatform>("tiktok");
   const [list, setList] = useState<McnList>("bestsellers");
   const [category, setCategory] = useState(MCN_PLATFORMS[0].categories[0]);
@@ -89,7 +89,7 @@ export function ProductList() {
           ))}
         </div>
 
-        {RISET_NICHE_ENABLED && (
+        {RISET_NICHE_ENABLED && isAdmin && (
           <div className="th-niches" aria-label="Niche tersimpan">
             <span className="th-label">Niche saya</span>
             {niches.map((niche) => (
@@ -114,7 +114,7 @@ export function ProductList() {
             <button type="button" className={view === "card" ? "on" : ""} aria-pressed={view === "card"} onClick={() => setView("card")}>Kartu</button>
             <button type="button" className={view === "table" ? "on" : ""} aria-pressed={view === "table"} onClick={() => setView("table")}>Tabel</button>
           </div>
-          <button type="button" className="th-btn-o" disabled={filtered.length === 0} onClick={() => downloadCsv(`riset-${platform}-${list}-${new Date().toISOString().slice(0, 10)}.csv`, productsToCsv(filtered))} title="File CSV, bisa dibuka di Excel">Unduh Excel (CSV)</button>
+          {isAdmin && <button type="button" className="th-btn-o" disabled={filtered.length === 0} onClick={() => downloadCsv(`riset-${platform}-${list}-${new Date().toISOString().slice(0, 10)}.csv`, productsToCsv(filtered))} title="File CSV, bisa dibuka di Excel">Unduh Excel (CSV)</button>}
         </div>
       </section>
 

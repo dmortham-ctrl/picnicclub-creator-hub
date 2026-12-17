@@ -62,7 +62,7 @@ function TopTen({ platform, tab, onDetail }: { platform: McnPlatform; tab: McnTa
 }
 
 export default function DashboardPage() {
-  const { products, watch, displayName, now, nextCampaignDays, campaigns, imports, campaignName, toggleWatch, loading } = useResearch();
+  const { products, watch, isAdmin, displayName, now, nextCampaignDays, campaigns, imports, campaignName, toggleWatch, loading } = useResearch();
   const { contents } = useContents();
   const [detail, setDetail] = useState<Product | null>(null);
   const [importOpen, setImportOpen] = useState(false);
@@ -78,16 +78,18 @@ export default function DashboardPage() {
       label: "Total produk",
       value: products.length,
       hint: MCN_PLATFORMS.map((item) => `${products.filter((product) => product.platform === item.key).length} ${item.label}`).join(" · "),
-      href: "/superadmin/riset/produk",
+      href: "/userpanel/riset/produk",
     },
     ...chosen.tabs.map((tab) => ({
       label: `${tab.icon} ${tab.label}`,
       value: own.filter((product) => product.lists?.[tab.key]).length,
       hint: `${tab.metric} · ${chosen.label}`,
-      href: `/superadmin/riset/produk?platform=${platform}&tab=${tab.key}`,
+      href: `/userpanel/riset/produk?platform=${platform}&tab=${tab.key}`,
     })),
-    { label: "⭐ Tersimpan", value: watch.size, hint: "Produk di watchlist kamu", href: "/superadmin/riset/produk" },
-    { label: "🎬 Konten", value: contents.length, hint: `${contents.filter((row) => row.status === "terjadwal").length} terjadwal · ${contents.filter((row) => row.status === "tayang").length} tayang`, href: "/superadmin/riset/jadwal" },
+    { label: "⭐ Tersimpan", value: watch.size, hint: "Produk di watchlist kamu", href: "/userpanel/riset/produk" },
+    ...(isAdmin
+      ? [{ label: "🎬 Konten", value: contents.length, hint: `${contents.filter((row) => row.status === "terjadwal").length} terjadwal · ${contents.filter((row) => row.status === "tayang").length} tayang`, href: "/userpanel/riset/jadwal" }]
+      : []),
   ];
 
   return (
@@ -96,24 +98,18 @@ export default function DashboardPage() {
         <div>
           <p className="th-eyebrow">Riset Produk Picnic Club</p>
           <h1>{greeting(now)}, {displayName}!</h1>
-          <p>Lihat peringkat produk TikTok Shop dan Shopee dari dashboard MCN, lengkap dengan komisinya, lalu bikin kontennya.</p>
+          <p>Lihat peringkat produk TikTok Shop dan Shopee dari dashboard MCN, lengkap dengan komisinya, untuk memilih produk yang mau kamu promosikan.</p>
           <div className="th-hero-actions">
-            <Link href="/superadmin/riset/produk" className="th-btn">Mulai riset</Link>
-            {RISET_ADMIN_TOOLS_VISIBLE && (
+            <Link href="/userpanel/riset/produk" className="th-btn">Mulai riset</Link>
+            {RISET_ADMIN_TOOLS_VISIBLE && isAdmin && (
               <button type="button" className="th-btn-o" onClick={() => setImportOpen(!importOpen)}>{importOpen ? "Tutup impor" : "Impor manual"}</button>
             )}
           </div>
         </div>
-        <aside className="th-access" aria-label="Akses">
-          <p className="th-label">Akses panel</p>
-          <strong>Khusus admin</strong>
-          <p className="th-muted">Hanya akun admin Picnic Club yang bisa membuka panel ini. Belum ada akses untuk anggota.</p>
-          <span className="th-live">● Terhubung</span>
-        </aside>
       </section>
 
-      {nextCampaignDays !== null && nextCampaignDays <= 60 && (
-        <Link href="/superadmin/riset/jadwal" className="th-banner">📅 Kalender Musiman H-{nextCampaignDays}: persiapkan stok dan konten sebelum kampanye berikutnya. <span>Lihat jadwal →</span></Link>
+      {isAdmin && nextCampaignDays !== null && nextCampaignDays <= 60 && (
+        <Link href="/userpanel/riset/jadwal" className="th-banner">📅 Kalender Musiman H-{nextCampaignDays}: persiapkan stok dan konten sebelum kampanye berikutnya. <span>Lihat jadwal →</span></Link>
       )}
 
       {importOpen && <ImportPanel onDone={() => setImportOpen(false)} />}
@@ -151,7 +147,7 @@ export default function DashboardPage() {
             <div><dt>Terakhir diperbarui</dt><dd>{latest ? timeAgo(latest) : "Belum ada data"}</dd></div>
             <div><dt>Sumber</dt><dd>Dashboard MCN TikTok Shop dan Shopee</dd></div>
           </dl>
-          {RISET_ADMIN_TOOLS_VISIBLE && (
+          {RISET_ADMIN_TOOLS_VISIBLE && isAdmin && (
             <>
               <h4 className="th-h3">Riwayat pengambilan data</h4>
             {imports.length === 0 ? (
@@ -170,6 +166,7 @@ export default function DashboardPage() {
           )}
         </section>
 
+        {isAdmin && (
         <section className="th-card">
           <h3>Kalender musiman</h3>
           <ul className="th-log">
@@ -180,8 +177,9 @@ export default function DashboardPage() {
             ))}
             {upcoming.length === 0 && <li><span className="th-muted">Tidak ada kampanye mendatang.</span></li>}
           </ul>
-          <Link href="/superadmin/riset/jadwal" className="th-link">Lihat semua jadwal →</Link>
+          <Link href="/userpanel/riset/jadwal" className="th-link">Lihat semua jadwal →</Link>
         </section>
+        )}
       </div>
 
       {detail && <ProductDetail product={detail} saved={watch.has(detail.id)} onSave={toggleWatch} onClose={() => setDetail(null)} />}

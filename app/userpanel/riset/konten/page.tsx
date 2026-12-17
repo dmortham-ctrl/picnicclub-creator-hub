@@ -229,7 +229,7 @@ function Studio() {
           <p className="th-eyebrow">{angleLabel(open.angle)} · {open.duration_sec} detik · {toolPlatformLabel(open.platform)}</p>
           <h3>{open.product_title}</h3>
           <ContentView row={open} />
-          <Link href="/superadmin/riset/jadwal" className="th-link">Atur jadwal tayang →</Link>
+          <Link href="/userpanel/riset/jadwal" className="th-link">Atur jadwal tayang →</Link>
         </section>
       )}
 

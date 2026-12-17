@@ -11,7 +11,7 @@ import { MinisiteView } from "@/app/components/minisite-view";
 import { BlockManager } from "@/app/userpanel/block-manager";
 import { AppearancePanel } from "@/app/userpanel/appearance-panel";
 import { AccountPanel } from "@/app/userpanel/account-panel";
-import { Menu, X, Eye, User, LayoutGrid, Palette, BarChart3, ExternalLink, LogOut, Share2, EyeOff, Globe, Link2 as LinkIconLucide, Sparkles, FileText, ShieldAlert, MessageSquareText, Radio, CalendarDays, Target, Wallet } from "lucide-react";
+import { Menu, X, Eye, User, LayoutGrid, Palette, BarChart3, ExternalLink, LogOut, Share2, EyeOff, Globe, Link2 as LinkIconLucide, Sparkles, FileText, ShieldAlert, MessageSquareText, Radio, CalendarDays, Target, Wallet, Search } from "lucide-react";
 import { ToolsPanel } from "@/app/userpanel/tools-panel";
 import { RatecardPanel } from "@/app/userpanel/ratecard-panel";
 import { BioLinkCard } from "@/app/userpanel/bio-link-card";
@@ -294,6 +294,12 @@ export default function UserPanelPage() {
                 {SECTION_ICON[item.id]}
                 <span>{item.label}</span>
               </button>
+              {item.id === "analytics" && (
+                <Link href="/userpanel/riset" className="panel-sidebar-link">
+                  <Search size={17} />
+                  <span>Riset Produk</span>
+                </Link>
+              )}
             </div>
           ))}
         </nav>
