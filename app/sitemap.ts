@@ -16,6 +16,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE}/join-shopee`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${BASE}/panduan/mcn-tiktok`, changeFrequency: "monthly", priority: 0.7 },
     { url: `${BASE}/panduan/cara-daftar-affiliate-tiktok`, changeFrequency: "monthly", priority: 0.7 },
+    { url: `${BASE}/panduan/affiliator-adalah`, changeFrequency: "monthly", priority: 0.7 },
     { url: `${BASE}/pelanggaran`, changeFrequency: "monthly", priority: 0.5 },
     { url: `${BASE}/privacy`, changeFrequency: "yearly", priority: 0.2 },
     { url: `${BASE}/terms`, changeFrequency: "yearly", priority: 0.2 },

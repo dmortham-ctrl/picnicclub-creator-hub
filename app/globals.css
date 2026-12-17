@@ -368,6 +368,10 @@ body, body * { font-family: Poppins, sans-serif !important; }
 .article ol { padding-left: 22px; display: grid; gap: 8px; margin: 12px 0; }
 .article a.article-cta { display: inline-block; margin-top: 8px; color: var(--ink); text-decoration: none; }
 .article p.legal-contact { font-size: 13px; }
+.article p.article-ctas { display: flex; flex-wrap: wrap; gap: 10px; }
+.article table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 14px; color: #45524c; }
+.article th, .article td { border: 1px solid var(--line); padding: 10px 12px; text-align: left; line-height: 1.5; vertical-align: top; }
+.article thead th { background: var(--paper); }
 .legal-figure { margin: 16px 0 8px; display: grid; gap: 14px; }
 .legal-figure img { width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); display: block; }
 .legal-figure figcaption { font-size: 12px; color: var(--muted); line-height: 1.6; }

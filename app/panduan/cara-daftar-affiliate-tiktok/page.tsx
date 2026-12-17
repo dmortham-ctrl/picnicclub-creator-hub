@@ -48,6 +48,9 @@ export default function DaftarAffiliateTiktokPage() {
           Cara daftar affiliate TikTok dilakukan langsung dari aplikasi TikTok. Setelah terdaftar, kamu bisa mendapat
           komisi dengan mempromosikan produk TikTok Shop by Tokopedia.
         </p>
+        <p>
+          Masih baru dengan istilahnya? Baca dulu <Link href="/panduan/affiliator-adalah">apa itu affiliator</Link>.
+        </p>
 
         <h2>Syarat Daftar Affiliate TikTok</h2>
         <ul>

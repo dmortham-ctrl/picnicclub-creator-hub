@@ -21,6 +21,7 @@ export function SiteFooter() {
           <Link href="/about">About us</Link>
           <Link href="/members">Creators</Link>
           <Link href="/#faq">FAQ</Link>
+          <Link href="/panduan/affiliator-adalah">Apa itu affiliator?</Link>
           <Link href="/panduan/mcn-tiktok">Apa itu MCN TikTok?</Link>
           <Link href="/panduan/cara-daftar-affiliate-tiktok">Daftar affiliate TikTok</Link>
           <Link href="/contact">Contact</Link>
