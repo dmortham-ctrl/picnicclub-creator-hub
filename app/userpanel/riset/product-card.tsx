@@ -1,15 +1,15 @@
 "use client";
 
 import { productLink } from "@/lib/product-link";
-import { mcnPlatform, rankOf, type McnList } from "@/lib/riset-mcn";
+import { mcnPlatform, rankOf, type McnListKey } from "@/lib/riset-mcn";
 import type { Product } from "./research-context";
 import { commissionPerSale, commissionText, rupiah } from "./format";
 
-type CardProps = { product: Product; list: McnList; category: string; saved: boolean; onSave: (p: Product) => void; onDetail: (p: Product) => void };
+type CardProps = { product: Product; list: McnListKey; category: string; saved: boolean; onSave: (p: Product) => void; onDetail: (p: Product) => void };
 
 export function ProductCard({ product, list, category, saved, onSave, onDetail }: CardProps) {
   const { tabs, commission, perSale } = mcnPlatform(product.platform);
-  const metric = tabs.find((item) => item.key === list)?.metric ?? tabs[0].metric;
+  const metric = tabs.find((item) => item.key === list.split("@")[0])?.metric ?? tabs[0].metric;
   const rank = rankOf(product, list, category);
   return (
     <article className="th-pcard">

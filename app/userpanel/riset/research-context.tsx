@@ -85,17 +85,13 @@ export function ResearchProvider({ children }: { children: ReactNode }) {
     if (!supabase) return;
     const client = supabase;
     setLoading(true);
-    const all: Product[] = [];
-    for (let from = 0; ; from += 1000) {
-      const { data, error } = await client.from("research_products").select(COLUMNS).order("id").range(from, from + 999);
-      if (error) {
-        setFlash(error.message);
-        break;
-      }
-      all.push(...((data as Product[]) ?? []));
-      if (!data || data.length < 1000) break;
-    }
-    setProducts(all);
+    // The API returns at most 1000 rows a request: the first one also counts, the rest then run side by side.
+    const page = (from: number, count?: "exact") => client.from("research_products").select(COLUMNS, { count }).order("id").range(from, from + 999);
+    const first = await page(0, "exact");
+    const rest = await Promise.all(Array.from({ length: Math.max(0, Math.ceil((first.count ?? 0) / 1000) - 1) }, (_, i) => page((i + 1) * 1000)));
+    const failed = [first, ...rest].find((result) => result.error);
+    if (failed?.error) setFlash(failed.error.message);
+    setProducts([first, ...rest].flatMap((result) => (result.data as Product[] | null) ?? []));
     const [campaignRows, watchRows, nicheRows, importRows] = await Promise.all([
       client.from("research_campaigns").select("key,name,starts_on,peak_on,ends_on,keywords").order("sort_order"),
       client.from("research_watchlist").select("product_id"),

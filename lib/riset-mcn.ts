@@ -86,11 +86,40 @@ export const MCN_PLATFORMS: { key: McnPlatform; label: string; source: string; t
 
 export const mcnPlatform = (key: string) => MCN_PLATFORMS.find((platform) => platform.key === key) ?? MCN_PLATFORMS[0];
 
-/** A product's standing in one tab: the figure the dashboard shows, and its rank in each category it appears in. */
-export type McnRanking = { value: string | null; ranks: Record<string, number> };
-export type McnLists = Partial<Record<McnList, McnRanking>>;
+/** The "Platform" filter of Shopee's leaderboard: each choice has its own ranking. "" is "Semua". */
+export const SHOPEE_CHANNELS = [
+  { key: "", label: "Semua" },
+  { key: "live", label: "Shopee Live" },
+  { key: "video", label: "Shopee Video" },
+  { key: "sosial", label: "Media Sosial" },
+] as const;
+export type ShopeeChannel = (typeof SHOPEE_CHANNELS)[number]["key"];
 
-export const rankOf = (product: { lists?: McnLists | null }, list: McnList, category: string): number | undefined => product.lists?.[list]?.ranks[category];
+/** Its "Harga" filter. The panel applies it to the products in the ranking on screen. */
+export const PRICE_RANGES = [
+  { key: "", label: "Semua", above: 0, upTo: Infinity },
+  { key: "0-75", label: "0 - 75RB", above: 0, upTo: 75_000 },
+  { key: "75-150", label: "75RB - 150RB", above: 75_000, upTo: 150_000 },
+  { key: "150-200", label: "150RB - 200RB", above: 150_000, upTo: 200_000 },
+  { key: "200", label: ">200RB", above: 200_000, upTo: Infinity },
+] as const;
+export type PriceRange = (typeof PRICE_RANGES)[number]["key"];
+
+export function inPriceRange(price: number | null, key: PriceRange): boolean {
+  if (!key) return true;
+  const range = PRICE_RANGES.find((item) => item.key === key)!;
+  return price !== null && price > range.above && price <= range.upTo;
+}
+
+/** A tab, or a tab under one Shopee platform ("terlaris@live"). */
+export type McnListKey = McnList | `${McnList}@${Exclude<ShopeeChannel, "">}`;
+export const listKey = (list: McnList, channel: ShopeeChannel = ""): McnListKey => (channel ? `${list}@${channel}` : list);
+
+/** A product's standing in one list: the figure the dashboard shows, and its rank in each category it appears in. */
+export type McnRanking = { value: string | null; ranks: Record<string, number> };
+export type McnLists = Partial<Record<McnListKey, McnRanking>>;
+
+export const rankOf = (product: { lists?: McnLists | null }, list: McnListKey, category: string): number | undefined => product.lists?.[list]?.ranks[category];
 
 /**
  * A ranking is a snapshot: once a dashboard has delivered, only the newest delivery of each dashboard is shown (plus
@@ -266,6 +295,7 @@ export type ShopeeItem = {
   rating: number | null;
   reviews: number | null;
   list: "naik" | "terlaris";
+  channel?: ShopeeChannel; // the "Platform" chip the line was read under
   rank: number | null;
   category: string; // the category chip, "Semua" for the overall list
 };
@@ -298,18 +328,20 @@ const SHOPEE_CATEGORY_NAMES: Record<string, string> = {
 };
 
 export function parseShopee(items: ShopeeItem[], ctx: ImportContext): { rows: ResearchRow[]; skipped: number } {
-  const byId = new Map<string, { item: ShopeeItem; lists: McnLists; sold: Partial<Record<McnList, number>>; tab: string | null }>();
+  const byId = new Map<string, { item: ShopeeItem; lists: McnLists; sold: Partial<Record<McnListKey, number>>; tab: string | null }>();
   let skipped = 0;
   for (const item of items) {
-    if (!/^\d{5,20}$/.test(item?.id ?? "") || !/^\d{3,20}$/.test(item.shopId ?? "") || !item.title?.trim() || !SHOPEE_TABS.some((tab) => tab.key === item.list)) {
+    const channel = item?.channel ?? "";
+    if (!/^\d{5,20}$/.test(item?.id ?? "") || !/^\d{3,20}$/.test(item.shopId ?? "") || !item.title?.trim() || !SHOPEE_TABS.some((tab) => tab.key === item.list) || !SHOPEE_CHANNELS.some((c) => c.key === channel)) {
       skipped += 1;
       continue;
     }
     const entry = byId.get(item.id) ?? { item, lists: {}, sold: {}, tab: null };
-    const ranking = (entry.lists[item.list] ??= { value: item.value, ranks: {} });
+    const key = listKey(item.list, channel);
+    const ranking = (entry.lists[key] ??= { value: item.value, ranks: {} });
     if (item.rank !== null) ranking.ranks[item.category] ??= item.rank;
     const sold = item.sold === null ? NaN : Number(item.sold);
-    if (Number.isFinite(sold)) entry.sold[item.list] ??= sold;
+    if (Number.isFinite(sold)) entry.sold[key] ??= sold;
     if (item.category !== "Semua") entry.tab ??= item.category;
     byId.set(item.id, entry);
   }
@@ -325,7 +357,8 @@ export function parseShopee(items: ShopeeItem[], ctx: ImportContext): { rows: Re
       skipped += 1;
       continue;
     }
-    // "Terlaris" counts the units of the last 30 days. "Trending" is how much sales went up, which is not a total.
+    // "Terlaris" across all platforms counts the units of the last 30 days; under one platform it is only that
+    // platform's share. "Trending" is how much sales went up, which is not a total.
     const monthly = entry.sold.terlaris ?? null;
     const rate = Number(item.rate?.replace("%", "").replace(",", "."));
     const row = rescore(

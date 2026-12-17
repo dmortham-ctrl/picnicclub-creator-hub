@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MCN_SOURCE, SHOPEE_SOURCE, currentSnapshot, parseCount, parseMcn, parseRupiah, parseShopee, type McnItem, type ShopeeItem } from "@/lib/riset-mcn";
+import { MCN_SOURCE, SHOPEE_SOURCE, currentSnapshot, inPriceRange, parseCount, parseMcn, parseRupiah, parseShopee, type McnItem, type ShopeeItem } from "@/lib/riset-mcn";
 
 const ctx = { usdToIdr: 16_000, campaigns: [], now: new Date("2026-12-17T00:00:00Z") };
 const item = (over: Partial<McnItem> = {}): McnItem => ({
@@ -130,6 +130,22 @@ describe("parseShopee", () => {
     expect(rows[0].raw).toEqual({
       lists: { terlaris: { value: "148,5RB", ranks: { Semua: 3, "Ibu & Bayi": 1 } }, naik: { value: "8,9RB", ranks: { Semua: 11 } } },
     });
+  });
+
+  it("keeps each platform's ranking apart and takes the monthly total from all platforms", () => {
+    const [row] = parseShopee([shopee(), shopee({ channel: "live", sold: "900", value: "900", rank: 1 })], ctx).rows;
+    expect(row.sold_month_est).toBe(148470);
+    expect(row.raw).toEqual({ lists: { terlaris: { value: "148,5RB", ranks: { Semua: 3 } }, "terlaris@live": { value: "900", ranks: { Semua: 1 } } } });
+    const [liveOnly] = parseShopee([shopee({ channel: "live", sold: "900" })], ctx).rows;
+    expect(liveOnly.sold_month_est).toBeNull();
+  });
+
+  it("splits prices the way the dashboard's filter does", () => {
+    expect(inPriceRange(75_000, "0-75")).toBe(true);
+    expect(inPriceRange(75_000, "75-150")).toBe(false);
+    expect(inPriceRange(250_000, "200")).toBe(true);
+    expect(inPriceRange(null, "0-75")).toBe(false);
+    expect(inPriceRange(null, "")).toBe(true);
   });
 
   it("does not call a sales increase a monthly total", () => {

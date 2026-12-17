@@ -6,7 +6,7 @@ import { SORTS, pageWindow, sortProducts, type SortKey } from "./filters";
 import { ProductCard, ProductRow } from "./product-card";
 import { ProductDetail } from "./product-detail";
 import { downloadCsv, productsToCsv } from "./format";
-import { MCN_PLATFORMS, mcnPlatform, rankOf, type McnList, type McnPlatform } from "@/lib/riset-mcn";
+import { MCN_PLATFORMS, PRICE_RANGES, SHOPEE_CHANNELS, inPriceRange, listKey, mcnPlatform, rankOf, type McnList, type McnPlatform, type PriceRange, type ShopeeChannel } from "@/lib/riset-mcn";
 import { RISET_NICHE_ENABLED } from "@/lib/features";
 
 const PAGE_SIZE = 24;
@@ -17,6 +17,9 @@ export function ProductList() {
   const [platform, setPlatform] = useState<McnPlatform>("tiktok");
   const [list, setList] = useState<McnList>("bestsellers");
   const [category, setCategory] = useState(MCN_PLATFORMS[0].categories[0]);
+  // Shopee's own "Platform" and "Harga" filters.
+  const [channel, setChannel] = useState<ShopeeChannel>("");
+  const [price, setPrice] = useState<PriceRange>("");
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<SortKey>("rank");
   const [onlyWatch, setOnlyWatch] = useState(false);
@@ -31,8 +34,16 @@ export function ProductList() {
     setPlatform(next.key);
     setList(next.tabs[0].key);
     setCategory(next.categories[0]);
+    setChannel("");
+    setPrice("");
     setPage(0);
   };
+  const shownList = listKey(list, channel);
+  // A platform is offered once an import has brought its ranking.
+  const channels = useMemo(
+    () => SHOPEE_CHANNELS.filter((item) => !item.key || products.some((product) => product.platform === "shopee" && (product.lists?.[listKey("naik", item.key)] || product.lists?.[listKey("terlaris", item.key)]))),
+    [products],
+  );
 
   // The dashboard cards link here with ?platform=shopee&tab=terlaris and the like.
   useEffect(() => {
@@ -48,19 +59,20 @@ export function ProductList() {
     const term = search.trim().toLowerCase();
     const matches = products.filter((product) => {
       if (product.platform !== platform) return false;
-      if (onlyWatch ? !watch.has(product.id) : rankOf(product, list, category) === undefined) return false;
+      if (onlyWatch ? !watch.has(product.id) : rankOf(product, shownList, category) === undefined) return false;
+      if (!inPriceRange(product.price_idr, price)) return false;
       return !term || `${product.title} ${product.shop_name ?? ""}`.toLowerCase().includes(term);
     });
     if (sort !== "rank") return sortProducts(matches, sort);
-    const position = (product: Product) => rankOf(product, list, category) ?? Number.MAX_SAFE_INTEGER;
+    const position = (product: Product) => rankOf(product, shownList, category) ?? Number.MAX_SAFE_INTEGER;
     return [...matches].sort((a, b) => position(a) - position(b));
-  }, [products, platform, list, category, search, onlyWatch, watch, sort]);
+  }, [products, platform, shownList, category, price, search, onlyWatch, watch, sort]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages - 1);
   const pageRows = filtered.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE);
   const reset = () => setPage(0);
-  const rowProps = (product: Product) => ({ product, list, category, saved: watch.has(product.id), onSave: toggleWatch, onDetail: setDetail });
+  const rowProps = (product: Product) => ({ product, list: shownList, category, saved: watch.has(product.id), onSave: toggleWatch, onDetail: setDetail });
 
   return (
     <div className="th-list">
@@ -81,13 +93,36 @@ export function ProductList() {
           ))}
         </div>
 
+        {platform === "shopee" && channels.length > 1 && (
+          <div className="th-cats" role="group" aria-label="Platform">
+            <span className="th-label">Platform</span>
+            {channels.map((item) => (
+              <button key={item.key} type="button" className={channel === item.key ? "on" : ""} aria-pressed={channel === item.key} onClick={() => { setChannel(item.key); reset(); }}>
+                {item.label}
+              </button>
+            ))}
+          </div>
+        )}
+
         <div className="th-cats" role="group" aria-label="Kategori">
+          {platform === "shopee" && <span className="th-label">Kategori</span>}
           {categories.map((name) => (
             <button key={name} type="button" className={category === name ? "on" : ""} aria-pressed={category === name} onClick={() => { setCategory(name); reset(); }}>
               {name}
             </button>
           ))}
         </div>
+
+        {platform === "shopee" && (
+          <div className="th-cats" role="group" aria-label="Harga">
+            <span className="th-label">Harga</span>
+            {PRICE_RANGES.map((item) => (
+              <button key={item.key} type="button" className={price === item.key ? "on" : ""} aria-pressed={price === item.key} onClick={() => { setPrice(item.key); reset(); }}>
+                {item.label}
+              </button>
+            ))}
+          </div>
+        )}
 
         {RISET_NICHE_ENABLED && isAdmin && (
           <div className="th-niches" aria-label="Niche tersimpan">

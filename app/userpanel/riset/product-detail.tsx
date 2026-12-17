@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useResearch, type Product } from "./research-context";
 import { ProductButton } from "./product-card";
-import { mcnPlatform } from "@/lib/riset-mcn";
+import { mcnPlatform, SHOPEE_CHANNELS, listKey } from "@/lib/riset-mcn";
 import { commissionPerSale, commissionText, leafCategory, platformName, rupiah, rupiahShort, salesOf, timeAgo } from "./format";
 
 type Snapshot = { scraped_at: string; price_idr: number | null; sold_period: number | null; revenue_month_est_idr: number | null };
@@ -48,6 +48,13 @@ export function ProductDetail({ product, saved, onSave, onClose }: { product: Pr
   const sales = salesOf(product);
   const { tabs, commission, perSale } = mcnPlatform(product.platform);
   const series = (history ?? []).map((row) => (sales.monthly ? row.revenue_month_est_idr : row.sold_period)).filter((value): value is number => value !== null);
+  // Every ranking the product is in: each tab, then (Shopee) each platform of that tab.
+  const rankings = tabs.flatMap((tab) =>
+    (product.platform === "shopee" ? SHOPEE_CHANNELS : SHOPEE_CHANNELS.slice(0, 1)).flatMap((channel) =>
+      Object.entries(product.lists?.[listKey(tab.key, channel.key)]?.ranks ?? {}).map(([name, rank]) => `#${rank} ${tab.label} (${channel.key ? `${channel.label}, ` : ""}${name})`),
+    ),
+  );
+
   return (
     <div className="th-modal" role="dialog" aria-modal="true" aria-label={product.title} onClick={(event) => event.target === event.currentTarget && onClose()}>
       <div className="th-modal-card">
@@ -70,11 +77,7 @@ export function ProductDetail({ product, saved, onSave, onClose }: { product: Pr
           <div><dt>Omzet per bulan (est)</dt><dd>{rupiahShort(sales.monthly ? sales.revenue : null)}</dd></div>
           <div><dt>Toko</dt><dd>{product.shop_name ?? "–"}</dd></div>
         </dl>
-        {tabs.some((tab) => product.lists?.[tab.key]) && (
-          <p className="th-muted">
-            Peringkat: {tabs.flatMap((tab) => Object.entries(product.lists?.[tab.key]?.ranks ?? {}).map(([name, rank]) => `#${rank} ${tab.label} (${name})`)).join(" · ")}
-          </p>
-        )}
+        {rankings.length > 0 && <p className="th-muted">Peringkat: {rankings.join(" · ")}</p>}
         <h3 className="th-h3">{sales.monthly ? "Tren omzet" : "Tren terjual total"}</h3>
         {history === null ? <p className="th-muted">Memuat riwayat...</p> : <Sparkline values={series} />}
         <p className="th-muted">Terakhir diambil {timeAgo(product.last_scraped_at)} · sumber {product.source}</p>
