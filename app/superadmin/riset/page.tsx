@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { topCategory, type Platform } from "@/lib/research";
 import { CATEGORY_TOPS } from "@/lib/categories";
+import { RISET_ADMIN_TOOLS_VISIBLE } from "@/lib/features";
 import { useResearch, type Product } from "./research-context";
 import { ImportPanel } from "./import-panel";
 import { useContents } from "./content-store";
@@ -106,7 +107,9 @@ export default function DashboardPage() {
           <p>Temukan produk Shopee dan TikTok Shop yang laris, lihat siapa pesaingnya, lalu bikin kontennya.</p>
           <div className="th-hero-actions">
             <Link href="/superadmin/riset/produk" className="th-btn">Mulai riset</Link>
-            <button type="button" className="th-btn-o" onClick={() => setImportOpen(!importOpen)}>{importOpen ? "Tutup impor" : "Impor manual"}</button>
+            {RISET_ADMIN_TOOLS_VISIBLE && (
+              <button type="button" className="th-btn-o" onClick={() => setImportOpen(!importOpen)}>{importOpen ? "Tutup impor" : "Impor manual"}</button>
+            )}
           </div>
         </div>
         <aside className="th-access" aria-label="Akses">
@@ -134,7 +137,7 @@ export default function DashboardPage() {
       </div>
 
       {!loading && stats.total === 0 && (
-        <p className="th-empty">Belum ada data. Pengambilan otomatis berjalan tiap hari pukul 03.00 WIB; Top 10 dan statistik terisi setelahnya.</p>
+        <p className="th-empty">Belum ada data. Top 10 dan statistik terisi setelah admin memasukkan data.</p>
       )}
 
       <div className="th-two">
@@ -148,20 +151,24 @@ export default function DashboardPage() {
           <dl className="th-kv">
             <div><dt>Terakhir diperbarui</dt><dd>{latest ? timeAgo(latest) : "Belum ada data"}</dd></div>
             <div><dt>Produk dengan peringatan</dt><dd>{stats.risky}</dd></div>
-            <div><dt>Pembaruan</dt><dd>Otomatis, tiap hari 03.00 WIB</dd></div>
+            <div><dt>Sumber</dt><dd>Dashboard MCN TikTok Shop</dd></div>
           </dl>
-          <h4 className="th-h3">Riwayat pengambilan data</h4>
-          {imports.length === 0 ? (
-            <p className="th-muted">Belum ada riwayat.</p>
-          ) : (
-            <ul className="th-log">
-              {imports.map((log) => (
-                <li key={log.id}>
-                  <span><b>{platformName(log.platform)}</b> · {log.rows_saved} dari {log.rows_in} baris{log.note ? ` · ${log.note}` : ""}</span>
-                  <small>{timeAgo(log.created_at)}</small>
-                </li>
-              ))}
-            </ul>
+          {RISET_ADMIN_TOOLS_VISIBLE && (
+            <>
+              <h4 className="th-h3">Riwayat pengambilan data</h4>
+            {imports.length === 0 ? (
+              <p className="th-muted">Belum ada riwayat.</p>
+            ) : (
+              <ul className="th-log">
+                {imports.map((log) => (
+                  <li key={log.id}>
+                    <span><b>{platformName(log.platform)}</b> · {log.rows_saved} dari {log.rows_in} baris{log.note ? ` · ${log.note}` : ""}</span>
+                    <small>{timeAgo(log.created_at)}</small>
+                  </li>
+                ))}
+              </ul>
+            )}
+            </>
           )}
         </section>
 

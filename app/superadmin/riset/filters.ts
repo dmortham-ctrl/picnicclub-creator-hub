@@ -14,6 +14,7 @@ export const CHIPS: { key: ChipKey; label: string; hint: string }[] = [
 export const SORTS = [
   ["revenue", "Omzet terbesar"],
   ["sold", "Terjual terbanyak"],
+  ["commission", "Komisi tertinggi"],
   ["score", "Skor potensi"],
   ["growth", "Pertumbuhan"],
   ["price", "Harga termurah"],
@@ -33,6 +34,7 @@ export function sortProducts(list: Product[], sort: SortKey): Product[] {
   const value = (p: Product): number => {
     if (sort === "revenue") return salesOf(p).revenue ?? -1;
     if (sort === "sold") return salesOf(p).sold ?? -1;
+    if (sort === "commission") return p.commission_percent ?? -1;
     if (sort === "score") return p.breakout_score;
     if (sort === "growth") return p.growth_percent ?? -1e9;
     if (sort === "price") return p.price_idr === null ? -Infinity : -p.price_idr;

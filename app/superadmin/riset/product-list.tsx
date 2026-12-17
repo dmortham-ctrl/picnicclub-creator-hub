@@ -8,6 +8,7 @@ import { ProductDetail } from "./product-detail";
 import { downloadCsv, leafCategory, productsToCsv } from "./format";
 import { topCategory, type Platform } from "@/lib/research";
 import { CATEGORY_TOPS, subCategory, subsOf } from "@/lib/categories";
+import { RISET_NICHE_ENABLED } from "@/lib/features";
 
 const PAGE_SIZE = 24;
 
@@ -115,19 +116,21 @@ export function ProductList({ base, initialChips = [], initialSort = "revenue", 
           ))}
         </div>
 
-        <div className="th-niches" aria-label="Niche tersimpan">
-          <span className="th-label">Niche saya</span>
-          {niches.map((niche) => (
-            <span key={niche.id} className={`th-niche${search.toLowerCase() === niche.term ? " on" : ""}`}>
-              <button type="button" onClick={() => { setSearch(search.toLowerCase() === niche.term ? "" : niche.term); reset(); }}>{niche.term}</button>
-              <button type="button" aria-label={`Hapus niche ${niche.term}`} onClick={() => removeNiche(niche.id)}>×</button>
-            </span>
-          ))}
-          <form onSubmit={(event) => { event.preventDefault(); addNiche(nicheInput); setNicheInput(""); }}>
-            <input value={nicheInput} onChange={(event) => setNicheInput(event.target.value)} placeholder="+ tambah niche" aria-label="Tambah niche" maxLength={60} />
-          </form>
-          <small className="th-muted">Niche ikut mendapat giliran pengambilan data otomatis, sekitar seminggu sekali.</small>
-        </div>
+        {RISET_NICHE_ENABLED && (
+          <div className="th-niches" aria-label="Niche tersimpan">
+            <span className="th-label">Niche saya</span>
+            {niches.map((niche) => (
+              <span key={niche.id} className={`th-niche${search.toLowerCase() === niche.term ? " on" : ""}`}>
+                <button type="button" onClick={() => { setSearch(search.toLowerCase() === niche.term ? "" : niche.term); reset(); }}>{niche.term}</button>
+                <button type="button" aria-label={`Hapus niche ${niche.term}`} onClick={() => removeNiche(niche.id)}>×</button>
+              </span>
+            ))}
+            <form onSubmit={(event) => { event.preventDefault(); addNiche(nicheInput); setNicheInput(""); }}>
+              <input value={nicheInput} onChange={(event) => setNicheInput(event.target.value)} placeholder="+ tambah niche" aria-label="Tambah niche" maxLength={60} />
+            </form>
+            <small className="th-muted">Niche ikut mendapat giliran pengambilan data otomatis, sekitar seminggu sekali.</small>
+          </div>
+        )}
 
         {categories.length > 0 && (
           <div className="th-cats" role="group" aria-label="Kategori">
@@ -166,7 +169,7 @@ export function ProductList({ base, initialChips = [], initialSort = "revenue", 
       </section>
 
       <p className="th-count">{loading ? "Memuat..." : `${filtered.length} produk`}</p>
-      {!loading && products.length === 0 && <p className="th-empty">Belum ada produk. Data masuk otomatis tiap hari pukul 03.00 WIB.</p>}
+      {!loading && products.length === 0 && <p className="th-empty">Belum ada produk.</p>}
       {!loading && products.length > 0 && filtered.length === 0 && <p className="th-empty">{emptyHint ?? "Tidak ada produk yang cocok dengan filter ini."}</p>}
 
       {view === "card" ? (

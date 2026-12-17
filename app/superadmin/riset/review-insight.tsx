@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { APIFY_ENABLED } from "@/lib/features";
 import { REVIEW_REFRESH_AFTER_DAYS, type ReviewRow } from "@/lib/riset-ulasan";
 import { useResearch, type Product } from "./research-context";
 import { timeAgo } from "./format";
@@ -60,6 +61,7 @@ export function ReviewInsight({ product }: { product: Product }) {
   const current = row && row.product_id === product.id ? row : null;
   if (row === undefined) return <p className="th-muted">Memuat ulasan...</p>;
   if (!current?.summary) {
+    if (!APIFY_ENABLED) return <p className="th-muted">Belum ada ringkasan ulasan untuk produk ini.</p>;
     return (
       <div className="th-ulasan">
         <button type="button" className="th-btn-o" disabled={busy} onClick={() => load(false)}>{busy ? "Mengambil ulasan, sekitar 1 menit..." : "💬 Ambil ulasan pembeli"}</button>
@@ -85,7 +87,7 @@ export function ReviewInsight({ product }: { product: Product }) {
         <summary>Lihat ulasan aslinya</summary>
         <ul className="th-ulasan-list">{reviews.map((review, i) => <li key={i}><b>{review.rating}★</b> {review.text}</li>)}</ul>
       </details>
-      {old && <button type="button" className="th-btn-o th-small" disabled={busy} onClick={() => load(true)}>{busy ? "Mengambil..." : "Ambil ulang"}</button>}
+      {APIFY_ENABLED && old && <button type="button" className="th-btn-o th-small" disabled={busy} onClick={() => load(true)}>{busy ? "Mengambil..." : "Ambil ulang"}</button>}
     </div>
   );
 }

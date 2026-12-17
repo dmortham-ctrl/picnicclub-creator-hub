@@ -1,6 +1,6 @@
 "use client";
 
-import { affiliateUrl } from "@/lib/affiliate";
+import { productLink } from "@/lib/product-link";
 import type { Product } from "./research-context";
 import { CAMPAIGN_ICON, countShort, leafCategory, platformName, rupiah, rupiahShort, salesOf } from "./format";
 import { trendBadge } from "@/lib/research";
@@ -48,11 +48,20 @@ export function ProductCard({ product, saved, campaignName, onSave, onDetail }: 
         <dl className="th-stats">
           <div><dt>{sales.monthly ? "Terjual per bulan" : "Terjual total"}</dt><dd>{sales.text}</dd></div>
           <div><dt>{sales.monthly ? "Estimasi pendapatan" : "Estimasi omzet total"}</dt><dd>{rupiahShort(sales.revenue)}</dd></div>
-          <div><dt>Rating</dt><dd>{product.rating === null ? "–" : product.rating}{product.review_count ? <small> ({countShort(product.review_count)})</small> : null}</dd></div>
-          <div><dt>Skor potensi</dt><dd>{product.breakout_score}</dd></div>
+          {product.commission_percent ? (
+            <>
+              <div><dt>Komisi affiliate</dt><dd>{String(product.commission_percent).replace(".", ",")}%</dd></div>
+              <div><dt>Komisi per penjualan</dt><dd>{rupiah(product.price_idr === null ? null : (product.price_idr * product.commission_percent) / 100)}</dd></div>
+            </>
+          ) : (
+            <>
+              <div><dt>Rating</dt><dd>{product.rating === null ? "–" : product.rating}{product.review_count ? <small> ({countShort(product.review_count)})</small> : null}</dd></div>
+              <div><dt>Skor potensi</dt><dd>{product.breakout_score}</dd></div>
+            </>
+          )}
         </dl>
         <div className="th-pactions">
-          {product.product_url ? <a className="th-btn" href={affiliateUrl(product.product_url)} target="_blank" rel="noopener noreferrer">Lihat produk</a> : <span className="th-btn is-off">Lihat produk</span>}
+          {product.product_url ? <ProductButton url={product.product_url} title={product.title} /> : <span className="th-btn is-off">Lihat produk</span>}
           <button type="button" className={`th-btn-o${saved ? " on" : ""}`} aria-pressed={saved} onClick={() => onSave(product)}>{saved ? "Tersimpan" : "Simpan"}</button>
         </div>
       </div>
@@ -82,3 +91,10 @@ export function ProductRow({ product, saved, campaignName, onSave, onDetail }: C
     </tr>
   );
 }
+
+/** "Lihat produk", or "Cari produk" when only a search for its name can be opened. */
+export function ProductButton({ url, title }: { url: string; title: string }) {
+  const link = productLink(url, title);
+  return <a className="th-btn" href={link.href} target="_blank" rel="noopener noreferrer">{link.isSearch ? "Cari produk" : "Lihat produk"}</a>;
+}
+

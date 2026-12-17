@@ -4,6 +4,7 @@ import { google } from "@ai-sdk/google";
 import { generateObject } from "ai";
 import { getServerSupabase } from "@/lib/supabase-server";
 import { rateLimit, clientIp } from "@/lib/rate-limit";
+import { APIFY_ENABLED } from "@/lib/features";
 import {
   REVIEW_ACTOR,
   REVIEW_DAILY_LIMIT,
@@ -78,6 +79,8 @@ export async function POST(request: Request) {
     await supabase.from("research_reviews").update({ summary }).eq("product_id", product_id);
     return NextResponse.json({ ...known, summary });
   }
+
+  if (!APIFY_ENABLED) return fail("Pengambilan ulasan sedang dimatikan.", 403);
 
   const today = new Date();
   today.setUTCHours(0, 0, 0, 0);

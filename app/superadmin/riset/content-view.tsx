@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { contentToText, type ContentRow } from "@/lib/riset-konten";
+import { productLink } from "@/lib/product-link";
 
 export function CopyButton({ text, label }: { text: string; label: string }) {
   const [done, setDone] = useState(false);
@@ -38,7 +39,7 @@ export function ContentView({ row }: { row: ContentRow }) {
       <div className="th-content-actions">
         <CopyButton label="Salin semua naskah" text={contentToText(row.product_title, output)} />
         <CopyButton label="Salin caption" text={caption} />
-        {row.product_url && <CopyButton label="Salin link produk" text={row.product_url} />}
+        {row.product_url && <CopyButton label="Salin link produk" text={productLink(row.product_url, row.product_title).href} />}
       </div>
 
       <h4 className="th-h3">Target pembeli</h4>

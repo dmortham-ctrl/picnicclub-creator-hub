@@ -1,11 +1,10 @@
 "use client";
 
-import { affiliateUrl } from "@/lib/affiliate";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import type { Product } from "./research-context";
-import { Tags } from "./product-card";
+import { ProductButton, Tags } from "./product-card";
 import { countShort, leafCategory, platformName, rupiah, rupiahShort, salesOf, timeAgo } from "./format";
 
 type Snapshot = { scraped_at: string; price_idr: number | null; sold_period: number | null; revenue_month_est_idr: number | null };
@@ -76,7 +75,7 @@ export function ProductDetail({ product, saved, campaignName, onSave, onClose }:
         {history === null ? <p className="th-muted">Memuat riwayat...</p> : <Sparkline values={series} />}
         <p className="th-muted">Terakhir diambil {timeAgo(product.last_scraped_at)} · sumber {product.source}</p>
         <div className="th-modal-actions">
-          {product.product_url && <a className="th-btn" href={affiliateUrl(product.product_url)} target="_blank" rel="noopener noreferrer">Lihat produk</a>}
+          {product.product_url && <ProductButton url={product.product_url} title={product.title} />}
           <button type="button" className={`th-btn-o${saved ? " on" : ""}`} aria-pressed={saved} onClick={() => onSave(product)}>{saved ? "Tersimpan" : "Simpan ke watchlist"}</button>
           <Link className="th-btn-o" href={`/superadmin/riset/konten?produk=${product.id}`}>Buat Konten →</Link>
         </div>

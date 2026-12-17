@@ -1,3 +1,4 @@
+import { productLink } from "@/lib/product-link";
 import { isRoundedTotal, type Platform } from "@/lib/research";
 import type { Product } from "./research-context";
 
@@ -64,7 +65,7 @@ const CSV_COLUMNS: [string, (p: Product) => string | number | null][] = [
   ["Siap Affiliate", (p) => (p.is_sweet_spot ? "ya" : "")],
   ["Pesaing Sepi", (p) => (p.is_low_competition ? "ya" : "")],
   ["Waspada", (p) => p.risk_reason ?? ""],
-  ["Link produk", (p) => p.product_url],
+  ["Link produk", (p) => (p.product_url ? productLink(p.product_url, p.title).href : null)],
 ];
 
 /** CSV with a BOM so Excel opens the accents correctly. */

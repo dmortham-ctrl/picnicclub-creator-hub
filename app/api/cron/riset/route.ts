@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type { Platform } from "@/lib/research";
+import { APIFY_ENABLED } from "@/lib/features";
 import { jobInfo, logRun, refreshTrends, safeEqual, secret, startRun, trendsDue } from "@/lib/riset-pipeline";
 import { ROTATION_START_DAY, dailyPool, pickKeywords } from "@/lib/riset-keywords";
 
@@ -17,6 +18,8 @@ export async function GET(request: NextRequest) {
   const expected = secret();
   const given = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
   if (!expected || !safeEqual(given, expected)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+
+  if (!APIFY_ENABLED) return NextResponse.json({ skipped: "apify dimatikan" });
 
   const params = request.nextUrl.searchParams;
   const only = params.get("only"); // tiktok | shopee | tren, for manual tests

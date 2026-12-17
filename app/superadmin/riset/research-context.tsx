@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { supabase } from "@/lib/supabase";
+import { MCN_SOURCE } from "@/lib/riset-mcn";
 import { campaignIsNear, daysUntil, type Campaign, type Platform } from "@/lib/research";
 
 export type Product = {
@@ -103,7 +104,10 @@ export function ResearchProvider({ children }: { children: ReactNode }) {
       all.push(...((data as Product[]) ?? []));
       if (!data || data.length < 1000) break;
     }
-    setProducts(all);
+    // Once the MCN dashboard has delivered, TikTok Shop shows only its figures: older scraped rows carry lifetime
+    // totals that would outrank every monthly number. They stay in the database.
+    const fromDashboard = all.some((row) => row.source === MCN_SOURCE);
+    setProducts(fromDashboard ? all.filter((row) => row.platform !== "tiktok" || row.source === MCN_SOURCE) : all);
     const [campaignRows, watchRows, nicheRows, importRows] = await Promise.all([
       client.from("research_campaigns").select("key,name,starts_on,peak_on,ends_on,keywords").order("sort_order"),
       client.from("research_watchlist").select("product_id"),

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { BrandLogo } from "@/app/components/brand-logo";
+import { APIFY_ENABLED, RISET_ADMIN_TOOLS_VISIBLE } from "@/lib/features";
 import { useResearch } from "./research-context";
 
 const BASE = "/superadmin/riset";
@@ -30,7 +31,7 @@ export function ResearchShell({ children }: { children: ReactNode }) {
             <span className="th-brand-tag">Riset Produk</span>
           </div>
           <nav className="th-nav" aria-label="Menu riset">
-            {NAV.map((item) => {
+            {NAV.filter((item) => APIFY_ENABLED || item.href !== `${BASE}/tren`).map((item) => {
               const active = item.exact ? path === item.href : path.startsWith(item.href);
               return (
                 <Link key={item.href} href={item.href} className={active ? "on" : ""} aria-current={active ? "page" : undefined}>
@@ -40,7 +41,7 @@ export function ResearchShell({ children }: { children: ReactNode }) {
             })}
           </nav>
           <div className="th-user">
-            <Link href="/superadmin" className="th-ghost">← CMS</Link>
+            {RISET_ADMIN_TOOLS_VISIBLE && <Link href="/superadmin" className="th-ghost">← CMS</Link>}
             <span className="th-pill" title="Akun admin"><i>{displayName.slice(0, 1).toUpperCase()}</i>{displayName}</span>
             <button type="button" className="th-ghost" onClick={signOut}>Keluar</button>
           </div>

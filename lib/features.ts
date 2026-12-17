@@ -8,3 +8,19 @@
  * in the database, so turning it back on restores them as-is.
  */
 export const RATECARD_ENABLED = false;
+
+/**
+ * Riset Produk, switched off for now (17 December 2026) while the panel is prepared for members.
+ *
+ * RISET_ADMIN_TOOLS_VISIBLE: the "Impor manual" button, the "CMS" shortcut and the scrape history.
+ * RISET_NICHE_ENABLED: the "Niche saya" keywords. Saved niches stay in the database and in the daily rotation.
+ */
+export const RISET_ADMIN_TOOLS_VISIBLE: boolean = false;
+export const RISET_NICHE_ENABLED: boolean = false;
+
+/**
+ * APIFY_ENABLED: the paid scrapers behind Riset Produk (daily product search, trend lists, buyer reviews). Off since
+ * 17 December 2026: TikTok Shop data now comes from the MCN's own dashboard (lib/riset-mcn.ts). Shopee and trends
+ * have no free source yet, so they stop updating. The creator statistics tool has its own routes and still uses Apify.
+ */
+export const APIFY_ENABLED: boolean = false;

@@ -1053,3 +1053,23 @@ textarea.th-input { resize: vertical; }
 .bio-cta summary { cursor: pointer; font-size: 13px; font-weight: 700; }
 .bio-cta ol { padding-left: 20px; margin: 8px 0; display: grid; gap: 6px; font-size: 13px; line-height: 1.6; }
 
+/* Riset Produk on phones: nothing may be wider than the screen, and filter rows swipe instead of stacking up. */
+.th-main, .th-dash { grid-template-columns: minmax(0, 1fr); }
+.th-main > *, .th-dash > *, .th-two > *, .th-hero > * { min-width: 0; }
+@media (max-width: 980px) {
+  .th-hero, .th-two { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .th-main { padding: 18px 14px 40px; gap: 14px; }
+  .th-bar-inner { padding: 10px 14px; }
+  .th-hero { padding: 20px; }
+  .th-access { display: none; }
+  .th-card { padding: 16px; }
+  .th-banner { flex-direction: column; align-items: flex-start; }
+  .th-banner span { white-space: normal; }
+  .th-chips, .th-cats { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+  .th-chips button, .th-cats button { flex: none; }
+  .th-top header div { width: 100%; }
+  .th-top header select { flex: 1; min-width: 0; }
+}
+
