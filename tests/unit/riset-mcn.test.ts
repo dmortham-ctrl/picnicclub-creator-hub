@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MCN_SOURCE, SHOPEE_SOURCE, currentSnapshot, inPriceRange, parseCount, parseMcn, parseRupiah, parseShopee, type McnItem, type ShopeeItem } from "@/lib/riset-mcn";
+import { MCN_SOURCE, SHOPEE_SOURCE, currentSnapshot, inPriceRange, parseCount, parseMcn, parseRupiah, parseShopee, parseShopeeCount, type McnItem, type ShopeeItem } from "@/lib/riset-mcn";
 
 const ctx = { usdToIdr: 16_000, campaigns: [], now: new Date("2026-12-17T00:00:00Z") };
 const item = (over: Partial<McnItem> = {}): McnItem => ({
@@ -138,6 +138,14 @@ describe("parseShopee", () => {
     expect(row.raw).toEqual({ lists: { terlaris: { value: "148,5RB", ranks: { Semua: 3 } }, "terlaris@live": { value: "900", ranks: { Semua: 1 } } } });
     const [liveOnly] = parseShopee([shopee({ channel: "live", sold: "900" })], ctx).rows;
     expect(liveOnly.sold_month_est).toBeNull();
+  });
+
+  it("reads the leaderboard's figures", () => {
+    expect(parseShopeeCount("8,9RB")).toBe(8_900);
+    expect(parseShopeeCount("148,5RB")).toBe(148_500);
+    expect(parseShopeeCount("1,2JT")).toBe(1_200_000);
+    expect(parseShopeeCount("950")).toBe(950);
+    expect(parseShopeeCount(null)).toBe(0);
   });
 
   it("splits prices the way the dashboard's filter does", () => {

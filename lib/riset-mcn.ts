@@ -111,6 +111,14 @@ export function inPriceRange(price: number | null, key: PriceRange): boolean {
   return price !== null && price > range.above && price <= range.upTo;
 }
 
+/** A leaderboard figure as Shopee words it: "8,9RB" -> 8900, "1,2JT" -> 1200000. */
+export function parseShopeeCount(text: string | null | undefined): number {
+  const match = text?.trim().match(/^([\d.]+(?:,\d+)?)\s*(RB|JT)?\+?$/i);
+  if (!match) return 0;
+  const unit = match[2]?.toUpperCase();
+  return Math.round(Number(match[1].replace(/\./g, "").replace(",", ".")) * (unit === "JT" ? 1_000_000 : unit === "RB" ? 1_000 : 1));
+}
+
 /** A tab, or a tab under one Shopee platform ("terlaris@live"). */
 export type McnListKey = McnList | `${McnList}@${Exclude<ShopeeChannel, "">}`;
 export const listKey = (list: McnList, channel: ShopeeChannel = ""): McnListKey => (channel ? `${list}@${channel}` : list);

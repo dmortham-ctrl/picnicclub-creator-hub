@@ -6,7 +6,7 @@ import { SORTS, pageWindow, sortProducts, type SortKey } from "./filters";
 import { ProductCard, ProductRow } from "./product-card";
 import { ProductDetail } from "./product-detail";
 import { downloadCsv, productsToCsv } from "./format";
-import { MCN_PLATFORMS, PRICE_RANGES, SHOPEE_CHANNELS, inPriceRange, listKey, mcnPlatform, rankOf, type McnList, type McnPlatform, type PriceRange, type ShopeeChannel } from "@/lib/riset-mcn";
+import { MCN_PLATFORMS, PRICE_RANGES, SHOPEE_CHANNELS, inPriceRange, listKey, mcnPlatform, parseShopeeCount, rankOf, type McnList, type McnPlatform, type PriceRange, type ShopeeChannel } from "@/lib/riset-mcn";
 import { RISET_NICHE_ENABLED } from "@/lib/features";
 
 const PAGE_SIZE = 24;
@@ -55,18 +55,23 @@ export function ProductList() {
     setCategory(next.categories[0]);
   }, []);
 
+  // A price range would leave little of the overall top 100, so it looks through every category's ranking instead.
+  const pooled = price !== "" && category === "Semua" && !onlyWatch;
+
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
     const matches = products.filter((product) => {
       if (product.platform !== platform) return false;
-      if (onlyWatch ? !watch.has(product.id) : rankOf(product, shownList, category) === undefined) return false;
+      if (onlyWatch ? !watch.has(product.id) : pooled ? !product.lists?.[shownList] : rankOf(product, shownList, category) === undefined) return false;
       if (!inPriceRange(product.price_idr, price)) return false;
       return !term || `${product.title} ${product.shop_name ?? ""}`.toLowerCase().includes(term);
     });
     if (sort !== "rank") return sortProducts(matches, sort);
+    // Ranks from different categories cannot be compared; the sales figure behind them can.
+    if (pooled) return [...matches].sort((a, b) => parseShopeeCount(b.lists?.[shownList]?.value) - parseShopeeCount(a.lists?.[shownList]?.value));
     const position = (product: Product) => rankOf(product, shownList, category) ?? Number.MAX_SAFE_INTEGER;
     return [...matches].sort((a, b) => position(a) - position(b));
-  }, [products, platform, shownList, category, price, search, onlyWatch, watch, sort]);
+  }, [products, platform, shownList, category, price, pooled, search, onlyWatch, watch, sort]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages - 1);
@@ -153,7 +158,7 @@ export function ProductList() {
         </div>
       </section>
 
-      <p className="th-count">{loading ? "Memuat..." : `${filtered.length} produk`}</p>
+      <p className="th-count">{loading ? "Memuat..." : `${filtered.length} produk${pooled ? " dari semua kategori pada rentang harga ini" : ""}`}</p>
       {!loading && filtered.length === 0 && (
         <p className="th-empty">{products.some((product) => product.platform === platform && product.lists) ? "Tidak ada produk yang cocok di daftar ini." : `Belum ada data dari dashboard MCN ${mcnPlatform(platform).label}.`}</p>
       )}
