@@ -48,23 +48,20 @@ export function timeAgo(iso: string, now = new Date()): string {
   return `${Math.round(hours / 24)} hari lalu`;
 }
 
+/** What the seller pays the affiliate, in percent and in rupiah per item sold. */
+export const commissionText = (p: Product) => (p.commission_percent ? `${String(p.commission_percent).replace(".", ",")}%` : "–");
+export const commissionPerSale = (p: Product): number | null => (p.price_idr === null || !p.commission_percent ? null : (p.price_idr * p.commission_percent) / 100);
+
 const CSV_COLUMNS: [string, (p: Product) => string | number | null][] = [
-  ["Platform", (p) => platformName(p.platform)],
   ["Judul", (p) => p.title],
   ["Kategori", (p) => p.category],
   ["Toko", (p) => p.shop_name],
   ["Harga (Rp)", (p) => p.price_idr],
-  ["Harga asli (Rp)", (p) => p.original_price_idr],
-  ["Terjual (per bulan bila ada, selain itu total)", (p) => salesOf(p).sold],
-  ["Jenis angka terjual", (p) => (salesOf(p).monthly ? "per bulan" : "total")],
-  ["Omzet (estimasi, Rp)", (p) => salesOf(p).revenue],
-  ["Pertumbuhan (%)", (p) => p.growth_percent],
-  ["Rating", (p) => p.rating],
-  ["Skor potensi", (p) => p.breakout_score],
-  ["Baru Meledak", (p) => (p.is_breakout ? "ya" : "")],
-  ["Siap Affiliate", (p) => (p.is_sweet_spot ? "ya" : "")],
-  ["Pesaing Sepi", (p) => (p.is_low_competition ? "ya" : "")],
-  ["Waspada", (p) => p.risk_reason ?? ""],
+  ["Terjual per bulan", (p) => p.lists?.bestsellers?.value ?? null],
+  ["Ulasan positif", (p) => p.lists?.toprated?.value ?? null],
+  ["Terjual 7 hari", (p) => p.lists?.trending?.value ?? null],
+  ["Komisi (%)", (p) => p.commission_percent],
+  ["Komisi per penjualan (Rp)", (p) => commissionPerSale(p)],
   ["Link produk", (p) => (p.product_url ? productLink(p.product_url, p.title).href : null)],
 ];
 

@@ -7,7 +7,7 @@ export default function RisetPage() {
     <>
       <div className="th-head">
         <h1>Riset Produk</h1>
-        <p>Jelajahi semua produk Shopee dan TikTok Shop. Terjual per bulan dan omzet adalah <strong>estimasi</strong>, bukan laporan resmi.</p>
+        <p>Peringkat produk TikTok Shop dari dashboard MCN, dengan komisinya. Angka berlaku saat data terakhir diambil.</p>
       </div>
       <ProductList />
     </>

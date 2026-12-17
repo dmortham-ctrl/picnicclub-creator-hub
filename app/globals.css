@@ -1072,4 +1072,6 @@ textarea.th-input { resize: vertical; }
   .th-top header div { width: 100%; }
   .th-top header select { flex: 1; min-width: 0; }
 }
+.th-three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 20px; }
+.th-three > * { min-width: 0; }
 

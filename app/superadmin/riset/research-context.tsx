@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { supabase } from "@/lib/supabase";
-import { MCN_SOURCE } from "@/lib/riset-mcn";
+import { currentSnapshot, type McnLists } from "@/lib/riset-mcn";
 import { campaignIsNear, daysUntil, type Campaign, type Platform } from "@/lib/research";
 
 export type Product = {
@@ -35,13 +35,15 @@ export type Product = {
   risk_reason: string | null;
   source: string;
   last_scraped_at: string;
+  /** Standing in the MCN dashboard rankings; null for rows from the earlier scrapers. */
+  lists?: McnLists | null;
 };
 
 export type Niche = { id: string; term: string };
 export type ImportLog = { id: string; source: string; platform: string; period: string | null; rows_in: number; rows_saved: number; note: string | null; created_at: string };
 
 const COLUMNS =
-  "id,platform,title,category,image_url,product_url,shop_name,location,price_idr,original_price_idr,rating,review_count,period,sold_period,sold_month_est,revenue_month_est_idr,growth_percent,commission_percent,launch_date,breakout_score,is_breakout,is_sweet_spot,competitor_shops,is_low_competition,seasonal_tag,is_risky,risk_reason,source,last_scraped_at";
+  "id,platform,title,category,image_url,product_url,shop_name,location,price_idr,original_price_idr,rating,review_count,period,sold_period,sold_month_est,revenue_month_est_idr,growth_percent,commission_percent,launch_date,breakout_score,is_breakout,is_sweet_spot,competitor_shops,is_low_competition,seasonal_tag,is_risky,risk_reason,source,last_scraped_at,lists:raw->lists";
 
 type ResearchState = {
   status: "loading" | "denied" | "ready";
@@ -81,7 +83,7 @@ export function ResearchProvider({ children }: { children: ReactNode }) {
   const [denial, setDenial] = useState("");
   const [userId, setUserId] = useState<string | null>(null);
   const [displayName, setDisplayName] = useState("admin");
-  const [products, setProducts] = useState<Product[]>([]);
+  const [stored, setProducts] = useState<Product[]>([]);
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [watch, setWatch] = useState<Set<string>>(new Set());
   const [niches, setNiches] = useState<Niche[]>([]);
@@ -104,10 +106,7 @@ export function ResearchProvider({ children }: { children: ReactNode }) {
       all.push(...((data as Product[]) ?? []));
       if (!data || data.length < 1000) break;
     }
-    // Once the MCN dashboard has delivered, TikTok Shop shows only its figures: older scraped rows carry lifetime
-    // totals that would outrank every monthly number. They stay in the database.
-    const fromDashboard = all.some((row) => row.source === MCN_SOURCE);
-    setProducts(fromDashboard ? all.filter((row) => row.platform !== "tiktok" || row.source === MCN_SOURCE) : all);
+    setProducts(all);
     const [campaignRows, watchRows, nicheRows, importRows] = await Promise.all([
       client.from("research_campaigns").select("key,name,starts_on,peak_on,ends_on,keywords").order("sort_order"),
       client.from("research_watchlist").select("product_id"),
@@ -146,6 +145,7 @@ export function ResearchProvider({ children }: { children: ReactNode }) {
     });
   }, [reload]);
 
+  const products = useMemo(() => currentSnapshot(stored, watch), [stored, watch]);
   const nearKeys = useMemo(() => new Set(campaigns.filter((campaign) => campaignIsNear(campaign, now)).map((campaign) => campaign.key)), [campaigns, now]);
   const campaignName = useMemo(() => Object.fromEntries(campaigns.map((campaign) => [campaign.key, campaign.name])), [campaigns]);
   const nextCampaignDays = useMemo(() => {

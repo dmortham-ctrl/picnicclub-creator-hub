@@ -1,5 +1,5 @@
 // Runs in the browser on TikTok Shop Partner Center > Affiliate products > Product rankings (signed in as the MCN).
-// It reads the ranking tables that are on screen (Bestsellers = monthly sales, Trending = last 7 days), for every
+// It reads the three ranking tabs (Bestsellers = monthly sales, Top-rated = positive ratings, Trending = 7 days), for every
 // category tab and page, then offers a button that opens picnicclub.id and hands the rows to the import page.
 // It only switches tabs and pages: it never presses "Add" or "Contact", and copies no shop contact details.
 (() => {
@@ -36,7 +36,7 @@
   }
 
   async function run() {
-    for (const [list, tab, heading] of [["bestsellers", "Bestsellers", "Monthly sales"], ["trending", "Trending", "7-day sales"]]) {
+    for (const [list, tab, heading] of [["bestsellers", "Bestsellers", "Monthly sales"], ["toprated", "Top-rated", "Positive ratings"], ["trending", "Trending", "7-day sales"]]) {
       let before = signature();
       leaf(tab)?.click();
       await settle(before);
@@ -65,6 +65,7 @@
               price: r.price?.format_price ?? null,
               sales: r.metrics ?? null,
               list,
+              rank: r.rank ?? null,
               rate: r.commission_rate ?? null,
               shop: r.shop_info?.shop_name ?? null,
               shopId: r.shop_info?.seller_id ?? null,

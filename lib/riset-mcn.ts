@@ -9,14 +9,57 @@ import { isJunkListing, rescore, topCategory, type ImportContext, type ResearchR
 
 export const MCN_SOURCE = "tiktok-partner-center";
 
+/** The three ranking tabs of the dashboard, under the dashboard's own names. */
+export type McnList = "bestsellers" | "toprated" | "trending";
+export const MCN_TABS: { key: McnList; label: string; icon: string; metric: string }[] = [
+  { key: "bestsellers", label: "Bestsellers", icon: "🔥", metric: "Terjual per bulan" },
+  { key: "toprated", label: "Top-rated", icon: "👍", metric: "Ulasan positif" },
+  { key: "trending", label: "Trending", icon: "📈", metric: "Terjual 7 hari" },
+];
+
+/** The dashboard's category row, in its order and wording. */
+export const MCN_CATEGORIES = [
+  "All",
+  "Beauty & Personal Care",
+  "Womenswear & Underwear",
+  "Modest Fashion",
+  "Menswear & Underwear",
+  "Food & Beverages",
+  "Home Supplies",
+  "Baby & Maternity",
+  "Phones & Electronics",
+  "Kitchenware",
+  "Luggage & Bags",
+];
+
+/** A product's standing in one tab: the figure the dashboard shows, and its rank in each category it appears in. */
+export type McnRanking = { value: string | null; ranks: Record<string, number> };
+export type McnLists = Partial<Record<McnList, McnRanking>>;
+
+export const rankOf = (product: { lists?: McnLists | null }, list: McnList, category: string): number | undefined => product.lists?.[list]?.ranks[category];
+
+/**
+ * A ranking is a snapshot: once the dashboard has delivered, only the newest delivery is shown (plus anything the
+ * admin saved, without its old rank). Rows from the earlier scrapers stay in the database, hidden.
+ */
+export function currentSnapshot<T extends { id: string; source: string; last_scraped_at: string; lists?: McnLists | null }>(rows: T[], saved: Set<string>): T[] {
+  let latest = "";
+  for (const row of rows) if (row.source === MCN_SOURCE && row.last_scraped_at > latest) latest = row.last_scraped_at;
+  if (!latest) return rows;
+  return rows
+    .filter((row) => row.source === MCN_SOURCE && (row.last_scraped_at === latest || saved.has(row.id)))
+    .map((row) => (row.last_scraped_at === latest ? row : { ...row, lists: null }));
+}
+
 /** One line of a ranking table, as the dashboard writes it. */
 export type McnItem = {
   id: string;
   title: string;
   image: string | null;
   price: string | null; // "Rp87.407"
-  sales: string | null; // "102.3K"
-  list: "bestsellers" | "trending"; // monthly sales, or the last 7 days
+  sales: string | null; // the tab's figure: "102.3K" sold, or "92.5%" positive on Top-rated
+  list: McnList;
+  rank: number | null;
   rate: string | null; // hundredths of a percent: "800" = 8%
   shop: string | null;
   shopId: string | null;
@@ -83,34 +126,35 @@ function category(title: string, tab: string | null): string | null {
   return fromTitle && topCategory(fromTitle) === fromTab ? fromTitle : fromTab;
 }
 
-/** One row per product: monthly sales when it is a bestseller, the last 7 days (scaled to a month) otherwise. */
+/** One row per product, carrying its standing in every tab and category where the dashboard listed it. */
 export function parseMcn(items: McnItem[], ctx: ImportContext): { rows: ResearchRow[]; skipped: number } {
-  const byId = new Map<string, { monthly?: McnItem; weekly?: McnItem; tab: string | null }>();
+  const byId = new Map<string, { item: McnItem; lists: McnLists; tab: string | null }>();
   let skipped = 0;
   for (const item of items) {
-    if (!/^1\d{18}$/.test(item?.id ?? "") || !item.title?.trim()) {
+    if (!/^1\d{18}$/.test(item?.id ?? "") || !item.title?.trim() || !MCN_TABS.some((tab) => tab.key === item.list)) {
       skipped += 1;
       continue;
     }
-    const entry = byId.get(item.id) ?? { tab: null };
-    if (item.list === "bestsellers") entry.monthly ??= item;
-    else entry.weekly ??= item;
-    if (item.category && item.category !== "All") entry.tab = item.category;
+    const entry = byId.get(item.id) ?? { item, lists: {}, tab: null };
+    const ranking = (entry.lists[item.list] ??= { value: item.sales, ranks: {} });
+    const name = item.category ?? "All";
+    if (item.rank !== null) ranking.ranks[name] ??= item.rank;
+    if (name !== "All") entry.tab ??= name;
     byId.set(item.id, entry);
   }
 
   const now = ctx.now ?? new Date();
   const rows: ResearchRow[] = [];
   for (const [id, entry] of byId) {
-    const item = (entry.monthly ?? entry.weekly)!;
+    const { item, lists } = entry;
     const title = item.title.trim();
     const price = parseRupiah(item.price);
     if (isJunkListing(title, price)) {
       skipped += 1;
       continue;
     }
-    const monthly = parseCount(entry.monthly?.sales ?? null);
-    const weekly = parseCount(entry.weekly?.sales ?? null);
+    const monthly = parseCount(lists.bestsellers?.value ?? null);
+    const weekly = parseCount(lists.trending?.value ?? null);
     const sold = monthly ?? weekly;
     const perMonth = monthly ?? (weekly === null ? null : Math.round((weekly * 30) / 7));
     // How much faster this week sells than the month as a whole. Needs both lists.
@@ -131,7 +175,7 @@ export function parseMcn(items: McnItem[], ctx: ImportContext): { rows: Research
         original_price_idr: null,
         rating: null,
         review_count: null,
-        period: monthly !== null ? "last30Day" : "last7Day",
+        period: monthly !== null ? "last30Day" : weekly !== null ? "last7Day" : null,
         sold_period: sold,
         sold_month_est: perMonth,
         revenue_month_est_idr: price === null || perMonth === null ? null : Math.round(price * perMonth),
@@ -139,7 +183,7 @@ export function parseMcn(items: McnItem[], ctx: ImportContext): { rows: Research
         commission_percent: Number.isFinite(rate) && rate > 0 ? rate / 100 : null,
         launch_date: null,
         source: MCN_SOURCE,
-        raw: { monthly: entry.monthly?.sales ?? null, weekly: entry.weekly?.sales ?? null, tab: entry.tab },
+        raw: { lists },
         last_scraped_at: now.toISOString(),
       },
       { units: sold, revenue: null, avg: null },

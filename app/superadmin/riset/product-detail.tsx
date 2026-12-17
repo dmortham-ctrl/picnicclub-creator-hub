@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import type { Product } from "./research-context";
-import { ProductButton, Tags } from "./product-card";
-import { countShort, leafCategory, platformName, rupiah, rupiahShort, salesOf, timeAgo } from "./format";
+import { ProductButton } from "./product-card";
+import { MCN_TABS } from "@/lib/riset-mcn";
+import { commissionPerSale, commissionText, leafCategory, platformName, rupiah, rupiahShort, salesOf, timeAgo } from "./format";
 
 type Snapshot = { scraped_at: string; price_idr: number | null; sold_period: number | null; revenue_month_est_idr: number | null };
 
@@ -22,7 +23,7 @@ function Sparkline({ values }: { values: number[] }) {
   );
 }
 
-export function ProductDetail({ product, saved, campaignName, onSave, onClose }: { product: Product; saved: boolean; campaignName: Record<string, string>; onSave: (p: Product) => void; onClose: () => void }) {
+export function ProductDetail({ product, saved, onSave, onClose }: { product: Product; saved: boolean; onSave: (p: Product) => void; onClose: () => void }) {
   const [history, setHistory] = useState<Snapshot[] | null>(null);
 
   useEffect(() => {
@@ -55,22 +56,23 @@ export function ProductDetail({ product, saved, campaignName, onSave, onClose }:
           <div>
             <p className="th-eyebrow">{platformName(product.platform)}{leafCategory(product.category) ? ` · ${leafCategory(product.category)}` : ""}</p>
             <h2>{product.title}</h2>
-            <Tags product={product} campaignName={campaignName} />
           </div>
         </div>
         <dl className="th-detail-grid">
           <div><dt>Harga</dt><dd>{rupiah(product.price_idr)}</dd></div>
-          <div><dt>{sales.monthly ? "Terjual per bulan (est)" : "Terjual total"}</dt><dd>{sales.text.replace(/^\+/, "")}</dd></div>
-          <div><dt>{sales.monthly ? "Omzet per bulan (est)" : "Omzet total (est)"}</dt><dd>{rupiahShort(sales.revenue)}</dd></div>
-          <div><dt>Pertumbuhan</dt><dd>{product.growth_percent === null ? "–" : `${product.growth_percent >= 0 ? "+" : ""}${Math.round(product.growth_percent)}%`}</dd></div>
-          <div><dt>Skor potensi</dt><dd>{product.breakout_score}</dd></div>
-          <div><dt>Rating</dt><dd>{product.rating ?? "–"}</dd></div>
-          <div><dt>Komisi affiliate</dt><dd>{product.commission_percent ? `${product.commission_percent}%` : "–"}</dd></div>
-          <div><dt>Toko</dt><dd>{product.shop_name ?? product.location ?? "–"}</dd></div>
-          <div><dt>Mulai dijual</dt><dd>{product.launch_date ?? "–"}</dd></div>
-          <div><dt>Penjual serupa</dt><dd>{product.competitor_shops ?? "–"}</dd></div>
+          <div><dt>Komisi affiliate</dt><dd>{commissionText(product)}</dd></div>
+          <div><dt>Komisi per penjualan</dt><dd>{rupiah(commissionPerSale(product))}</dd></div>
+          {MCN_TABS.map((tab) => (
+            <div key={tab.key}><dt>{tab.metric}</dt><dd>{product.lists?.[tab.key]?.value ?? "–"}</dd></div>
+          ))}
+          <div><dt>Omzet per bulan (est)</dt><dd>{rupiahShort(sales.monthly ? sales.revenue : null)}</dd></div>
+          <div><dt>Toko</dt><dd>{product.shop_name ?? "–"}</dd></div>
         </dl>
-        {product.is_risky && <p className="th-callout is-risk">Waspada: {product.risk_reason}</p>}
+        {MCN_TABS.some((tab) => product.lists?.[tab.key]) && (
+          <p className="th-muted">
+            Peringkat: {MCN_TABS.flatMap((tab) => Object.entries(product.lists?.[tab.key]?.ranks ?? {}).map(([name, rank]) => `#${rank} ${tab.label} (${name})`)).join(" · ")}
+          </p>
+        )}
         <h3 className="th-h3">{sales.monthly ? "Tren omzet" : "Tren terjual total"}</h3>
         {history === null ? <p className="th-muted">Memuat riwayat...</p> : <Sparkline values={series} />}
         <p className="th-muted">Terakhir diambil {timeAgo(product.last_scraped_at)} · sumber {product.source}</p>

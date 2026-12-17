@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MCN_SOURCE, parseCount, parseMcn, parseRupiah, type McnItem } from "@/lib/riset-mcn";
+import { MCN_SOURCE, currentSnapshot, parseCount, parseMcn, parseRupiah, type McnItem } from "@/lib/riset-mcn";
 
 const ctx = { usdToIdr: 16_000, campaigns: [], now: new Date("2026-12-17T00:00:00Z") };
 const item = (over: Partial<McnItem> = {}): McnItem => ({
@@ -9,6 +9,7 @@ const item = (over: Partial<McnItem> = {}): McnItem => ({
   price: "Rp87.407",
   sales: "102.3K",
   list: "bestsellers",
+  rank: 2,
   rate: "800",
   shop: "Maybelline Indonesia",
   shopId: "7494048773396071648",
@@ -56,5 +57,32 @@ describe("parseMcn", () => {
     const { rows, skipped } = parseMcn([item({ price: "Rp999.999" }), item({ id: "abc" })], ctx);
     expect(rows).toHaveLength(0);
     expect(skipped).toBe(2);
+  });
+});
+
+describe("rankings", () => {
+  it("keeps each tab's figure and the rank per category", () => {
+    const { rows } = parseMcn([item(), item({ category: "Beauty & Personal Care", rank: 1 }), item({ list: "toprated", sales: "92.5%", rank: 7 })], ctx);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].raw).toEqual({
+      lists: {
+        bestsellers: { value: "102.3K", ranks: { All: 2, "Beauty & Personal Care": 1 } },
+        toprated: { value: "92.5%", ranks: { All: 7 } },
+      },
+    });
+  });
+
+  it("has no sales figure for a product that is only top-rated", () => {
+    const [row] = parseMcn([item({ list: "toprated", sales: "92.5%" })], ctx).rows;
+    expect(row).toMatchObject({ sold_month_est: null, sold_period: null, period: null });
+  });
+
+  it("shows only the newest delivery, keeping saved products without their old rank", () => {
+    const row = (id: string, source: string, at: string) => ({ id, source, last_scraped_at: at, lists: { bestsellers: { value: "1", ranks: { All: 1 } } } });
+    const rows = [row("new", MCN_SOURCE, "2026-12-18"), row("old", MCN_SOURCE, "2026-12-17"), row("saved", MCN_SOURCE, "2026-12-17"), row("shopee", "apify", "2026-12-19")];
+    const shown = currentSnapshot(rows, new Set(["saved"]));
+    expect(shown.map((r) => r.id)).toEqual(["new", "saved"]);
+    expect(shown[1].lists).toBeNull();
+    expect(currentSnapshot([rows[3]], new Set())).toHaveLength(1);
   });
 });
