@@ -1039,3 +1039,17 @@ textarea.th-input { resize: vertical; }
 .stat-table td.n, .stat-table th:nth-child(n+3):not(:nth-child(6)) { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .stat-table a:hover { color: var(--orange); }
 .stat-none { color: var(--muted); }
+
+/* "Pasang di bio" card on the creator dashboard */
+.bio-cta { background: var(--paper); border: 1px solid var(--line); border-left: 4px solid var(--lime); padding: 18px; margin: 0 0 16px; }
+.bio-cta h2 { font-size: 18px; letter-spacing: -.03em; margin: 0 0 4px; }
+.bio-cta p { font-size: 13px; line-height: 1.6; color: var(--muted); margin: 0; }
+.bio-cta p.bio-cta-warn { color: var(--accent-text); margin-top: 10px; }
+.bio-cta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
+.bio-cta-address { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; user-select: all; font: 13px 'DM Mono', monospace; background: var(--cream); border: 1px solid var(--line); border-radius: 8px; padding: 11px 12px; }
+.bio-cta-row .button-dark { display: inline-flex; align-items: center; gap: 7px; }
+.bio-cta p.bio-cta-status { min-height: 1.6em; margin: 4px 0 2px; }
+.bio-cta details { border-top: 1px solid var(--line); padding: 10px 0 0; margin-top: 8px; }
+.bio-cta summary { cursor: pointer; font-size: 13px; font-weight: 700; }
+.bio-cta ol { padding-left: 20px; margin: 8px 0; display: grid; gap: 6px; font-size: 13px; line-height: 1.6; }
+

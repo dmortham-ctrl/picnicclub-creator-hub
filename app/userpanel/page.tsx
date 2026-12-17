@@ -14,6 +14,7 @@ import { AccountPanel } from "@/app/userpanel/account-panel";
 import { Menu, X, Eye, User, LayoutGrid, Palette, BarChart3, ExternalLink, LogOut, Share2, EyeOff, Globe, Link2 as LinkIconLucide, Sparkles, FileText, ShieldAlert, MessageSquareText, Radio, CalendarDays, Target, Wallet } from "lucide-react";
 import { ToolsPanel } from "@/app/userpanel/tools-panel";
 import { RatecardPanel } from "@/app/userpanel/ratecard-panel";
+import { BioLinkCard } from "@/app/userpanel/bio-link-card";
 import { SupportPanel } from "@/app/userpanel/support-panel";
 import { RATECARD_ENABLED } from "@/lib/features";
 
@@ -451,6 +452,10 @@ export default function UserPanelPage() {
               </>
             )}
           </div>
+          )}
+
+          {(section === "links" || section === "profile") && (
+            <BioLinkCard username={profile.username} published={profile.status === "published"} linkCount={links.length} />
           )}
 
           {section === "links" && (
