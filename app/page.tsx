@@ -21,14 +21,17 @@ import { TiktokIcon, ShopeeIcon } from "./components/brand-icons";
 
 export const revalidate = 3600;
 
+const SEO_TITLE = "Agency TikTok & MCN untuk Creator Affiliate | Picnic Club";
+const SEO_DESCRIPTION =
+  "Picnic Club, agency TikTok dan MCN di Indonesia untuk creator affiliate. Ada training, mentoring, sample produk, dan kolaborasi brand. Join sekarang.";
+
 export const metadata = {
-  title: "Picnic Club — More Than an Agency",
-  description:
-    "Rumah bagi para creator dan affiliator terbaik Indonesia. Komunitas creator commerce: training, mentoring, networking, dan kolaborasi brand.",
+  title: SEO_TITLE,
+  description: SEO_DESCRIPTION,
   alternates: { canonical: "/" },
   openGraph: {
-    title: "Picnic Club — More Than an Agency",
-    description: "Rumah bagi para creator dan affiliator terbaik Indonesia.",
+    title: SEO_TITLE,
+    description: SEO_DESCRIPTION,
     url: "/",
     type: "website",
   },
