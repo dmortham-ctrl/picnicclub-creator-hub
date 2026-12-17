@@ -363,6 +363,11 @@ body, body * { font-family: Poppins, sans-serif !important; }
 .legal .panel-back { color: var(--muted); text-decoration: none; }
 .legal code { font: 12px 'DM Mono', monospace; background: var(--paper); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; }
 .legal hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0 20px; }
+.article p, .article li { font-size: 16px; }
+.article h3 { font-size: 16px; letter-spacing: -.02em; margin: 22px 0 4px; }
+.article ol { padding-left: 22px; display: grid; gap: 8px; margin: 12px 0; }
+.article a.article-cta { display: inline-block; margin-top: 8px; color: var(--ink); text-decoration: none; }
+.article p.legal-contact { font-size: 13px; }
 .legal-figure { margin: 16px 0 8px; display: grid; gap: 14px; }
 .legal-figure img { width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); display: block; }
 .legal-figure figcaption { font-size: 12px; color: var(--muted); line-height: 1.6; }
