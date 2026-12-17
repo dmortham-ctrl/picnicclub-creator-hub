@@ -113,6 +113,15 @@ const shopee = (over: Partial<ShopeeItem> = {}): ShopeeItem => ({
   ...over,
 });
 
+describe("TikTok sub-categories", () => {
+  it("files their rankings under category/sub-category", () => {
+    const beauty = "Beauty & Personal Care";
+    const [row] = parseMcn([item({ category: beauty, rank: 4 }), item({ category: beauty, sub: "Makeup", rank: 1 })], ctx).rows;
+    expect(row.raw).toMatchObject({ lists: { bestsellers: { ranks: { [beauty]: 4, [`${beauty}/Makeup`]: 1 } } } });
+    expect(row.category).toContain("Kecantikan");
+  });
+});
+
 describe("parseShopee", () => {
   it("turns the two leaderboards into one row", () => {
     const { rows } = parseShopee([shopee(), shopee({ category: "Ibu & Bayi", rank: 1 }), shopee({ list: "naik", sold: "8913", value: "8,9RB", rank: 11 })], ctx);

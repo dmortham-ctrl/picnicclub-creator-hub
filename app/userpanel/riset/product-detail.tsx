@@ -51,7 +51,7 @@ export function ProductDetail({ product, saved, onSave, onClose }: { product: Pr
   // Every ranking the product is in: each tab, then (Shopee) each platform of that tab.
   const rankings = tabs.flatMap((tab) =>
     (product.platform === "shopee" ? SHOPEE_CHANNELS : SHOPEE_CHANNELS.slice(0, 1)).flatMap((channel) =>
-      Object.entries(product.lists?.[listKey(tab.key, channel.key)]?.ranks ?? {}).map(([name, rank]) => `#${rank} ${tab.label} (${channel.key ? `${channel.label}, ` : ""}${name})`),
+      Object.entries(product.lists?.[listKey(tab.key, channel.key)]?.ranks ?? {}).map(([name, rank]) => `#${rank} ${tab.label} (${channel.key ? `${channel.label}, ` : ""}${name.replace("/", " › ")})`),
     ),
   );
 

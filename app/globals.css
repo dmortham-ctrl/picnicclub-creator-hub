@@ -836,6 +836,7 @@ body { overflow-x: clip; }
 .th-chips button span, .th-cats button span { color: var(--muted); margin-left: 3px; font-weight: 700; }
 .th-cats button { font-size: 12px; padding: 5px 12px; }
 .th-cats .th-label { margin: 0; flex: none; min-width: 68px; }
+.th-subcats { background: var(--th-indigo-soft); border-radius: 14px; padding: 8px 10px; }
 .th-cats button.empty { color: var(--muted); opacity: .6; }
 .th-subcats { padding-left: 12px; border-left: 3px solid var(--th-indigo-soft); }
 .th-subcats button { font-size: 11.5px; padding: 4px 11px; background: transparent; }

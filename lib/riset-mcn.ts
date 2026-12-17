@@ -78,6 +78,23 @@ export const SHOPEE_CATEGORIES = [
   "Alat Tulis",
 ];
 
+/** The sub-categories each TikTok category opens into, as its dashboard lists them ("All" is the category itself). */
+export const MCN_SUBCATEGORIES: Record<string, string[]> = {
+  "Beauty & Personal Care": ["Personal Care Appliances", "Hand & Foot Care", "Skincare", "Bath & Body Care", "Haircare & Styling", "Makeup", "Men's Care", "Nasal & Oral Care", "Eye & Ear Care", "Feminine Care"],
+  "Womenswear & Underwear": ["Women's Tops", "Women's Bottoms", "Women's Dresses", "Women's Sleepwear & Loungewear", "Women's Underwear", "Women's Suits & Sets", "Women's Special Clothing"],
+  "Modest Fashion": ["Outerwear", "Hijabs", "Women's Islamic Clothing", "Prayer Attire & Equipment", "Islamic Accessories", "Kids' Islamic Clothing", "Men's Islamic Clothing"],
+  "Menswear & Underwear": ["Men's Bottoms", "Men's Tops"],
+  "Food & Beverages": ["Snacks", "Drinks", "Pantry Food"],
+  "Home Supplies": ["Home Decor", "Home Organizers", "Bathroom Supplies", "Miscellaneous Home", "Festive & Party Supplies"],
+  "Baby & Maternity": ["Baby Clothing & Shoes", "Baby Care & Health", "Baby Toys", "Baby Travel Gear", "Nursing & Feeding"],
+  "Phones & Electronics": ["Phones & Tablets", "Audio & Video", "Mobile Phone Accessories", "Smart & Wearable Devices"],
+  Kitchenware: ["Cutlery & Tableware", "Kitchen Utensils & Gadgets", "Drinkware", "Cookware", "Bakeware", "Kitchen Knives", "Tea & Coffeeware"],
+  "Luggage & Bags": ["Women's Bags", "Luggage & Travel Bags", "Men's Bags", "Functional Bags"],
+};
+
+/** The key a ranking is filed under: the category, or "category/sub-category". */
+export const categoryKey = (category: string, sub?: string | null) => (sub ? `${category}/${sub}` : category);
+
 export const MCN_PLATFORMS: { key: McnPlatform; label: string; source: string; tabs: McnTab[]; categories: string[]; commission: string; perSale: string }[] = [
   { key: "tiktok", label: "TikTok Shop", source: MCN_SOURCE, tabs: MCN_TABS, categories: MCN_CATEGORIES, commission: "Komisi affiliate", perSale: "Komisi per penjualan" },
   // Shopee states a ceiling ("Komisi hingga"), not the rate every sale earns.
@@ -164,6 +181,7 @@ export type McnItem = {
   shop: string | null;
   shopId: string | null;
   category: string | null; // the ranking's category tab, "All" for the overall list
+  sub?: string | null; // the sub-category picked under it, if any
 };
 
 /** The dashboard's English category tabs, in our own category names. */
@@ -238,7 +256,7 @@ export function parseMcn(items: McnItem[], ctx: ImportContext): { rows: Research
     const entry = byId.get(item.id) ?? { item, lists: {}, tab: null };
     const ranking = (entry.lists[item.list] ??= { value: item.sales, ranks: {} });
     const name = item.category ?? "All";
-    if (item.rank !== null) ranking.ranks[name] ??= item.rank;
+    if (item.rank !== null) ranking.ranks[categoryKey(name, item.sub)] ??= item.rank;
     if (name !== "All") entry.tab ??= name;
     byId.set(item.id, entry);
   }
