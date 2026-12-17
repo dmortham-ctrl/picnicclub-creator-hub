@@ -5,6 +5,7 @@ import { MinisiteBlocks } from "@/app/components/minisite-blocks";
 import { SocialIcon } from "@/app/components/social-icons";
 import { isHexColor } from "@/lib/themes";
 import type { BlockContent, BlockType } from "@/lib/types";
+import { TrackedLink } from "./analytics";
 
 export type MinisiteProfile = {
   username: string;
@@ -126,7 +127,13 @@ export function MinisiteView({
             Explore more creators ↗
           </Link>
         )}
-        <div className="bio-footer">Part of the Picnic Club community ↗</div>
+        {interactive ? (
+          <TrackedLink ctaKey="creator_page_join" href="/join" className="bio-footer">
+            Part of the Picnic Club community ↗
+          </TrackedLink>
+        ) : (
+          <div className="bio-footer">Part of the Picnic Club community ↗</div>
+        )}
       </div>
 
       {waFloat &&

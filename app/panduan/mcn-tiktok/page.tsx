@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SiteNav } from "../../components/site-nav";
 import { SiteFooter } from "../../components/site-footer";
+import { TrackedLink, TrackView } from "../../components/analytics";
 import { JsonLd, SITE_URL } from "../../components/json-ld";
 
 const PATH = "/panduan/mcn-tiktok";
@@ -37,6 +38,7 @@ export default function McnTiktokPage() {
   return (
     <main className="legal-page">
       <JsonLd data={articleLd} />
+      <TrackView />
       <SiteNav />
       <article className="legal article">
         <div className="eyebrow">Panduan Picnic Club</div>
@@ -128,7 +130,7 @@ export default function McnTiktokPage() {
           <li>Mau belajar, konsisten, dan mematuhi kebijakan platform</li>
         </ul>
         <p>
-          <Link href="/join" className="button-lime article-cta">Daftar Join Agency TikTok Picnic Club</Link>
+          <TrackedLink ctaKey="guide_join_tiktok" href="/join" className="button-lime article-cta">Daftar Join Agency TikTok Picnic Club</TrackedLink>
         </p>
 
         <h2>Pertanyaan yang Sering Ditanyakan</h2>

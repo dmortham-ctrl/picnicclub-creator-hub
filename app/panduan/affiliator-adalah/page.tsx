@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SiteNav } from "../../components/site-nav";
 import { SiteFooter } from "../../components/site-footer";
+import { TrackedLink, TrackView } from "../../components/analytics";
 import { JsonLd, SITE_URL } from "../../components/json-ld";
 
 const PATH = "/panduan/affiliator-adalah";
@@ -38,6 +39,7 @@ export default function AffiliatorAdalahPage() {
   return (
     <main className="legal-page">
       <JsonLd data={articleLd} />
+      <TrackView />
       <SiteNav />
       <article className="legal article">
         <div className="eyebrow">Panduan Picnic Club</div>
@@ -122,8 +124,8 @@ export default function AffiliatorAdalahPage() {
           followers dan GMV minimal Rp1.000.000.
         </p>
         <p className="article-ctas">
-          <Link href="/join" className="button-lime article-cta">Join Agency TikTok</Link>
-          <Link href="/join-shopee" className="button-lime article-cta">Join Agency Shopee</Link>
+          <TrackedLink ctaKey="guide_join_tiktok" href="/join" className="button-lime article-cta">Join Agency TikTok</TrackedLink>
+          <TrackedLink ctaKey="guide_join_shopee" href="/join-shopee" className="button-lime article-cta">Join Agency Shopee</TrackedLink>
         </p>
 
         <h2>Pertanyaan yang Sering Ditanyakan</h2>
