@@ -149,7 +149,9 @@ export function parseMcn(items: McnItem[], ctx: ImportContext): { rows: Research
     const { item, lists } = entry;
     const title = item.title.trim();
     const price = parseRupiah(item.price);
-    if (isJunkListing(title, price)) {
+    // Bestsellers often advertise a bait price under Rp1.000, which is still a real product on the dashboard.
+    // Titles that say it is not for sale, free gifts and the 999999 placeholder are dropped as before.
+    if (isJunkListing(title, price !== null && price < 1000 ? null : price)) {
       skipped += 1;
       continue;
     }

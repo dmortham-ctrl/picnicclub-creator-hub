@@ -86,3 +86,11 @@ describe("rankings", () => {
     expect(currentSnapshot([rows[3]], new Set())).toHaveLength(1);
   });
 });
+
+describe("bait prices", () => {
+  it("keeps a bestseller listed under Rp1.000 but drops placeholders", () => {
+    const rows = parseMcn([item({ price: "Rp100" }), item({ id: "1729383306180430999", price: "Rp999.999" }), item({ id: "1729383306180430998", title: "Paket alat kuku jangan dibeli" })], ctx);
+    expect(rows.rows.map((row) => row.price_idr)).toEqual([100]);
+    expect(rows.skipped).toBe(2);
+  });
+});
