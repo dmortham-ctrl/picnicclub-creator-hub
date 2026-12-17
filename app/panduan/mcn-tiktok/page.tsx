@@ -52,6 +52,9 @@ export default function McnTiktokPage() {
           Buat kamu yang jualan lewat konten dan LIVE di TikTok Shop, MCN bisa jadi teman bertumbuh. Sebelum gabung,
           pahami dulu cara kerjanya.
         </p>
+        <p>
+          Belum jadi affiliator? Baca dulu <Link href="/panduan/cara-daftar-affiliate-tiktok">cara daftar affiliate TikTok</Link>.
+        </p>
 
         <h2>Apa Saja Manfaat Gabung MCN TikTok?</h2>
         <p>Dukungan tiap MCN berbeda, tetapi umumnya berupa:</p>
