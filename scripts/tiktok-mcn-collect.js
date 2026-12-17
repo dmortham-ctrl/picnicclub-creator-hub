@@ -106,8 +106,11 @@
     for (const [list, tab, heading] of LISTS) {
       const button = find(tab, 2);
       if (button) await press(button);
+      // The tab's pane slides in and can take a while; its column heading tells when it is there.
+      const shownHeading = () => all("thead th")[2]?.textContent.trim();
+      for (let i = 0; i < 80 && shownHeading() !== heading; i++) await sleep(250);
       await sleep(800);
-      if (all("thead th")[2]?.textContent.trim() !== heading) { state.log.push(`${tab}: kolom tidak cocok, dilewati`); continue; }
+      if (shownHeading() !== heading) { state.log.push(`${tab}: kolom tidak cocok, dilewati`); continue; }
       for (let index = 0; index < CATEGORIES.length; index++) {
         const category = CATEGORIES[index];
         if (!categoryRow()[index]) { state.log.push(`${list}|${category}: tombol tidak terlihat`); continue; }
