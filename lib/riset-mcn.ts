@@ -95,7 +95,7 @@ export const SHOPEE_CHANNELS = [
 ] as const;
 export type ShopeeChannel = (typeof SHOPEE_CHANNELS)[number]["key"];
 
-/** Its "Harga" filter. The panel applies it to the products in the ranking on screen. */
+/** Its "Harga" filter, offered for TikTok Shop too. The panel applies it to the ranked products it has. */
 export const PRICE_RANGES = [
   { key: "", label: "Semua", above: 0, upTo: Infinity },
   { key: "0-75", label: "0 - 75RB", above: 0, upTo: 75_000 },
@@ -117,6 +117,13 @@ export function parseShopeeCount(text: string | null | undefined): number {
   if (!match) return 0;
   const unit = match[2]?.toUpperCase();
   return Math.round(Number(match[1].replace(/\./g, "").replace(",", ".")) * (unit === "JT" ? 1_000_000 : unit === "RB" ? 1_000 : 1));
+}
+
+/** The figure of a ranking as a number, to order products from different category rankings. */
+export function rankingFigure(platform: McnPlatform, text: string | null | undefined): number {
+  if (platform === "shopee") return parseShopeeCount(text);
+  // TikTok writes "102.3K" sold, or "92.5%" positive on Top-rated.
+  return parseCount(text ?? null) ?? (Number.parseFloat(text ?? "") || 0);
 }
 
 /** A tab, or a tab under one Shopee platform ("terlaris@live"). */

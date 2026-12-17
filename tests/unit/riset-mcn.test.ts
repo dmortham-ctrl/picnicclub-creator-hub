@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MCN_SOURCE, SHOPEE_SOURCE, currentSnapshot, inPriceRange, parseCount, parseMcn, parseRupiah, parseShopee, parseShopeeCount, type McnItem, type ShopeeItem } from "@/lib/riset-mcn";
+import { MCN_SOURCE, SHOPEE_SOURCE, currentSnapshot, inPriceRange, parseCount, parseMcn, parseRupiah, parseShopee, parseShopeeCount, rankingFigure, type McnItem, type ShopeeItem } from "@/lib/riset-mcn";
 
 const ctx = { usdToIdr: 16_000, campaigns: [], now: new Date("2026-12-17T00:00:00Z") };
 const item = (over: Partial<McnItem> = {}): McnItem => ({
@@ -146,6 +146,13 @@ describe("parseShopee", () => {
     expect(parseShopeeCount("1,2JT")).toBe(1_200_000);
     expect(parseShopeeCount("950")).toBe(950);
     expect(parseShopeeCount(null)).toBe(0);
+  });
+
+  it("orders each dashboard's figures as numbers", () => {
+    expect(rankingFigure("tiktok", "102.3K")).toBe(102_300);
+    expect(rankingFigure("tiktok", "92.5%")).toBe(92.5);
+    expect(rankingFigure("shopee", "24,1RB")).toBe(24_100);
+    expect(rankingFigure("tiktok", null)).toBe(0);
   });
 
   it("splits prices the way the dashboard's filter does", () => {

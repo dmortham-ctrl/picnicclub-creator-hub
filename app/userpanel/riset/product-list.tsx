@@ -6,7 +6,7 @@ import { SORTS, pageWindow, sortProducts, type SortKey } from "./filters";
 import { ProductCard, ProductRow } from "./product-card";
 import { ProductDetail } from "./product-detail";
 import { downloadCsv, productsToCsv } from "./format";
-import { MCN_PLATFORMS, PRICE_RANGES, SHOPEE_CHANNELS, inPriceRange, listKey, mcnPlatform, parseShopeeCount, rankOf, type McnList, type McnPlatform, type PriceRange, type ShopeeChannel } from "@/lib/riset-mcn";
+import { MCN_PLATFORMS, PRICE_RANGES, SHOPEE_CHANNELS, inPriceRange, listKey, mcnPlatform, rankOf, rankingFigure, type McnList, type McnPlatform, type PriceRange, type ShopeeChannel } from "@/lib/riset-mcn";
 import { RISET_NICHE_ENABLED } from "@/lib/features";
 
 const PAGE_SIZE = 24;
@@ -17,7 +17,7 @@ export function ProductList() {
   const [platform, setPlatform] = useState<McnPlatform>("tiktok");
   const [list, setList] = useState<McnList>("bestsellers");
   const [category, setCategory] = useState(MCN_PLATFORMS[0].categories[0]);
-  // Shopee's own "Platform" and "Harga" filters.
+  // "Platform" is Shopee's own filter; the price ranges are its dashboard's, offered for both marketplaces.
   const [channel, setChannel] = useState<ShopeeChannel>("");
   const [price, setPrice] = useState<PriceRange>("");
   const [search, setSearch] = useState("");
@@ -56,7 +56,7 @@ export function ProductList() {
   }, []);
 
   // A price range would leave little of the overall top 100, so it looks through every category's ranking instead.
-  const pooled = price !== "" && category === "Semua" && !onlyWatch;
+  const pooled = price !== "" && category === categories[0] && !onlyWatch;
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -68,7 +68,7 @@ export function ProductList() {
     });
     if (sort !== "rank") return sortProducts(matches, sort);
     // Ranks from different categories cannot be compared; the sales figure behind them can.
-    if (pooled) return [...matches].sort((a, b) => parseShopeeCount(b.lists?.[shownList]?.value) - parseShopeeCount(a.lists?.[shownList]?.value));
+    if (pooled) return [...matches].sort((a, b) => rankingFigure(platform, b.lists?.[shownList]?.value) - rankingFigure(platform, a.lists?.[shownList]?.value));
     const position = (product: Product) => rankOf(product, shownList, category) ?? Number.MAX_SAFE_INTEGER;
     return [...matches].sort((a, b) => position(a) - position(b));
   }, [products, platform, shownList, category, price, pooled, search, onlyWatch, watch, sort]);
@@ -110,7 +110,7 @@ export function ProductList() {
         )}
 
         <div className="th-cats" role="group" aria-label="Kategori">
-          {platform === "shopee" && <span className="th-label">Kategori</span>}
+          <span className="th-label">Kategori</span>
           {categories.map((name) => (
             <button key={name} type="button" className={category === name ? "on" : ""} aria-pressed={category === name} onClick={() => { setCategory(name); reset(); }}>
               {name}
@@ -118,16 +118,14 @@ export function ProductList() {
           ))}
         </div>
 
-        {platform === "shopee" && (
-          <div className="th-cats" role="group" aria-label="Harga">
-            <span className="th-label">Harga</span>
-            {PRICE_RANGES.map((item) => (
-              <button key={item.key} type="button" className={price === item.key ? "on" : ""} aria-pressed={price === item.key} onClick={() => { setPrice(item.key); reset(); }}>
-                {item.label}
-              </button>
-            ))}
-          </div>
-        )}
+        <div className="th-cats" role="group" aria-label="Harga">
+          <span className="th-label">Harga</span>
+          {PRICE_RANGES.map((item) => (
+            <button key={item.key} type="button" className={price === item.key ? "on" : ""} aria-pressed={price === item.key} onClick={() => { setPrice(item.key); reset(); }}>
+              {item.label}
+            </button>
+          ))}
+        </div>
 
         {RISET_NICHE_ENABLED && isAdmin && (
           <div className="th-niches" aria-label="Niche tersimpan">
