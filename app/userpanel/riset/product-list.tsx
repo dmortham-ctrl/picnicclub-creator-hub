@@ -114,12 +114,12 @@ export function ProductList() {
     <div className="th-seg" role="group" aria-label="Daftar peringkat">
       {tabs.map((tab) => (
         <button key={tab.key} type="button" className={!keywords && list === tab.key ? "on" : ""} aria-pressed={!keywords && list === tab.key} onClick={() => { setKeywords(false); setList(tab.key); reset(); }}>
-          {tab.icon} {tab.label}
+          <span className="th-ico">{tab.icon}</span> {tab.label}
         </button>
       ))}
       {platform === "tiktok" && (
         <button type="button" className={keywords ? "on" : ""} aria-pressed={keywords} onClick={() => setKeywords(true)}>
-          🔑 Kata Kunci Trending
+          <span className="th-ico">🔑</span> Kata Kunci Trending
         </button>
       )}
     </div>
