@@ -44,7 +44,7 @@ export default function TutorialPage() {
         <dl className="th-terms">
           {terms.map(([term, text]) => <div key={term}><dt>{term}</dt><dd>{text}</dd></div>)}
         </dl>
-        <p className="th-muted">Angka berlaku saat data terakhir diperbarui. Harga, komisi, dan stok bisa berubah, jadi cek lagi sebelum membuat konten.</p>
+        <p className="th-muted">Harga, komisi, dan stok bisa berubah, jadi cek lagi sebelum membuat konten.</p>
       </section>
     </>
   );
