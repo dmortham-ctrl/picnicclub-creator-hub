@@ -6,9 +6,9 @@ import { useResearch } from "../research-context";
 export default function TutorialPage() {
   const { isAdmin } = useResearch();
   const steps = [
-    ["Sumber data", "Produk TikTok Shop dan Shopee, penjualan, dan komisinya diambil dari dashboard MCN Picnic Club dan diperbarui oleh admin."],
+    ["Sumber data", "Produk TikTok Shop dan Shopee, penjualan, dan komisinya diperbarui berkala oleh admin Picnic Club."],
     ...(RISET_NICHE_ENABLED ? [["Tentukan niche", "Tiap hari satu kata kunci berbeda diambil dari berbagai kategori. Niche yang kamu tambahkan di menu Riset (misalnya: tas selempang) ikut mendapat giliran, sekitar seminggu sekali."]] : []),
-    ["Pilih marketplace, daftar, dan kategori", "Di menu Riset pilih TikTok Shop atau Shopee, lalu daftarnya (TikTok: Bestsellers, Top-rated, Trending; Shopee: Trending, Terlaris) dan kategorinya. Urutannya sama dengan dashboard MCN, dan bisa diurutkan ulang menurut komisi."],
+    ["Pilih marketplace, daftar, dan kategori", "Di menu Riset pilih TikTok Shop atau Shopee, lalu daftarnya (TikTok: Bestsellers, Top-rated, Trending; Shopee: Trending, Terlaris) dan kategorinya. Produk bisa diurutkan ulang menurut komisi."],
     ...(APIFY_ENABLED ? [["Cek tren minggu ini", "Menu Tren berisi hashtag yang sedang ramai dan video organik teratas di TikTok Indonesia, diperbarui tiap 6 hari. Pakai sebagai ide format, bukan untuk disalin."]] : []),
     ["Simpan kandidat", "Klik Simpan pada produk yang menarik, lalu lihat lagi lewat centang Tersimpan di menu Riset."],
     ...(isAdmin
@@ -45,7 +45,7 @@ export default function TutorialPage() {
         <dl className="th-terms">
           {terms.map(([term, text]) => <div key={term}><dt>{term}</dt><dd>{text}</dd></div>)}
         </dl>
-        <p className="th-muted">Angka berasal dari dashboard MCN saat terakhir diperbarui. Harga, komisi, dan stok bisa berubah, jadi cek lagi sebelum membuat konten.</p>
+        <p className="th-muted">Angka berlaku saat data terakhir diperbarui. Harga, komisi, dan stok bisa berubah, jadi cek lagi sebelum membuat konten.</p>
       </section>
     </>
   );
