@@ -5,9 +5,12 @@
  * account exists. picnicclub.id/username and the older picnicclub.id/@username are both accepted.
  */
 
-/** How long one successful check keeps the access open; a visit in the last week of it checks again. */
-export const ACCESS_DAYS = 14;
-export const ACCESS_RECHECK_DAYS = 7;
+/**
+ * How long one successful check keeps the access open. Every entry into Riset checks the TikTok profile again first,
+ * so this only matters for a member who skips the panel (or whose check could not reach TikTok): a removed link ends
+ * their access within a day.
+ */
+export const ACCESS_DAYS = 1;
 
 /** A TikTok username from "@name", "name" or a profile link. Null when it cannot be one. */
 export function parseTikTokHandle(input: string): string | null {

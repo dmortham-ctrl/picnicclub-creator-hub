@@ -4,7 +4,6 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { supabase } from "@/lib/supabase";
 import type { McnLists } from "@/lib/riset-mcn";
 import { campaignIsNear, daysUntil, type Campaign, type Platform } from "@/lib/research";
-import { ACCESS_RECHECK_DAYS } from "@/lib/riset-access";
 
 export type Product = {
   id: string;
@@ -49,6 +48,8 @@ type ResearchState = {
   access: "checking" | "granted" | "locked";
   /** The TikTok account the access was last checked for. */
   accessHandle: string;
+  /** The member had access, but the check on entry found the link gone. */
+  accessLost: boolean;
   verifyAccess: (handle?: string) => Promise<AccessAnswer>;
   /** Members read the rankings and keep a watchlist; the rest of the panel is for admins. */
   isAdmin: boolean;
@@ -92,6 +93,7 @@ export function ResearchProvider({ children }: { children: ReactNode }) {
   const [isAdmin, setIsAdmin] = useState(false);
   const [access, setAccess] = useState<ResearchState["access"]>("checking");
   const [accessHandle, setAccessHandle] = useState("");
+  const [accessLost, setAccessLost] = useState(false);
   const [displayName, setDisplayName] = useState("Kreator");
   const [summary, setSummary] = useState<Summary | null>(null);
   const [version, setVersion] = useState(0);
@@ -143,19 +145,26 @@ export function ResearchProvider({ children }: { children: ReactNode }) {
       setUserId(data.user.id);
       setStatus("ready");
       const { data: allowed } = await client.rpc("has_research_access");
-      const { data: row } = await client.from("research_access").select("tiktok_handle,valid_until").eq("user_id", data.user.id).maybeSingle();
+      const { data: row } = await client.from("research_access").select("tiktok_handle").eq("user_id", data.user.id).maybeSingle();
       setAccessHandle((row?.tiktok_handle as string | undefined) ?? "");
-      setAccess(allowed === true ? "granted" : "locked");
-      if (allowed === true) reload();
-      // The bio is looked at again in the last week of the access, so a removed link ends it.
-      if (allowed === true && admin !== true && row?.valid_until && new Date(row.valid_until as string).getTime() - Date.now() < ACCESS_RECHECK_DAYS * 86_400_000) {
-        fetch("/api/riset/akses", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" })
-          .then((response) => response.json())
-          .then((answer: AccessAnswer) => {
-            if (answer.result === "no-link" || answer.result === "not-found") setAccess("locked");
-          })
-          .catch(() => undefined);
+      let granted = allowed === true;
+      // Every entry checks the member's TikTok profile again first: a removed link ends the access right away. When
+      // TikTok cannot be reached the database's own answer stands (it runs out within a day).
+      if (admin !== true && row?.tiktok_handle) {
+        try {
+          const response = await fetch("/api/riset/akses", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+          const answer = (await response.json()) as AccessAnswer;
+          if (answer.result === "ok") granted = true;
+          else if (answer.result === "no-link" || answer.result === "not-found" || answer.result === "no-profile") {
+            granted = false;
+            setAccessLost(true);
+          }
+        } catch {
+          /* keep the database's answer */
+        }
       }
+      setAccess(granted ? "granted" : "locked");
+      if (granted) reload();
     });
   }, [reload]);
 
@@ -231,7 +240,7 @@ export function ResearchProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value: ResearchState = {
-    status, access, accessHandle, verifyAccess, denial, isAdmin, userId, displayName, summary, version, campaigns, nearKeys, campaignName, nextCampaignDays, watch, niches, imports, loading, now,
+    status, access, accessHandle, accessLost, verifyAccess, denial, isAdmin, userId, displayName, summary, version, campaigns, nearKeys, campaignName, nextCampaignDays, watch, niches, imports, loading, now,
     flash, setFlash, reload, toggleWatch, addNiche, removeNiche, signOut,
   };
   return <Context.Provider value={value}>{children}</Context.Provider>;

@@ -35,7 +35,11 @@ export async function POST(request: Request) {
   if (!handle) return reply("handle-needed");
 
   const bio = await readTikTokBio(handle);
-  if (bio.status === "not-found") return reply("not-found", { handle });
+  if (bio.status === "not-found") {
+    // The account that held the access is gone or renamed.
+    if (current && current.tiktok_handle === handle) await client.rpc("research_revoke_access", { p_secret: process.env.CRON_SECRET ?? "", p_user_id: user.id });
+    return reply("not-found", { handle });
+  }
   if (bio.status === "unreachable") return reply("unreachable", { handle });
 
   const secret = process.env.CRON_SECRET ?? "";

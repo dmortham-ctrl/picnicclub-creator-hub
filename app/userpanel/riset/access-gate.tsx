@@ -15,7 +15,7 @@ const MESSAGES: Partial<Record<AccessAnswer["result"], string>> = {
 
 /** Shown instead of the panel until the member's TikTok bio carries their Picnic Club address. */
 export function AccessGate() {
-  const { accessHandle, userId, verifyAccess } = useResearch();
+  const { accessHandle, accessLost, userId, verifyAccess } = useResearch();
   // The member's own address, so it can be copied straight into the TikTok bio.
   // undefined while it is being looked up, null when the member has not filled in a username yet.
   const [ownUsername, setOwnUsername] = useState<string | null | undefined>(undefined);
@@ -62,6 +62,10 @@ export function AccessGate() {
       <p className="th-muted">
         Riset Produk bisa dibuka oleh member yang sudah memasang link minisite Picnic Club di kolom Website profil TikTok-nya. Pasang linknya, lalu cek di bawah. Pengecekan otomatis, tidak perlu menunggu persetujuan.
       </p>
+
+      {accessLost && !answer && (
+        <p className="th-gate-note" role="status">Akses Riset kamu ditutup karena alamat minisite tidak lagi ada di kolom Website TikTok kamu. Pasang lagi alamatnya, lalu cek di bawah untuk membukanya kembali.</p>
+      )}
 
       {ownUsername === undefined && <p className="th-muted">Memuat alamat minisite kamu...</p>}
 
