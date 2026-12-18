@@ -82,12 +82,24 @@ export default function UserPanelPage() {
   const [section, setSection] = useState<SectionId>("links");
 
   useEffect(() => {
-    const search = new URLSearchParams(window.location.search);
-    const requestedUsername = search.get("username") ?? "";
-    setUsername(requestedUsername);
-    if (!supabase || !requestedUsername) return;
+    if (!supabase) return;
     const client = supabase;
-    client.from("profiles").select("*").eq("username", requestedUsername).maybeSingle().then(async ({ data, error: queryError }) => {
+    (async () => {
+      let requestedUsername = new URLSearchParams(window.location.search).get("username") ?? "";
+      if (!requestedUsername) {
+        // Opened without a name (the "Akun saya" links): take the signed-in member's own minisite.
+        const { data: auth } = await client.auth.getUser();
+        if (!auth.user) return;
+        const { data: own } = await client.from("profiles").select("username").eq("owner_id", auth.user.id).order("created_at").limit(1).maybeSingle();
+        if (!own?.username) {
+          window.location.href = "/admin";
+          return;
+        }
+        requestedUsername = own.username as string;
+        window.history.replaceState(null, "", `/userpanel?username=${encodeURIComponent(requestedUsername)}`);
+      }
+      setUsername(requestedUsername);
+      const { data, error: queryError } = await client.from("profiles").select("*").eq("username", requestedUsername).maybeSingle();
       if (queryError) setError(queryError.message);
       setProfile(data as Profile | null);
       if (data) {
@@ -96,7 +108,7 @@ export default function UserPanelPage() {
         if (linksError) setError(linksError.message);
         setLinks((profileLinks as ProfileLink[]) ?? []);
       }
-    });
+    })();
   }, []);
 
   useEffect(() => {
@@ -488,7 +500,7 @@ export default function UserPanelPage() {
 
         </>
       ) : (
-        <div className="admin-card"><p>{username ? "Memuat profil..." : "Profil belum dipilih."}</p></div>
+        <div className="admin-card"><p>{username ? "Memuat profil..." : "Memuat akun kamu..."}</p></div>
       )}
       </main>
     </div>
