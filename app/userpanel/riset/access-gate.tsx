@@ -89,10 +89,6 @@ export function AccessGate() {
           <ol className="th-gate-steps">
             <li>
               Buka TikTok, klik <strong>Edit profil</strong>, lalu tempel alamat yang sudah kamu salin ke kolom <strong>Tautan</strong>, atau bisa juga ke <strong>Bio</strong>.
-              <details className="th-gate-help">
-                <summary>Kolom Tautan tidak ada di akunku</summary>
-                <p>Biasanya kolom Tautan muncul setelah followers 1.000, atau kalau akun diganti ke <strong>Akun Bisnis</strong> (Pengaturan dan privasi, lalu Akun). Sebelum itu, tempel saja alamatnya di Bio.</p>
-              </details>
             </li>
             <li>Simpan, lalu tulis username TikTok kamu di bawah dan tekan <strong>Cek profil TikTok</strong>.</li>
           </ol>

@@ -1187,6 +1187,3 @@ textarea.th-input { resize: vertical; }
 .th-gate-address .th-btn { padding: 9px 18px; font-size: 13px; }
 .th-gate-copyfirst p { margin: 0; font-size: 14px; font-weight: 700; }
 .th-gate-copyfirst .th-gate-address { margin-top: 8px; }
-.th-gate-help { margin-top: 8px; font-size: 13px; }
-.th-gate-help summary { cursor: pointer; font-weight: 700; color: var(--th-indigo); }
-.th-gate-help p { margin: 6px 0 0; color: #555; line-height: 1.5; }
