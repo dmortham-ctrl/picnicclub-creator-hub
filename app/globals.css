@@ -1088,6 +1088,9 @@ textarea.th-input { resize: vertical; }
   .th-filters > .th-seg[aria-label="Daftar peringkat"] button { font-size: 10.5px; padding: 9px 5px; }
   .th-seg .th-ico { display: none; }
 }
+@media (max-width: 400px) {
+  .th-filters > .th-seg[aria-label="Daftar peringkat"] button { font-size: 9.5px; padding: 9px 3px; letter-spacing: -.1px; }
+}
 
 /* Riset Produk: a product is a row with a small picture and its figures beside it, on every screen size. */
 .th-pcard { display: grid; grid-template-columns: 88px minmax(0, 1fr); column-gap: 12px; align-content: start; padding: 10px; border-radius: 14px; }
