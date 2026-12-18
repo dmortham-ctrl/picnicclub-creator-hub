@@ -34,7 +34,7 @@ function TopTen({ platform, tab, onDetail }: { platform: McnPlatform; tab: McnTa
           </select>
         </div>
       </header>
-      <p className="th-muted">{tab.metric}, dari peringkat di dashboard MCN.</p>
+      <p className="th-muted">{tab.metric}, dari peringkat teratas.</p>
       {top.length === 0 ? (
         <p className="th-muted">{loading ? "Memuat..." : "Belum ada data."}</p>
       ) : (
@@ -91,7 +91,7 @@ export default function DashboardPage() {
         <div>
           <p className="th-eyebrow">Riset Produk Picnic Club</p>
           <h1>{greeting(now)}, {displayName}!</h1>
-          <p>Lihat peringkat produk TikTok Shop dan Shopee dari dashboard MCN, lengkap dengan komisinya, untuk memilih produk yang mau kamu promosikan.</p>
+          <p>Lihat peringkat produk TikTok Shop dan Shopee, lengkap dengan komisinya, untuk memilih produk yang mau kamu promosikan.</p>
           <div className="th-hero-actions">
             <Link href="/userpanel/riset/produk" className="th-btn">Mulai riset</Link>
             {RISET_ADMIN_TOOLS_VISIBLE && isAdmin && (

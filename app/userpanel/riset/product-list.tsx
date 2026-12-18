@@ -182,7 +182,7 @@ export function ProductList() {
 
       <p className="th-count">{loading ? "Memuat..." : `${total} produk${pooled ? " dari semua kategori pada rentang harga ini" : ""}`}</p>
       {!loading && total === 0 && (
-        <p className="th-empty">{summary?.total[platform] ? "Tidak ada produk yang cocok di daftar ini." : `Belum ada data dari dashboard MCN ${mcnPlatform(platform).label}.`}</p>
+        <p className="th-empty">{summary?.total[platform] ? "Tidak ada produk yang cocok di daftar ini." : `Belum ada data ${mcnPlatform(platform).label}.`}</p>
       )}
 
       {view === "card" ? (
