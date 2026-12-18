@@ -2,9 +2,10 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { supabase } from "@/lib/supabase";
-import { KEYWORD_SORTS, demandPerProduct, keywordSearchUrl, sortKeywords, type Keyword, type KeywordSort } from "@/lib/riset-trending";
+import { KEYWORD_SORTS, demandPerProduct, sortKeywords, type Keyword, type KeywordSort } from "@/lib/riset-trending";
 import { pageWindow } from "./filters";
 import { useResearch } from "./research-context";
+import { TikTokSearchLink } from "./tiktok-search-link";
 
 const PAGE_SIZE = 30;
 const number = new Intl.NumberFormat("id-ID");
@@ -140,7 +141,7 @@ export function KeywordList({ header }: { header: ReactNode }) {
               <div><dt>Pencarian per produk</dt><dd>{number.format(Math.round(demandPerProduct(row) * 10) / 10)}</dd></div>
             </dl>
             <div className="th-kwactions">
-              <a className="th-btn" href={keywordSearchUrl(row.keyword)} target="_blank" rel="noopener noreferrer">Cari produk</a>
+              <TikTokSearchLink className="th-btn" term={row.keyword}>Cari produk</TikTokSearchLink>
               <button type="button" className="th-btn-o" onClick={() => copy(row)}>{copied === row.id ? "Tersalin" : "Salin"}</button>
             </div>
           </article>

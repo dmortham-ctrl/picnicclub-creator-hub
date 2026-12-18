@@ -1,6 +1,7 @@
 "use client";
 
-import { productLink } from "@/lib/product-link";
+import { productLink, productSearchTerm } from "@/lib/product-link";
+import { TikTokSearchLink } from "./tiktok-search-link";
 import { mcnPlatform, rankOf, type McnListKey } from "@/lib/riset-mcn";
 import type { Product } from "./research-context";
 import { commissionPerSale, commissionText, rupiah } from "./format";
@@ -59,5 +60,6 @@ export function ProductRow({ product, list, category, saved, onSave, onDetail }:
 /** "Lihat produk", or "Cari produk" when only a search for its name can be opened. */
 export function ProductButton({ url, title }: { url: string; title: string }) {
   const link = productLink(url, title);
-  return <a className="th-btn" href={link.href} target="_blank" rel="noopener noreferrer">{link.isSearch ? "Cari produk" : "Lihat produk"}</a>;
+  if (link.isSearch) return <TikTokSearchLink className="th-btn" term={productSearchTerm(title)}>Cari produk</TikTokSearchLink>;
+  return <a className="th-btn" href={link.href} target="_blank" rel="noopener noreferrer">Lihat produk</a>;
 }

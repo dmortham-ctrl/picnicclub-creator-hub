@@ -16,8 +16,14 @@ function isBlockedProductPage(productUrl: string): boolean {
   }
 }
 
-/** TikTok Shop's own search, opened with the words already typed in its search box (made for phones; blank on a desktop browser). */
-export const tiktokShopSearchUrl = (term: string) => `https://www.tiktok.com/shop/s/${encodeURIComponent(term)}`;
+/** TikTok's search with the words already typed in, on the web (works on a computer; a copied link or export uses this). */
+export const tiktokSearchUrl = (term: string) => `https://www.tiktok.com/search?${new URLSearchParams({ q: term })}`;
+
+/** The same search inside the TikTok app (tested on a phone, 18 December 2026): opens the app's search with the words typed in. */
+export const tiktokAppSearchUrl = (term: string) => `snssdk1233://search?keyword=${encodeURIComponent(term)}`;
+
+/** The words a product name is searched by. */
+export const productSearchTerm = (title: string) => searchTerm(title);
 
 /** Promo tags such as "[HARGA DISKON]" or "【12.12】" are not part of the product's name and narrow a search too far. */
 function searchTerm(title: string): string {
@@ -27,9 +33,9 @@ function searchTerm(title: string): string {
 
 /**
  * Where a product button should lead: the product page (with the affiliate ID on Shopee), or a Tokopedia search
- * for its name when the stored page does not open (a TikTok Shop search, where these products are sold).
+ * for its name when the stored page does not open (a TikTok search, where these products are sold).
  */
 export function productLink(productUrl: string, title: string): { href: string; isSearch: boolean } {
   if (!isBlockedProductPage(productUrl)) return { href: affiliateUrl(productUrl), isSearch: false };
-  return { href: tiktokShopSearchUrl(searchTerm(title)), isSearch: true };
+  return { href: tiktokSearchUrl(searchTerm(title)), isSearch: true };
 }
