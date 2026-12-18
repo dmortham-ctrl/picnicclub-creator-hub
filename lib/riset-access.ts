@@ -1,6 +1,6 @@
 /**
  * Riset Produk is open to members who show their Picnic Club page in their TikTok bio. The server reads the bio from
- * TikTok's profile-embed page (the same page lib/tiktok.ts uses) and looks for picnicclub.id/@username in its text.
+ * TikTok's profile-embed page (the same page lib/tiktok.ts uses) and looks for picnicclub.id/username (or the older picnicclub.id/@username) in its text.
  * The clickable "Website" field of a profile is not part of that page, so the address has to be in the bio text.
  */
 
@@ -18,7 +18,7 @@ export function parseTikTokHandle(input: string): string | null {
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** Whether the bio text carries picnicclub.id/@username (the @ is optional, a trailing full stop is fine). */
+/** Whether the bio text carries picnicclub.id/username; the @ some members already wrote is accepted too, and a trailing full stop is fine. */
 export function bioHasLink(bio: string, usernames: string[]): boolean {
   const text = bio.toLowerCase();
   return usernames.some((username) => {

@@ -28,7 +28,7 @@ export default function ReportPage() {
         &ldquo;Laporan&rdquo;, sertakan:
       </p>
       <ul>
-        <li>URL profil atau tautan yang dimaksud (mis. <code>picnicclub.id/@username</code>).</li>
+        <li>URL profil atau tautan yang dimaksud (mis. <code>picnicclub.id/username</code>).</li>
         <li>Penjelasan singkat masalahnya.</li>
         <li>Tangkapan layar bila ada.</li>
       </ul>

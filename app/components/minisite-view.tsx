@@ -34,7 +34,7 @@ export type MinisiteLink = {
 };
 
 /**
- * The published minisite card. Rendered live on /@username (interactive) and as
+ * The published minisite card. Rendered live on /username (interactive) and as
  * a read-only preview inside the creator dashboard.
  */
 export function MinisiteView({

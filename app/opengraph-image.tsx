@@ -9,7 +9,7 @@ export const contentType = "image/png";
 const logo = `data:image/png;base64,${readFileSync(join(process.cwd(), "public/picnic-logo-white.png")).toString("base64")}`;
 
 // Default social-share card for every route that doesn't set its own
-// (creator pages at /@username still use the creator's avatar).
+// (creator pages at /username still use the creator's avatar).
 export default function OpengraphImage() {
   return new ImageResponse(
     (

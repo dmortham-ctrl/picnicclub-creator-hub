@@ -4,7 +4,7 @@ import { getServerSupabase } from "@/lib/supabase-server";
 import { rateLimit, clientIp } from "@/lib/rate-limit";
 import { ACCESS_DAYS, bioHasLink, parseTikTokHandle, readTikTokBio } from "@/lib/riset-access";
 
-// Opens Riset Produk for a member whose TikTok bio shows picnicclub.id/@username. The bio is read here, on the
+// Opens Riset Produk for a member whose TikTok bio shows picnicclub.id/username. The bio is read here, on the
 // server, and only this route knows the secret the database function wants, so the check cannot be skipped.
 const bodySchema = z.object({ handle: z.string().max(100).optional() });
 
@@ -42,7 +42,7 @@ export async function POST(request: Request) {
   if (!bioHasLink(bio.bio, usernames)) {
     // The bio was read and the link is not there: a member who had access for this account loses it.
     if (current && current.tiktok_handle === handle) await client.rpc("research_revoke_access", { p_secret: secret, p_user_id: user.id });
-    return reply("no-link", { handle, bio: bio.bio.slice(0, 300), address: `picnicclub.id/@${usernames[0]}` });
+    return reply("no-link", { handle, bio: bio.bio.slice(0, 300), address: `picnicclub.id/${usernames[0]}` });
   }
 
   const { data, error } = await client.rpc("research_grant_access", { p_secret: secret, p_user_id: user.id, p_handle: handle, p_days: ACCESS_DAYS });

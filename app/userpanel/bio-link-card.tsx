@@ -14,7 +14,7 @@ const COPIED_MS = 2500;
 export function BioLinkCard({ username, published, linkCount }: { username: string; published: boolean; linkCount: number }) {
   const [copied, setCopied] = useState(false);
   const [failed, setFailed] = useState(false);
-  const address = `picnicclub.id/@${username}`;
+  const address = `picnicclub.id/${username}`;
 
   useEffect(() => {
     if (!copied) return;
@@ -24,7 +24,7 @@ export function BioLinkCard({ username, published, linkCount }: { username: stri
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(`${window.location.origin}/@${username}`);
+      await navigator.clipboard.writeText(`${window.location.origin}/${username}`);
       setCopied(true);
       setFailed(false);
     } catch {

@@ -67,3 +67,12 @@ describe("linkSchema", () => {
     ).toBe(false);
   });
 });
+
+describe("usernames at the top of the site", () => {
+  it("cannot take the name of a page or file", () => {
+    for (const name of ["join", "join-shopee", "panduan", "tiktok", "robots.txt", "sitemap.xml", "icon.png", "feed", "wp-login.php", "2026"]) {
+      expect(usernameSchema.safeParse(name).success, name).toBe(false);
+    }
+    expect(usernameSchema.safeParse("inproduk").success).toBe(true);
+  });
+});

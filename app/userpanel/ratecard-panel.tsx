@@ -227,7 +227,7 @@ export function RatecardPanel({
               {publishing ? "Menyimpan..." : existing ? "Perbarui di profil" : "Tampilkan di profil"}
             </button>
             {existing && profile.status === "published" && (
-              <a className="button-outline" href={`/@${profile.username}`} target="_blank" rel="noreferrer">
+              <a className="button-outline" href={`/${profile.username}`} target="_blank" rel="noreferrer">
                 Lihat profil <ExternalLink size={13} />
               </a>
             )}

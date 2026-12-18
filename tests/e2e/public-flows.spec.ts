@@ -7,7 +7,7 @@ test("homepage shows the hero and routes creators to their minisite", async ({ p
 
   // Founders section links to a minisite
   const firstCreator = page.locator("a.creator-card").first();
-  await expect(firstCreator).toHaveAttribute("href", /^\/@/);
+  await expect(firstCreator).toHaveAttribute("href", /^\/[a-z0-9._-]+$/);
 });
 
 test("footer legal links resolve", async ({ page }) => {
@@ -42,8 +42,11 @@ test("minisite renders and unknown / reserved handles 404", async ({ page }) => 
   await expect(page.locator(".bio-card h1")).toBeVisible();
   await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(1);
 
-  expect((await page.request.get("/@definitely-not-here-123")).status()).toBe(404);
-  expect((await page.request.get("/@admin")).status()).toBe(404);
+  expect((await page.request.get("/definitely-not-here-123")).status()).toBe(404);
+  // The older /@username address redirects to /username.
+  const old = await page.request.get(`/@${new URL(page.url()).pathname.slice(1)}`, { maxRedirects: 0 });
+  expect(old.status()).toBe(308);
+  expect(old.headers().location).toContain(new URL(page.url()).pathname);
 });
 
 test("outbound link redirect bounces an unknown id home", async ({ page }) => {

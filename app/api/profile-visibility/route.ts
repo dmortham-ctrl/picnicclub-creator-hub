@@ -47,7 +47,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Profil tidak ditemukan atau tidak diizinkan." }, { status: 403 });
   }
 
-  revalidatePath(`/@${data.username}`);
+  revalidatePath(`/${data.username}`);
   revalidatePath("/members");
   revalidatePath("/");
 

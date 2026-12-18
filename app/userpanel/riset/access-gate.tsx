@@ -38,7 +38,7 @@ export function AccessGate() {
   async function copyOwn() {
     if (!ownUsername) return;
     try {
-      await navigator.clipboard.writeText(`picnicclub.id/@${ownUsername}`);
+      await navigator.clipboard.writeText(`picnicclub.id/${ownUsername}`);
       setOwnCopied(true);
       setTimeout(() => setOwnCopied(false), 2500);
     } catch {
@@ -53,7 +53,7 @@ export function AccessGate() {
     setBusy(false);
   }
 
-  const ownAddress = ownUsername ? `picnicclub.id/@${ownUsername}` : null;
+  const ownAddress = ownUsername ? `picnicclub.id/${ownUsername}` : null;
   const message = answer && answer.result !== "ok" && answer.result !== "no-link" ? (MESSAGES[answer.result] ?? answer.error) : null;
 
   return (

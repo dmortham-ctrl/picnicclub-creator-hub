@@ -16,6 +16,8 @@ const nextConfig: NextConfig = {
     return [
       ...wordpressRedirects,
       { source: "/affiliate-disclosure", destination: "/", permanent: true },
+      // A minisite lives at /username; the older /@username links keep working by redirecting there.
+      { source: "/@:username", destination: "/:username", permanent: true },
       // Riset Produk moved to the member area when it was opened to every account (17 December 2026).
       { source: "/superadmin/riset/:path*", destination: "/userpanel/riset/:path*", permanent: false },
     ];

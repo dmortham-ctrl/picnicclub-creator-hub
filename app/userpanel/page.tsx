@@ -306,7 +306,7 @@ export default function UserPanelPage() {
 
         <div className="panel-sidebar-foot">
           {profile && (
-            <a href={`/@${profile.username}`} target="_blank" rel="noreferrer">
+            <a href={`/${profile.username}`} target="_blank" rel="noreferrer">
               <ExternalLink size={16} /><span>Lihat halaman publik</span>
             </a>
           )}
@@ -319,7 +319,7 @@ export default function UserPanelPage() {
       {profile && (
         <div className="panel-toolbar">
           <p className="panel-toolbar-url">
-            picnicclub.id/@{profile.username}
+            picnicclub.id/{profile.username}
             <span className={`status-pill status-${profile.status}`}>{profile.status}</span>
           </p>
           <div className="panel-pubmenu">
@@ -330,10 +330,10 @@ export default function UserPanelPage() {
               <>
                 <div className="panel-menu-backdrop" onClick={() => setPubMenuOpen(false)} />
                 <div className="panel-pubmenu-list" role="menu">
-                  <a href={`/@${profile.username}`} target="_blank" rel="noreferrer" onClick={() => setPubMenuOpen(false)}>
+                  <a href={`/${profile.username}`} target="_blank" rel="noreferrer" onClick={() => setPubMenuOpen(false)}>
                     <ExternalLink size={15} /><span>Lihat halaman publik</span>
                   </a>
-                  <button type="button" onClick={() => { navigator.clipboard?.writeText(`${window.location.origin}/@${profile.username}`); setNotice("Link disalin."); setPubMenuOpen(false); }}>
+                  <button type="button" onClick={() => { navigator.clipboard?.writeText(`${window.location.origin}/${profile.username}`); setNotice("Link disalin."); setPubMenuOpen(false); }}>
                     <LinkIconLucide size={15} /><span>Salin link</span>
                   </button>
                   <div className="panel-pubmenu-sep" />
@@ -389,7 +389,7 @@ export default function UserPanelPage() {
               </div>
               <label>Username
                 <span className="username-field">
-                  <span>picnicclub.id/@</span>
+                  <span>picnicclub.id/</span>
                   <input
                     required
                     minLength={3}

@@ -58,7 +58,7 @@ export default async function Home() {
   const heroCreators = profiles
     .filter((profile) => profile.level === "All Star" && profile.avatar_url)
     .slice(0, 80)
-    .map((profile) => ({ avatar: profile.avatar_url, href: `/@${profile.username}` }));
+    .map((profile) => ({ avatar: profile.avatar_url, href: `/${profile.username}` }));
   const slots = orbitPositions(heroCreators.length);
   const orbitRows = orbitRowSizes(heroCreators.length).length;
   const orbitCreators: OrbitCreator[] = heroCreators.map((creator, index) => ({ ...creator, ...slots[index] }));

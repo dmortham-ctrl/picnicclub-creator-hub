@@ -6,13 +6,13 @@ import { MinisiteView } from "@/app/components/minisite-view";
 import { JsonLd, SITE_URL } from "@/app/components/json-ld";
 
 // Published minisites are largely static; refresh in the background hourly.
-// Publish/unpublish also calls revalidatePath("/@<username>") for an instant update.
+// Publish/unpublish also calls revalidatePath("/<username>") for an instant update.
 export const revalidate = 3600;
 export const dynamicParams = true;
 
 export async function generateStaticParams() {
   const profiles = await getPublishedProfiles();
-  return profiles.map((profile) => ({ username: `@${profile.username}` }));
+  return profiles.map((profile) => ({ username: profile.username }));
 }
 
 type Params = { params: Promise<{ username: string }> };
@@ -30,8 +30,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   return {
     title,
     description,
-    alternates: { canonical: `/@${profile.username}` },
-    openGraph: { title, description, type: "profile", url: `/@${profile.username}`, images },
+    alternates: { canonical: `/${profile.username}` },
+    openGraph: { title, description, type: "profile", url: `/${profile.username}`, images },
     twitter: { card: "summary", title, description, images: profile.avatar_url ? [profile.avatar_url] : undefined },
   };
 }
@@ -42,7 +42,7 @@ export default async function ProfilePage({ params }: Params) {
   if (!data) notFound();
   const { profile, links } = data;
 
-  const profileUrl = `${SITE_URL}/@${profile.username}`;
+  const profileUrl = `${SITE_URL}/${profile.username}`;
   const personLd = {
     "@context": "https://schema.org",
     "@type": "ProfilePage",

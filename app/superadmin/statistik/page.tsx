@@ -127,7 +127,7 @@ export default function CreatorStatsPage() {
     };
     const header = ["Nama", "Halaman", "Kategori", "Level", "TikTok", "Followers TikTok", "Tayangan tengah", "Interaksi TikTok %", "Instagram", "Followers Instagram", "Interaksi Instagram %"];
     const lines = shown.map((c) =>
-      [c.display_name, `picnicclub.id/@${c.username}`, c.category, c.level, c.handles.tiktok, c.tiktok?.followers, c.tiktok?.median_views, c.tiktok?.engagement_percent, c.handles.instagram, c.instagram?.followers, c.instagram?.engagement_percent].map(cell).join(","),
+      [c.display_name, `picnicclub.id/${c.username}`, c.category, c.level, c.handles.tiktok, c.tiktok?.followers, c.tiktok?.median_views, c.tiktok?.engagement_percent, c.handles.instagram, c.instagram?.followers, c.instagram?.engagement_percent].map(cell).join(","),
     );
     const url = URL.createObjectURL(new Blob([`﻿${[header.join(","), ...lines].join("\n")}`], { type: "text/csv;charset=utf-8" }));
     const link = document.createElement("a");
@@ -198,7 +198,7 @@ export default function CreatorStatsPage() {
               <tbody>
                 {shown.map((c) => (
                   <tr key={c.id}>
-                    <td><a href={`/@${c.username}`} target="_blank" rel="noopener noreferrer"><strong>{c.display_name}</strong></a><small>{c.category ?? "–"}{c.level ? ` · ${c.level}` : ""}</small></td>
+                    <td><a href={`/${c.username}`} target="_blank" rel="noopener noreferrer"><strong>{c.display_name}</strong></a><small>{c.category ?? "–"}{c.level ? ` · ${c.level}` : ""}</small></td>
                     <td>{account(c, "tiktok")}</td>
                     <td className="n">{show(c.tiktok?.followers)}</td>
                     <td className="n">{show(c.tiktok?.median_views)}</td>

@@ -4,7 +4,7 @@ import { MINISITE_THEME_VALUES, BUTTON_STYLE_VALUES, BUTTON_SHAPE_VALUES, LAYOUT
 import { SOCIAL_PLATFORMS, sanitizeRichText, richTextIsEmpty } from "./blocks";
 
 // Keep this list in sync with the profiles_username_not_reserved CHECK
-// constraint in supabase/migrations/20260829090000_phase0_roles_and_rls.sql
+// constraint (last set in supabase/migrations/20261218190000_username_without_at.sql)
 export const RESERVED_USERNAMES = new Set([
   "admin", "superadmin", "administrator", "userpanel", "user", "users",
   "members", "member", "about", "support", "contact", "help", "api", "auth",
@@ -14,6 +14,8 @@ export const RESERVED_USERNAMES = new Set([
   "mail", "blog", "news", "home", "index", "null", "undefined", "next",
   "_next", "vercel", "supabase", "picnic", "picnicclub",
   "l", "r", "go", "track", "sitemap", "robots", "pelanggaran",
+  // Pages and files at the top of the site: a minisite lives at /username, so these names cannot be taken.
+  "join", "join-shopee", "panduan", "tiktok", "creators", "components", "riset", "tutorial", "disclosure", "opengraph-image", "icon", "apple-icon", "favicon", "icon.png", "apple-icon.png", "favicon.ico", "robots.txt", "sitemap.xml", "sitemaps.xml", "sitemap_index.xml", "feed", "category", "tag", "author", "comments", "hello-world", "sample-page", "wp-admin", "wp-content", "wp-login.php", "2025", "2026",
 ]);
 
 export function isReservedUsername(username: string) {
