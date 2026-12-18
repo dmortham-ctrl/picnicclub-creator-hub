@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bioHasLink, parseEmbedBio, parseTikTokHandle } from "@/lib/riset-access";
+import { bioHasLink, parseEmbedBio, parseProfileLink, parseTikTokHandle } from "@/lib/riset-access";
 
 describe("parseTikTokHandle", () => {
   it("reads names and profile links", () => {
@@ -48,5 +48,24 @@ describe("parseEmbedBio", () => {
     expect(parseEmbedBio(page({ source: { data: {} } }), "bob")).toBeNull();
     expect(parseEmbedBio("<html></html>", "bob")).toBeNull();
     expect(parseEmbedBio('<script id="__FRONTITY_CONNECT_STATE__">{broken</script>', "bob")).toBeNull();
+  });
+});
+
+describe("parseProfileLink", () => {
+  const page = (user: unknown) => `<html><script id="__UNIVERSAL_DATA_FOR_REHYDRATION__" type="application/json">${JSON.stringify({ __DEFAULT_SCOPE__: { "webapp.user-detail": { userInfo: { user } } } })}</script></html>`;
+  it("returns the Website field", () => {
+    expect(parseProfileLink(page({ uniqueId: "bob", bioLink: { link: "Https://picnicclub.id/bob", risk: 3 } }))).toEqual({ link: "Https://picnicclub.id/bob" });
+  });
+  it("tells an empty field from a page that is not a profile", () => {
+    expect(parseProfileLink(page({ uniqueId: "bob" }))).toEqual({ link: null });
+    expect(parseProfileLink(page({ uniqueId: "bob", bioLink: { link: "  " } }))).toEqual({ link: null });
+    expect(parseProfileLink(page({}))).toBeNull();
+    expect(parseProfileLink("<html>challenge</html>")).toBeNull();
+    expect(parseProfileLink('<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__">{broken</script>')).toBeNull();
+  });
+  it("matches the member's own address in the field", () => {
+    expect(bioHasLink("Https://picnicclub.id/bob", ["bob"])).toBe(true);
+    expect(bioHasLink("Https://picnicclub.id", ["bob"])).toBe(false);
+    expect(bioHasLink("https://linktr.ee/bob", ["bob"])).toBe(false);
   });
 });

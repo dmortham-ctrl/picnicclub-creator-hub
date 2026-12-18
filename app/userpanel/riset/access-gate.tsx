@@ -7,7 +7,7 @@ import { useResearch, type AccessAnswer } from "./research-context";
 
 const MESSAGES: Partial<Record<AccessAnswer["result"], string>> = {
   "not-found": "Akun TikTok itu tidak ditemukan. Cek penulisan username-nya (tanpa spasi).",
-  unreachable: "TikTok sedang tidak bisa dibaca. Tunggu sebentar, lalu coba lagi.",
+  unreachable: "Profil TikTok sedang tidak bisa dibaca. Tunggu sebentar, lalu coba lagi.",
   taken: "Akun TikTok itu sudah dipakai member lain.",
   "no-profile": "Kamu belum mengisi username minisite. Isi dulu, lalu kembali ke sini.",
   "handle-needed": "Tulis username TikTok kamu dulu.",
@@ -60,7 +60,7 @@ export function AccessGate() {
     <section className="th-card th-gate">
       <h1>Riset Produk untuk member Picnic Club</h1>
       <p className="th-muted">
-        Riset Produk bisa dibuka oleh member yang sudah memasang link minisite Picnic Club di bio TikTok-nya. Pasang linknya, lalu cek di bawah. Pengecekan otomatis, tidak perlu menunggu persetujuan.
+        Riset Produk bisa dibuka oleh member yang sudah memasang link minisite Picnic Club di kolom Website profil TikTok-nya. Pasang linknya, lalu cek di bawah. Pengecekan otomatis, tidak perlu menunggu persetujuan.
       </p>
 
       {ownUsername === undefined && <p className="th-muted">Memuat alamat minisite kamu...</p>}
@@ -83,21 +83,27 @@ export function AccessGate() {
           </div>
 
           <ol className="th-gate-steps">
-            <li>Buka TikTok, ketuk <strong>Edit profil</strong>, lalu tempel alamat yang sudah kamu salin ke kolom <strong>Bio</strong>. Tulis di kolom Bio (teks), bukan hanya di kolom Website.</li>
-            <li>Simpan, lalu tulis username TikTok kamu di bawah dan tekan <strong>Cek bio TikTok</strong>.</li>
+            <li>
+              Buka TikTok, ketuk <strong>Edit profil</strong>, lalu tempel alamat yang sudah kamu salin ke kolom <strong>Website</strong> (Tautan). Jangan menulisnya sebagai teks di Bio, supaya akunmu aman dari pembatasan TikTok.
+              <details className="th-gate-help">
+                <summary>Kolom Website tidak ada di akunku</summary>
+                <p>Biasanya kolom Website muncul setelah followers 1.000, atau kalau akun diganti ke <strong>Akun Bisnis</strong> (Pengaturan dan privasi, lalu Akun). Setelah kolomnya ada, ulangi langkah ini.</p>
+              </details>
+            </li>
+            <li>Simpan, lalu tulis username TikTok kamu di bawah dan tekan <strong>Cek profil TikTok</strong>.</li>
           </ol>
 
           <form className="th-gate-form" onSubmit={submit}>
             <input type="text" placeholder="Username TikTok, contoh: @namakamu" value={handle} onChange={(event) => setHandle(event.target.value)} aria-label="Username TikTok" autoCapitalize="none" autoCorrect="off" />
-            <button type="submit" className="th-btn" disabled={busy || !handle.trim()}>{busy ? "Mengecek..." : "Cek bio TikTok"}</button>
+            <button type="submit" className="th-btn" disabled={busy || !handle.trim()}>{busy ? "Mengecek..." : "Cek profil TikTok"}</button>
           </form>
 
           {answer?.result === "no-link" && (
             <div className="th-gate-note" role="status">
               <p>
-                Alamat minisitemu belum ada di bio <strong>@{answer.handle}</strong>. Pastikan tertulis persis <code>{ownAddress}</code> di kolom Bio, lalu cek lagi.
+                Kolom Website <strong>@{answer.handle}</strong> belum berisi alamat minisitemu. Pastikan tertulis persis <code>{ownAddress}</code> di kolom Website, lalu cek lagi.
               </p>
-              {answer.bio ? <p className="th-muted">Bio yang terbaca: “{answer.bio}”</p> : <p className="th-muted">Bio kamu terbaca kosong.</p>}
+              <p className="th-muted">{answer.link ? `Isi kolom Website yang terbaca: “${answer.link}”` : "Kolom Website terbaca kosong."}</p>
             </div>
           )}
           {message && <p className="th-gate-note" role="status">{message}</p>}

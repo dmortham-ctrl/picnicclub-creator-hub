@@ -39,10 +39,10 @@ export async function POST(request: Request) {
   if (bio.status === "unreachable") return reply("unreachable", { handle });
 
   const secret = process.env.CRON_SECRET ?? "";
-  if (!bioHasLink(bio.bio, usernames)) {
-    // The bio was read and the link is not there: a member who had access for this account loses it.
+  if (!bioHasLink(bio.link ?? "", usernames)) {
+    // The profile was read and its Website field does not show the address: a member who had access for this account loses it.
     if (current && current.tiktok_handle === handle) await client.rpc("research_revoke_access", { p_secret: secret, p_user_id: user.id });
-    return reply("no-link", { handle, bio: bio.bio.slice(0, 300), address: `picnicclub.id/${usernames[0]}` });
+    return reply("no-link", { handle, bio: bio.bio.slice(0, 300), link: bio.link?.slice(0, 200) ?? null, address: `picnicclub.id/${usernames[0]}` });
   }
 
   const { data, error } = await client.rpc("research_grant_access", { p_secret: secret, p_user_id: user.id, p_handle: handle, p_days: ACCESS_DAYS });
