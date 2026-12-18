@@ -17,7 +17,7 @@ function tally(values: (string | null)[]): [string, number][] {
 }
 
 /** What shoppers are searching for, with how many products already answer it. */
-export function KeywordList({ segment }: { segment: ReactNode }) {
+export function KeywordList({ header }: { header: ReactNode }) {
   const { version, setFlash } = useResearch();
   const [rows, setRows] = useState<Keyword[] | null>(null);
   const [category, setCategory] = useState("");
@@ -77,7 +77,7 @@ export function KeywordList({ segment }: { segment: ReactNode }) {
   return (
     <>
       <section className="th-card th-filters">
-        {segment}
+        {header}
         <p className="th-muted th-kwintro">Kata kunci yang sedang banyak dicari pembeli. Makin sedikit produk aktif, makin kecil persaingannya.</p>
 
         {sources.length > 1 && (

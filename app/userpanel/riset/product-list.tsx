@@ -30,7 +30,7 @@ export function ProductList() {
   const [page, setPage] = useState(0);
   const [detail, setDetail] = useState<Product | null>(null);
   const [nicheInput, setNicheInput] = useState("");
-  // The third tab beside TikTok Shop and Shopee: what shoppers search for rather than a ranking of products.
+  // A sub tab of TikTok Shop (its keywords come from the TikTok Shop Seller Center): what shoppers search for rather than a ranking of products.
   const [keywords, setKeywords] = useState(false);
 
   const { tabs, categories, commission, perSale } = mcnPlatform(platform);
@@ -52,7 +52,7 @@ export function ProductList() {
   // The dashboard cards link here with ?platform=shopee&tab=terlaris and the like.
   useEffect(() => {
     const asked = new URLSearchParams(window.location.search);
-    if (asked.get("platform") === "kata-kunci") {
+    if (asked.get("platform") === "kata-kunci" || (asked.get("platform") ?? "tiktok") === "tiktok" && asked.get("tab") === "kata-kunci") {
       setKeywords(true);
       return;
     }
@@ -103,20 +103,32 @@ export function ProductList() {
   const segment = (
     <div className="th-seg th-platforms" role="group" aria-label="Marketplace">
       {MCN_PLATFORMS.map((item) => (
-        <button key={item.key} type="button" className={!keywords && platform === item.key ? "on" : ""} aria-pressed={!keywords && platform === item.key} onClick={() => choosePlatform(item.key)}>
+        <button key={item.key} type="button" className={platform === item.key ? "on" : ""} aria-pressed={platform === item.key} onClick={() => choosePlatform(item.key)}>
           {item.label}
         </button>
       ))}
-      <button type="button" className={keywords ? "on" : ""} aria-pressed={keywords} onClick={() => setKeywords(true)}>
-        Kata Kunci Trending
-      </button>
+    </div>
+  );
+
+  const lists = (
+    <div className="th-seg" role="group" aria-label="Daftar peringkat">
+      {tabs.map((tab) => (
+        <button key={tab.key} type="button" className={!keywords && list === tab.key ? "on" : ""} aria-pressed={!keywords && list === tab.key} onClick={() => { setKeywords(false); setList(tab.key); reset(); }}>
+          {tab.icon} {tab.label}
+        </button>
+      ))}
+      {platform === "tiktok" && (
+        <button type="button" className={keywords ? "on" : ""} aria-pressed={keywords} onClick={() => setKeywords(true)}>
+          🔑 Kata Kunci Trending
+        </button>
+      )}
     </div>
   );
 
   if (keywords) {
     return (
       <div className="th-list">
-        <KeywordList segment={segment} />
+        <KeywordList header={<>{segment}{lists}</>} />
       </div>
     );
   }
@@ -126,13 +138,7 @@ export function ProductList() {
       <section className="th-card th-filters">
         {segment}
 
-        <div className="th-seg" role="group" aria-label="Daftar peringkat">
-          {tabs.map((tab) => (
-            <button key={tab.key} type="button" className={list === tab.key ? "on" : ""} aria-pressed={list === tab.key} onClick={() => { setList(tab.key); reset(); }}>
-              {tab.icon} {tab.label}
-            </button>
-          ))}
-        </div>
+        {lists}
 
         {platform === "shopee" && (
           <div className="th-cats" role="group" aria-label="Platform">
