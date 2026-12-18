@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { BrandLogo } from "@/app/components/brand-logo";
 import { APIFY_ENABLED, RISET_ADMIN_TOOLS_VISIBLE } from "@/lib/features";
+import { AccessGate } from "./access-gate";
 import { useResearch } from "./research-context";
 
 const BASE = "/userpanel/riset";
@@ -21,7 +22,7 @@ const NAV = [
 
 export function ResearchShell({ children }: { children: ReactNode }) {
   const path = usePathname();
-  const { status, denial, isAdmin, displayName, flash, setFlash, signOut } = useResearch();
+  const { status, access, denial, isAdmin, displayName, flash, setFlash, signOut } = useResearch();
   const locked = !isAdmin && ADMIN_PAGES.some((page) => path.startsWith(page));
 
   return (
@@ -59,7 +60,9 @@ export function ResearchShell({ children }: { children: ReactNode }) {
             <Link href="/admin" className="th-btn">Ke halaman login</Link>
           </div>
         )}
-        {status === "ready" && (
+        {status === "ready" && access === "checking" && <p className="th-state">Memeriksa akses...</p>}
+        {status === "ready" && access === "locked" && <AccessGate />}
+        {status === "ready" && access === "granted" && (
           <>
             {flash && (
               <p className="th-flash" role="status">

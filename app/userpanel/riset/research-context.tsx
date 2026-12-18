@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { supabase } from "@/lib/supabase";
 import type { McnLists } from "@/lib/riset-mcn";
 import { campaignIsNear, daysUntil, type Campaign, type Platform } from "@/lib/research";
+import { ACCESS_RECHECK_DAYS } from "@/lib/riset-access";
 
 export type Product = {
   id: string;
@@ -39,8 +40,16 @@ export const PRODUCT_COLUMNS =
 export type Niche = { id: string; term: string };
 export type ImportLog = { id: string; source: string; platform: string; period: string | null; rows_in: number; rows_saved: number; note: string | null; created_at: string };
 
+/** The answer of /api/riset/akses. */
+export type AccessAnswer = { result: "ok" | "no-link" | "not-found" | "unreachable" | "no-profile" | "taken" | "handle-needed" | "error"; handle?: string; bio?: string; address?: string; error?: string };
+
 type ResearchState = {
   status: "loading" | "denied" | "ready";
+  /** Members get in once their TikTok bio shows their Picnic Club page; admins always can. */
+  access: "checking" | "granted" | "locked";
+  /** The TikTok account the access was last checked for. */
+  accessHandle: string;
+  verifyAccess: (handle?: string) => Promise<AccessAnswer>;
   /** Members read the rankings and keep a watchlist; the rest of the panel is for admins. */
   isAdmin: boolean;
   denial: string;
@@ -81,6 +90,8 @@ export function ResearchProvider({ children }: { children: ReactNode }) {
   const [denial, setDenial] = useState("");
   const [userId, setUserId] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [access, setAccess] = useState<ResearchState["access"]>("checking");
+  const [accessHandle, setAccessHandle] = useState("");
   const [displayName, setDisplayName] = useState("Kreator");
   const [summary, setSummary] = useState<Summary | null>(null);
   const [version, setVersion] = useState(0);
@@ -131,9 +142,41 @@ export function ResearchProvider({ children }: { children: ReactNode }) {
       setDisplayName(meta?.full_name || meta?.name || data.user.email?.split("@")[0] || "Kreator");
       setUserId(data.user.id);
       setStatus("ready");
-      reload();
+      const { data: allowed } = await client.rpc("has_research_access");
+      const { data: row } = await client.from("research_access").select("tiktok_handle,valid_until").eq("user_id", data.user.id).maybeSingle();
+      setAccessHandle((row?.tiktok_handle as string | undefined) ?? "");
+      setAccess(allowed === true ? "granted" : "locked");
+      if (allowed === true) reload();
+      // The bio is looked at again in the last week of the access, so a removed link ends it.
+      if (allowed === true && admin !== true && row?.valid_until && new Date(row.valid_until as string).getTime() - Date.now() < ACCESS_RECHECK_DAYS * 86_400_000) {
+        fetch("/api/riset/akses", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" })
+          .then((response) => response.json())
+          .then((answer: AccessAnswer) => {
+            if (answer.result === "no-link" || answer.result === "not-found") setAccess("locked");
+          })
+          .catch(() => undefined);
+      }
     });
   }, [reload]);
+
+  const verifyAccess = useCallback(
+    async (handle?: string): Promise<AccessAnswer> => {
+      try {
+        const response = await fetch("/api/riset/akses", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(handle ? { handle } : {}) });
+        const answer = (await response.json().catch(() => null)) as AccessAnswer | null;
+        if (!answer || (!response.ok && !answer.result)) return { result: "error", error: answer?.error ?? `Gagal (${response.status}).` };
+        if (answer.result === "ok") {
+          setAccessHandle(answer.handle ?? "");
+          setAccess("granted");
+          reload();
+        }
+        return answer;
+      } catch {
+        return { result: "error", error: "Tidak bisa menghubungi server. Coba lagi." };
+      }
+    },
+    [reload],
+  );
 
   const nearKeys = useMemo(() => new Set(campaigns.filter((campaign) => campaignIsNear(campaign, now)).map((campaign) => campaign.key)), [campaigns, now]);
   const campaignName = useMemo(() => Object.fromEntries(campaigns.map((campaign) => [campaign.key, campaign.name])), [campaigns]);
@@ -188,7 +231,7 @@ export function ResearchProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value: ResearchState = {
-    status, denial, isAdmin, userId, displayName, summary, version, campaigns, nearKeys, campaignName, nextCampaignDays, watch, niches, imports, loading, now,
+    status, access, accessHandle, verifyAccess, denial, isAdmin, userId, displayName, summary, version, campaigns, nearKeys, campaignName, nextCampaignDays, watch, niches, imports, loading, now,
     flash, setFlash, reload, toggleWatch, addNiche, removeNiche, signOut,
   };
   return <Context.Provider value={value}>{children}</Context.Provider>;

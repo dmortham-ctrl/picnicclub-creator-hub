@@ -1170,3 +1170,14 @@ textarea.th-input { resize: vertical; }
 .cms-pager button:disabled { opacity: .4; cursor: default; }
 @media (max-width: 760px) { .cms-toolbar { grid-template-columns: 1fr; } }
 .cms-sidebar { overflow-y: auto; }
+
+/* Riset Produk: the screen members see until their TikTok bio shows their Picnic Club page. */
+.th-gate { max-width: 640px; margin: 24px auto; padding: 28px; display: grid; gap: 16px; }
+.th-gate h1 { margin: 0; font-size: 24px; line-height: 1.2; }
+.th-gate p { margin: 0; }
+.th-gate-steps { margin: 0; padding-left: 20px; display: grid; gap: 8px; font-size: 14px; line-height: 1.5; }
+.th-gate code { background: rgba(0, 0, 0, .06); padding: 2px 6px; border-radius: 6px; font-size: 13px; word-break: break-all; }
+.th-gate-form { display: flex; gap: 10px; }
+.th-gate-form input { flex: 1; min-width: 0; padding: 12px 14px; border: 1px solid var(--th-line, #d9d9e3); border-radius: 12px; font-size: 14px; }
+.th-gate-note { display: grid; gap: 8px; padding: 14px; border-radius: 12px; background: #fff7e8; font-size: 14px; line-height: 1.5; }
+@media (max-width: 560px) { .th-gate { padding: 20px; margin: 12px 0; } .th-gate-form { flex-direction: column; } }
