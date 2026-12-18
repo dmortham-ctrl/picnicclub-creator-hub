@@ -24,8 +24,10 @@ export async function POST(request: Request) {
 
   const [{ data: profiles }, { data: current }] = await Promise.all([
     client.from("profiles").select("username").eq("owner_id", user.id),
-    client.from("research_access").select("tiktok_handle,valid_until").eq("user_id", user.id).maybeSingle(),
+    client.from("research_access").select("tiktok_handle,valid_until,manual").eq("user_id", user.id).maybeSingle(),
   ]);
+  // An admin opened the access by hand (for accounts TikTok hides from the server): nothing to check.
+  if (current?.manual && new Date(current.valid_until as string).getTime() > Date.now()) return reply("ok", { handle: current.tiktok_handle });
   const usernames = (profiles ?? []).map((row) => row.username as string).filter(Boolean);
   if (!usernames.length) return reply("no-profile");
 

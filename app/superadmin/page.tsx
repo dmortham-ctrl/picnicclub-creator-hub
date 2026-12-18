@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { Profile } from "@/lib/types";
 import { CmsSidebar } from "./sidebar";
 import { AnalyticsPanel } from "./analytics-panel";
+import { RisetAccessPanel } from "./riset-access-panel";
 import { BrandLogo } from "@/app/components/brand-logo";
 
 const contentKeys = [
@@ -24,6 +25,7 @@ const TABS = [
   ["homepage", "Homepage"],
   ["creators", "Creators"],
   ["analytics", "Analytics"],
+  ["riset", "Akses Riset"],
   ["brands", "Brands"],
   ["faq", "FAQ"],
   ["media", "Media"],
@@ -222,6 +224,8 @@ function SuperAdmin() {
         )}
 
         {tab === "analytics" && <AnalyticsPanel />}
+
+        {tab === "riset" && <RisetAccessPanel />}
 
         {tab === "brands" && (
           <section className="admin-card">
