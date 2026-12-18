@@ -60,11 +60,11 @@ export function AccessGate() {
     <section className="th-card th-gate">
       <h1>Riset Produk untuk member Picnic Club</h1>
       <p className="th-muted">
-        Riset Produk bisa dibuka oleh member yang sudah memasang link minisite Picnic Club di kolom Website profil TikTok-nya. Pasang linknya, lalu cek di bawah. Pengecekan otomatis, tidak perlu menunggu persetujuan.
+        Riset Produk bisa dibuka oleh member yang sudah memasang link minisite Picnic Club di profil TikTok-nya. Pasang linknya, lalu cek di bawah. Pengecekan otomatis, tidak perlu menunggu persetujuan.
       </p>
 
       {accessLost && !answer && (
-        <p className="th-gate-note" role="status">Akses Riset kamu ditutup karena alamat minisite tidak lagi ada di kolom Website TikTok kamu. Pasang lagi alamatnya, lalu cek di bawah untuk membukanya kembali.</p>
+        <p className="th-gate-note" role="status">Akses Riset kamu ditutup karena alamat minisite tidak lagi ada di profil TikTok kamu. Pasang lagi alamatnya, lalu cek di bawah untuk membukanya kembali.</p>
       )}
 
       {ownUsername === undefined && <p className="th-muted">Memuat alamat minisite kamu...</p>}
@@ -88,10 +88,10 @@ export function AccessGate() {
 
           <ol className="th-gate-steps">
             <li>
-              Buka TikTok, ketuk <strong>Edit profil</strong>, lalu tempel alamat yang sudah kamu salin ke kolom <strong>Website</strong> (Tautan).
+              Buka TikTok, klik <strong>Edit profil</strong>, lalu tempel alamat yang sudah kamu salin ke kolom <strong>Tautan</strong>, atau bisa juga ke <strong>Bio</strong>.
               <details className="th-gate-help">
-                <summary>Kolom Website tidak ada di akunku</summary>
-                <p>Biasanya kolom Website muncul setelah followers 1.000, atau kalau akun diganti ke <strong>Akun Bisnis</strong> (Pengaturan dan privasi, lalu Akun). Setelah kolomnya ada, ulangi langkah ini.</p>
+                <summary>Kolom Tautan tidak ada di akunku</summary>
+                <p>Biasanya kolom Tautan muncul setelah followers 1.000, atau kalau akun diganti ke <strong>Akun Bisnis</strong> (Pengaturan dan privasi, lalu Akun). Sebelum itu, tempel saja alamatnya di Bio.</p>
               </details>
             </li>
             <li>Simpan, lalu tulis username TikTok kamu di bawah dan tekan <strong>Cek profil TikTok</strong>.</li>
@@ -105,9 +105,10 @@ export function AccessGate() {
           {answer?.result === "no-link" && (
             <div className="th-gate-note" role="status">
               <p>
-                Kolom Website <strong>@{answer.handle}</strong> belum berisi alamat minisitemu. Pastikan tertulis persis <code>{ownAddress}</code> di kolom Website, lalu cek lagi.
+                Alamat minisitemu belum ada di profil <strong>@{answer.handle}</strong>. Pastikan tertulis persis <code>{ownAddress}</code> di kolom Tautan atau Bio, lalu cek lagi.
               </p>
-              <p className="th-muted">{answer.link ? `Isi kolom Website yang terbaca: “${answer.link}”` : "Kolom Website terbaca kosong."}</p>
+              <p className="th-muted">{answer.link ? `Kolom Tautan yang terbaca: “${answer.link}”` : "Kolom Tautan terbaca kosong."}</p>
+              {answer.bio ? <p className="th-muted">Bio yang terbaca: “{answer.bio}”</p> : null}
             </div>
           )}
           {message && <p className="th-gate-note" role="status">{message}</p>}

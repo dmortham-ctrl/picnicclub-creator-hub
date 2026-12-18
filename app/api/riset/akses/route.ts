@@ -43,7 +43,9 @@ export async function POST(request: Request) {
   if (bio.status === "unreachable") return reply("unreachable", { handle });
 
   const secret = process.env.CRON_SECRET ?? "";
-  if (!bioHasLink(bio.link ?? "", usernames)) {
+  // The address counts in the Website field or in the bio text.
+  if (!bioHasLink(`${bio.bio}\n${bio.link ?? ""}`, usernames)) {
+    if (!bio.linkRead) return reply("unreachable", { handle });
     // The profile was read and its Website field does not show the address: a member who had access for this account loses it.
     if (current && current.tiktok_handle === handle) await client.rpc("research_revoke_access", { p_secret: secret, p_user_id: user.id });
     return reply("no-link", { handle, bio: bio.bio.slice(0, 300), link: bio.link?.slice(0, 200) ?? null, address: `picnicclub.id/${usernames[0]}` });

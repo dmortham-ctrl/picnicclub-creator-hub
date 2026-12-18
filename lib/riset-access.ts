@@ -32,8 +32,8 @@ export function bioHasLink(bio: string, usernames: string[]): boolean {
   });
 }
 
-/** "ok": the account exists and its profile page was read; `link` is the Website field (null when it is empty). */
-export type BioRead = { status: "ok"; bio: string; link: string | null } | { status: "not-found" } | { status: "unreachable" };
+/** "ok": the account exists; `bio` is its text and `link` the Website field (null when empty); `linkRead` is false when the profile page could not be read, so `link` is unknown. */
+export type BioRead = { status: "ok"; bio: string; link: string | null; linkRead: boolean } | { status: "not-found" } | { status: "unreachable" };
 
 /** The bio from the embed page's HTML, or null when the page has no profile in it. */
 export function parseEmbedBio(html: string, handle: string): string | null {
@@ -86,7 +86,7 @@ async function readProfileLink(handle: string): Promise<{ link: string | null } 
 
 /**
  * Reads a TikTok profile. "not-found" is TikTok's own answer (HTTP 400 from the embed page); a profile page that cannot
- * be read, or anything else that goes wrong, is "unreachable", so an unreadable page never counts as a missing link.
+ * be read leaves `linkRead` false, so the caller never takes an unreadable page for a missing link.
  */
 export async function readTikTokBio(handle: string): Promise<BioRead> {
   try {
@@ -101,7 +101,7 @@ export async function readTikTokBio(handle: string): Promise<BioRead> {
     if (response.status === 400 || response.status === 404) return { status: "not-found" };
     if (!response.ok) return { status: "unreachable" };
     const bio = parseEmbedBio(await response.text(), handle);
-    return bio === null || link === null ? { status: "unreachable" } : { status: "ok", bio, link: link.link };
+    return bio === null ? { status: "unreachable" } : { status: "ok", bio, link: link?.link ?? null, linkRead: link !== null };
   } catch {
     return { status: "unreachable" };
   }
