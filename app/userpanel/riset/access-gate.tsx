@@ -74,14 +74,16 @@ export function AccessGate() {
 
       {ownAddress && (
         <>
+          <div className="th-gate-copyfirst">
+            <p>Salin alamat minisite kamu dulu:</p>
+            <span className="th-gate-address">
+              <code>{ownAddress}</code>
+              <button type="button" className="th-btn" onClick={copyOwn}>{ownCopied ? "Tersalin" : "Salin"}</button>
+            </span>
+          </div>
+
           <ol className="th-gate-steps">
-            <li>
-              Buka TikTok, ketuk <strong>Edit profil</strong>, lalu tempel alamat minisite kamu di bawah ini ke kolom <strong>Bio</strong>. Tulis di kolom Bio (teks), bukan hanya di kolom Website.
-              <span className="th-gate-address">
-                <code>{ownAddress}</code>
-                <button type="button" className="th-btn" onClick={copyOwn}>{ownCopied ? "Tersalin" : "Salin"}</button>
-              </span>
-            </li>
+            <li>Buka TikTok, ketuk <strong>Edit profil</strong>, lalu tempel alamat yang sudah kamu salin ke kolom <strong>Bio</strong>. Tulis di kolom Bio (teks), bukan hanya di kolom Website.</li>
             <li>Simpan, lalu tulis username TikTok kamu di bawah dan tekan <strong>Cek bio TikTok</strong>.</li>
           </ol>
 
