@@ -1181,3 +1181,4 @@ textarea.th-input { resize: vertical; }
 .th-gate-form input { flex: 1; min-width: 0; padding: 12px 14px; border: 1px solid var(--th-line, #d9d9e3); border-radius: 12px; font-size: 14px; }
 .th-gate-note { display: grid; gap: 8px; padding: 14px; border-radius: 12px; background: #fff7e8; font-size: 14px; line-height: 1.5; }
 @media (max-width: 560px) { .th-gate { padding: 20px; margin: 12px 0; } .th-gate-form { flex-direction: column; } }
+.th-gate-copy { display: flex; margin-top: 10px; padding: 10px 18px; font-size: 13px; }
