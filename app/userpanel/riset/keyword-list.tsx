@@ -128,7 +128,7 @@ export function KeywordList({ segment }: { segment: ReactNode }) {
               <h3>{row.keyword}</h3>
               <p className="th-kwpath">{[row.category, row.subcategory, row.leaf].filter(Boolean).join(" › ")}</p>
               {(row.source || row.tags.length > 0) && (
-                <div className="th-tags">
+                <div className="th-kwtags">
                   {row.source && <span className="th-tag">{row.source}</span>}
                   {row.tags.map((tag) => <span key={tag} className="th-tag t-sweet">{tag}</span>)}
                 </div>

@@ -1115,7 +1115,10 @@ textarea.th-input { resize: vertical; }
 .th-kwimgs img { width: 52px; height: 52px; border-radius: 8px; object-fit: cover; background: #ebe9e0; }
 .th-kwbody { min-width: 0; display: grid; gap: 4px; }
 .th-kwbody h3 { margin: 0; font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
-.th-kwpath { margin: 0; font-size: 11.5px; color: var(--muted); }
+.th-kwpath { margin: 0; font-size: 11.5px; color: var(--muted); overflow-wrap: anywhere; }
+.th-kwtags { display: flex; flex-wrap: wrap; gap: 5px; }
+.th-kwtags .th-tag { white-space: normal; }
+.th-kwrow > * { min-width: 0; }
 .th-kwmetrics { display: flex; gap: 8px; margin: 0; }
 .th-kwmetrics div { background: #f1efe7; border-radius: 8px; padding: 6px 10px; min-width: 84px; }
 .th-kwmetrics dt { font-size: 10px; color: var(--muted); font-weight: 600; }
