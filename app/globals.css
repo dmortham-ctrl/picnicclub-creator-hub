@@ -1085,24 +1085,22 @@ textarea.th-input { resize: vertical; }
   .th-filters > .th-seg button { flex: 1 1 auto; padding-left: 6px; padding-right: 6px; }
 }
 
-/* Riset Produk on phones: a product is a row with a small picture, not a screen-wide photo. */
-@media (max-width: 560px) {
-  .th-pcard { display: grid; grid-template-columns: 88px minmax(0, 1fr); column-gap: 12px; align-content: start; padding: 10px; border-radius: 14px; }
-  .th-pcard:hover { box-shadow: none; }
-  .th-pimg { grid-column: 1; grid-row: 1 / span 3; width: 88px; height: 88px; aspect-ratio: auto; border-radius: 12px; overflow: hidden; }
-  .th-pimg .th-noimg { font-size: 10px; text-align: center; padding: 4px; }
-  .th-pimg .th-badge-l { top: 4px; left: 4px; font-size: 10px; padding: 2px 7px; }
-  .th-pbody { display: contents; }
-  .th-pbody h3 { grid-column: 2; min-height: 0; font-size: 13.5px; line-height: 1.3; align-self: start; }
-  .th-pbody .th-pcat { grid-column: 2; margin: 2px 0 0; font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .th-pbody .th-price { grid-column: 2; margin: 4px 0 0; align-self: end; }
-  .th-pbody .th-price strong { font-size: 15px; }
-  .th-pbody .th-stats { grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
-  .th-pbody .th-stats div { padding: 6px 8px; border-radius: 8px; }
-  .th-pbody .th-stats dt { font-size: 10px; }
-  .th-pbody .th-stats dd { font-size: 12px; margin-top: 1px; overflow-wrap: anywhere; }
-  .th-pbody .th-stats dd small { font-size: 9.5px; }
-  .th-pbody .th-pactions { grid-column: 1 / -1; margin-top: 8px; padding-top: 0; }
-  .th-pbody .th-pactions .th-btn, .th-pbody .th-pactions .th-btn-o { padding: 8px 10px; font-size: 12.5px; }
-  .th-grid { gap: 10px; }
-}
+/* Riset Produk: a product is a row with a small picture and its figures beside it, on every screen size. */
+.th-pcard { display: grid; grid-template-columns: 88px minmax(0, 1fr); column-gap: 12px; align-content: start; padding: 10px; border-radius: 14px; }
+.th-pcard:hover { box-shadow: none; }
+.th-pimg { grid-column: 1; grid-row: 1 / span 3; width: 88px; height: 88px; aspect-ratio: auto; border-radius: 12px; overflow: hidden; }
+.th-pimg .th-noimg { font-size: 10px; text-align: center; padding: 4px; }
+.th-pimg .th-badge-l { top: 4px; left: 4px; font-size: 10px; padding: 2px 7px; }
+.th-pbody { display: contents; }
+.th-pbody h3 { grid-column: 2; min-height: 0; font-size: 13.5px; line-height: 1.3; align-self: start; }
+.th-pbody .th-pcat { grid-column: 2; margin: 2px 0 0; font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.th-pbody .th-price { grid-column: 2; margin: 4px 0 0; align-self: end; }
+.th-pbody .th-price strong { font-size: 15px; }
+.th-pbody .th-stats { grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+.th-pbody .th-stats div { padding: 6px 8px; border-radius: 8px; }
+.th-pbody .th-stats dt { font-size: 10px; }
+.th-pbody .th-stats dd { font-size: 12px; margin-top: 1px; overflow-wrap: anywhere; }
+.th-pbody .th-stats dd small { font-size: 9.5px; }
+.th-pbody .th-pactions { grid-column: 1 / -1; margin-top: 8px; padding-top: 0; }
+.th-pbody .th-pactions .th-btn, .th-pbody .th-pactions .th-btn-o { padding: 8px 10px; font-size: 12.5px; }
+.th-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 12px; }
