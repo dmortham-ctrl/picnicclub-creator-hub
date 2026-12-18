@@ -6,6 +6,7 @@ import { SORTS, pageWindow, type SortKey } from "./filters";
 import { fetchFeed, useFeed, type FeedQuery } from "./use-feed";
 import { ProductCard, ProductRow } from "./product-card";
 import { ProductDetail } from "./product-detail";
+import { KeywordList } from "./keyword-list";
 import { downloadCsv, productsToCsv } from "./format";
 import { MCN_PLATFORMS, MCN_SUBCATEGORIES, PRICE_RANGES, SHOPEE_CHANNELS, categoryKey, listKey, mcnPlatform, type McnList, type McnPlatform, type PriceRange, type ShopeeChannel } from "@/lib/riset-mcn";
 import { RISET_NICHE_ENABLED } from "@/lib/features";
@@ -29,9 +30,12 @@ export function ProductList() {
   const [page, setPage] = useState(0);
   const [detail, setDetail] = useState<Product | null>(null);
   const [nicheInput, setNicheInput] = useState("");
+  // The third tab beside TikTok Shop and Shopee: what shoppers search for rather than a ranking of products.
+  const [keywords, setKeywords] = useState(false);
 
   const { tabs, categories, commission, perSale } = mcnPlatform(platform);
   const choosePlatform = (key: McnPlatform) => {
+    setKeywords(false);
     const next = mcnPlatform(key);
     setPlatform(next.key);
     setList(next.tabs[0].key);
@@ -48,6 +52,10 @@ export function ProductList() {
   // The dashboard cards link here with ?platform=shopee&tab=terlaris and the like.
   useEffect(() => {
     const asked = new URLSearchParams(window.location.search);
+    if (asked.get("platform") === "kata-kunci") {
+      setKeywords(true);
+      return;
+    }
     const next = mcnPlatform(asked.get("platform") ?? "tiktok");
     const tab = next.tabs.find((item) => item.key === asked.get("tab")) ?? next.tabs[0];
     setPlatform(next.key);
@@ -92,16 +100,31 @@ export function ProductList() {
   const reset = () => setPage(0);
   const rowProps = (product: Product) => ({ product, list: shownList, category: shownCategory, saved: watch.has(product.id), onSave: toggleWatch, onDetail: setDetail });
 
+  const segment = (
+    <div className="th-seg th-platforms" role="group" aria-label="Marketplace">
+      {MCN_PLATFORMS.map((item) => (
+        <button key={item.key} type="button" className={!keywords && platform === item.key ? "on" : ""} aria-pressed={!keywords && platform === item.key} onClick={() => choosePlatform(item.key)}>
+          {item.label}
+        </button>
+      ))}
+      <button type="button" className={keywords ? "on" : ""} aria-pressed={keywords} onClick={() => setKeywords(true)}>
+        Kata Kunci Trending
+      </button>
+    </div>
+  );
+
+  if (keywords) {
+    return (
+      <div className="th-list">
+        <KeywordList segment={segment} />
+      </div>
+    );
+  }
+
   return (
     <div className="th-list">
       <section className="th-card th-filters">
-        <div className="th-seg th-platforms" role="group" aria-label="Marketplace">
-          {MCN_PLATFORMS.map((item) => (
-            <button key={item.key} type="button" className={platform === item.key ? "on" : ""} aria-pressed={platform === item.key} onClick={() => choosePlatform(item.key)}>
-              {item.label}
-            </button>
-          ))}
-        </div>
+        {segment}
 
         <div className="th-seg" role="group" aria-label="Daftar peringkat">
           {tabs.map((tab) => (

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { KEYWORD_ORIGIN, parseKeywords, type KeywordItem } from "@/lib/riset-trending";
 import { parseMcn, parseShopee, mcnPlatform, type McnItem, type McnPlatform, type ShopeeItem } from "@/lib/riset-mcn";
 import { useResearch } from "../research-context";
 
@@ -23,20 +24,38 @@ type Delivery = { platform: McnPlatform; items: unknown[] };
 export default function ImportMcnPage() {
   const { userId, campaigns, reload } = useResearch();
   const [delivery, setDelivery] = useState<Delivery | null>(null);
+  const [keywordItems, setKeywordItems] = useState<KeywordItem[] | null>(null);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     function receive(event: MessageEvent) {
+      if (event.origin === KEYWORD_ORIGIN && event.data?.type === "picnic-keywords" && Array.isArray(event.data.items)) {
+        setKeywordItems(event.data.items as KeywordItem[]);
+        return;
+      }
       const platform = DASHBOARDS[event.origin];
       if (!platform || event.data?.type !== "picnic-mcn-products" || !Array.isArray(event.data.items)) return;
       setDelivery({ platform, items: event.data.items });
     }
     window.addEventListener("message", receive);
     // Which dashboard opened us is unknown here; the browser drops the message meant for the other one.
-    for (const origin of Object.keys(DASHBOARDS)) (window.opener as Window | null)?.postMessage({ type: "picnic-mcn-ready" }, origin);
+    for (const origin of [...Object.keys(DASHBOARDS), KEYWORD_ORIGIN]) (window.opener as Window | null)?.postMessage({ type: "picnic-mcn-ready" }, origin);
     return () => window.removeEventListener("message", receive);
   }, []);
+
+  const keywords = keywordItems ? parseKeywords(keywordItems) : null;
+
+  async function saveKeywords() {
+    if (!supabase || !keywords) return;
+    setBusy(true);
+    setNote(`Menyimpan ${keywords.rows.length} kata kunci...`);
+    const { data, error } = await supabase.rpc("research_replace_keywords", { p_rows: keywords.rows });
+    setBusy(false);
+    if (error) return setNote(`Gagal menyimpan: ${error.message}`);
+    setKeywordItems(null);
+    setNote(`Selesai: ${data} kata kunci tersimpan.`);
+  }
 
   const context = { usdToIdr: 16_000, campaigns };
   const parsed = !delivery ? null : delivery.platform === "shopee" ? parseShopee(delivery.items as ShopeeItem[], context) : parseMcn(delivery.items as McnItem[], context);
@@ -101,8 +120,19 @@ export default function ImportMcnPage() {
             {busy ? "Menyimpan..." : `Simpan ${parsed.rows.length} produk`}
           </button>
         </>
-      ) : (
-        <p className="th-muted">Menunggu data dari dashboard MCN TikTok Shop atau Shopee. Halaman ini diisi oleh pengambil data dari dashboard.</p>
+      ) : !keywords && (
+        <p className="th-muted">Menunggu data dari dashboard MCN TikTok Shop, Shopee, atau kata kunci trending Seller Center. Halaman ini diisi oleh pengambil data.</p>
+      )}
+      {keywords && keywordItems && (
+        <>
+          <p className="th-muted">
+            Diterima {keywordItems.length} kata kunci trending dari Seller Center, menjadi {keywords.rows.length} kata kunci
+            {keywords.skipped ? ` (${keywords.skipped} baris dilewati)` : ""}. Daftar yang lama diganti seluruhnya.
+          </p>
+          <button type="button" className="th-btn" disabled={busy} onClick={saveKeywords}>
+            {busy ? "Menyimpan..." : `Simpan ${keywords.rows.length} kata kunci`}
+          </button>
+        </>
       )}
       {note && <p className="th-note" role="status">{note}</p>}
       <p><Link href="/userpanel/riset" className="th-link">Kembali ke dashboard →</Link></p>
