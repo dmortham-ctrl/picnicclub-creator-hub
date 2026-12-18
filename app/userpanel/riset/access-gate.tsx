@@ -88,7 +88,7 @@ export function AccessGate() {
 
           <ol className="th-gate-steps">
             <li>
-              Buka TikTok, ketuk <strong>Edit profil</strong>, lalu tempel alamat yang sudah kamu salin ke kolom <strong>Website</strong> (Tautan). Jangan menulisnya sebagai teks di Bio, supaya akunmu aman dari pembatasan TikTok.
+              Buka TikTok, ketuk <strong>Edit profil</strong>, lalu tempel alamat yang sudah kamu salin ke kolom <strong>Website</strong> (Tautan).
               <details className="th-gate-help">
                 <summary>Kolom Website tidak ada di akunku</summary>
                 <p>Biasanya kolom Website muncul setelah followers 1.000, atau kalau akun diganti ke <strong>Akun Bisnis</strong> (Pengaturan dan privasi, lalu Akun). Setelah kolomnya ada, ulangi langkah ini.</p>
