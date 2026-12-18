@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     return { title: "Profile not found | Picnic Club", robots: { index: false, follow: false } };
   }
   const { profile } = data;
-  const title = `${profile.display_name} (@${profile.username}) | Picnic Club`;
+  const title = `${profile.display_name} (${profile.username}) | Picnic Club`;
   const description = profile.bio || `${profile.display_name} di Picnic Club — ${profile.category}.`;
   const images = profile.avatar_url ? [{ url: profile.avatar_url }] : undefined;
   return {

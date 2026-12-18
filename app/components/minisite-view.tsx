@@ -81,7 +81,7 @@ export function MinisiteView({
             />
             <div className="bio-hero-meta">
               <strong>{profile.display_name || "Nama kamu"}</strong>
-              <span>@{profile.username} · {profile.category || "Kategori"}</span>
+              <span>{profile.username} · {profile.category || "Kategori"}</span>
             </div>
           </div>
         ) : (
@@ -102,7 +102,7 @@ export function MinisiteView({
             )}
             <h1>{profile.display_name || "Nama kamu"}</h1>
             <div className="bio-username">
-              @{profile.username} · {profile.category || "Kategori"}
+              {profile.username} · {profile.category || "Kategori"}
             </div>
           </>
         )}

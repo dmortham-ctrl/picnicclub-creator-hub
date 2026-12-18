@@ -67,7 +67,7 @@ export function AnalyticsPanel() {
               {data.top_links.length === 0 && <p className="hero-copy">Belum ada klik.</p>}
               {data.top_links.map((link, i) => (
                 <div className="analytics-line" key={i}>
-                  <span><strong>{link.label}</strong><small>@{link.username}</small></span>
+                  <span><strong>{link.label}</strong><small>{link.username}</small></span>
                   <span className="analytics-count">{link.clicks}</span>
                 </div>
               ))}
@@ -77,7 +77,7 @@ export function AnalyticsPanel() {
               {data.top_profiles.length === 0 && <p className="hero-copy">Belum ada kunjungan.</p>}
               {data.top_profiles.map((profile, i) => (
                 <div className="analytics-line" key={i}>
-                  <span><strong>{profile.display_name}</strong><small>@{profile.username}</small></span>
+                  <span><strong>{profile.display_name}</strong><small>{profile.username}</small></span>
                   <span className="analytics-count">{profile.views}</span>
                 </div>
               ))}

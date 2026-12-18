@@ -274,7 +274,7 @@ export default function UserPanelPage() {
             )}
             <div>
               <strong>{profile.display_name}</strong>
-              <span className="panel-sidebar-handle">@{profile.username}</span>
+              <span className="panel-sidebar-handle">{profile.username}</span>
               <span className={`status-pill status-${profile.status}`}>{profile.status}</span>
             </div>
           </div>

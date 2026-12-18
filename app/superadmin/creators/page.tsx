@@ -74,7 +74,7 @@ export default function CreatorClaimPage() {
                   {profile.avatar_url ? <Image src={profile.avatar_url} alt="" width={44} height={44} /> : <span className="level-avatar-empty" />}
                   <span>
                     <strong>{profile.display_name}</strong>
-                    <small>@{profile.username}</small>
+                    <small>{profile.username}</small>
                   </span>
                 </div>
                 <span className={`status-pill ${profile.owner_id ? "status-published" : "status-draft"}`}>

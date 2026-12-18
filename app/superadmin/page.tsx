@@ -204,7 +204,7 @@ function SuperAdmin() {
                     key={profile.id}
                     onClick={() => { setSelected(profile); window.scrollTo({ top: 0, behavior: "smooth" }); }}
                   >
-                    <span><strong>{profile.display_name}</strong><small>@{profile.username} · {profile.category}</small></span>
+                    <span><strong>{profile.display_name}</strong><small>{profile.username} · {profile.category}</small></span>
                     <span className="cms-status">{profile.status}{profile.is_featured ? " · featured" : ""}</span>
                   </button>
                 ))}
