@@ -1,8 +1,8 @@
 // Runs in the browser on TikTok Shop Partner Center > Affiliate products > Product Marketplace > Partner products
 // (signed in as the MCN). For each category that the ranking pages do not offer, it picks the category in the
-// Marketplace's own filter, scrolls until the whole list has loaded and reads every product card, then offers a button
+// Marketplace's own filter, loads the list page by page until it ends and reads every product, then offers a button
 // that opens picnicclub.id and hands the products to the import page. It only changes the category filter and
-// scrolls: it never presses "Add", "Copy link" or "Contact". The Marketplace has no ranking; the import page orders
+// loads more of the list: it never presses "Add", "Copy link" or "Contact". The Marketplace has no ranking; the import page orders
 // the products by total sold. A full run takes some tens of minutes; it keeps its results in window.__pcMarket.
 (() => {
   const SITE = "https://picnicclub.id";
@@ -41,8 +41,27 @@
     return null;
   }
   const cards = () => [...document.querySelectorAll("img")].map(productOf).filter(Boolean);
-  const scroller = () => [...document.querySelectorAll("*")].filter((el) => el.scrollHeight > el.clientHeight + 50 && ["auto", "scroll"].includes(getComputedStyle(el).overflowY)).sort((a, b) => b.scrollHeight - a.scrollHeight)[0];
   const signature = () => cards().slice(0, 6).map((p) => p.product_id).join("|");
+
+  // The list component keeps every product loaded so far and the function that loads a page. Calling that function
+  // directly loads the next batch without scrolling, so it also works while the tab is in the background.
+  function listState() {
+    const img = [...document.querySelectorAll("img")].find(productOf);
+    if (!img) return null;
+    for (let node = fiberOf(img); node; node = node.return) {
+      const props = node.memoizedProps;
+      if (!props || typeof props !== "object" || !("setProductPoolCurrency" in props)) continue;
+      let list = null;
+      let load = null;
+      for (let hook = node.memoizedState; hook; hook = hook.next) {
+        const value = hook.memoizedState;
+        if (!list && Array.isArray(value) && value.length && value[0]?.product_id) list = value;
+        if (!load && Array.isArray(value) && typeof value[0] === "function" && /currentPage/.test(value[0].toString())) load = value[0];
+      }
+      return list && load ? { list, load, props } : null;
+    }
+    return null;
+  }
 
   async function readCategory(name) {
     const filter = cascader();
@@ -50,41 +69,39 @@
     if (!option) { state.log.push(`${name}: kategori tidak ada di filter`); return; }
     const before = signature();
     filter.onChange([[option.category_id]], [[option]]);
-    // The list reloads; wait until it shows other products (or clearly stays the same) and has settled.
+    // The list reloads; wait until it shows other products (or, for an empty category, nothing) and has settled.
     let last = "";
     let same = 0;
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < 80; i++) {
       await sleep(250);
       const now = signature();
-      if (!now || (now === before && i < 20)) continue;
+      if (!now || (now === before && i < 24)) continue;
       same = now === last ? same + 1 : 0;
       last = now;
       if (same >= 3) break;
     }
-    const box = scroller();
-    if (box) box.scrollTop = 0;
     await sleep(600);
 
-    const found = new Map();
-    const collect = () => { for (const p of cards()) found.set(p.product_id, p); };
     let quiet = 0;
-    for (let step = 0; step < 1500 && found.size < CAP; step++) {
-      collect();
-      const size = found.size;
-      // Scrolling up a little first makes the next batch load even when the list is already at its end.
-      const target = scroller();
-      if (target) { target.scrollTop = Math.max(0, target.scrollHeight - 700); await sleep(300); target.scrollTop = target.scrollHeight; }
-      // A batch can take several seconds; go on as soon as it has arrived, give up after about 7 seconds without one.
+    for (let step = 0; step < 1500; step++) {
+      const current = listState();
+      if (!current) break;
+      const size = current.list.length;
+      if (size >= CAP) break;
+      current.load({ currentPage: Math.floor(size / 15) + 1, search: current.props.searchParams, filter: current.props.filters });
       let grew = false;
-      for (let wait = 0; wait < 24 && !grew; wait++) {
-        await sleep(300);
-        collect();
-        grew = found.size > size;
+      for (let wait = 0; wait < 40 && !grew; wait++) {
+        await sleep(250);
+        grew = (listState()?.list.length ?? 0) > size;
       }
-      state.counts[name] = found.size;
+      state.counts[name] = listState()?.list.length ?? size;
       quiet = grew ? 0 : quiet + 1;
       if (quiet >= 2) break;
     }
+
+    // The server's order shifts while pages load, so a product can come twice: keep one of each.
+    const found = new Map();
+    for (const p of listState()?.list ?? []) found.set(p.product_id, p);
     for (const p of found.values()) {
       state.items.push({
         id: String(p.product_id),

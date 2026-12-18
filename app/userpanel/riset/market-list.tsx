@@ -30,17 +30,27 @@ export function MarketList({ header }: { header: ReactNode }) {
   useEffect(() => {
     if (!supabase) return;
     let alive = true;
-    supabase
-      .from("research_market")
-      .select("id,title,category,image_url,shop_name,price_idr,price_max_idr,sold_total,rating,commission_percent,earn_idr,rank")
-      .order("category")
-      .order("rank")
-      .limit(3000)
-      .then(({ data, error }) => {
+    const client = supabase;
+    // The API hands out at most 1000 rows a request, so the list is read in slices.
+    (async () => {
+      const all: MarketRow[] = [];
+      for (let from = 0; from < 10000; from += 1000) {
+        const { data, error } = await client
+          .from("research_market")
+          .select("id,title,category,image_url,shop_name,price_idr,price_max_idr,sold_total,rating,commission_percent,earn_idr,rank")
+          .order("category")
+          .order("rank")
+          .range(from, from + 999);
         if (!alive) return;
-        if (error) setFlash(error.message);
-        setRows((data as MarketRow[] | null) ?? []);
-      });
+        if (error) {
+          setFlash(error.message);
+          break;
+        }
+        all.push(...((data as MarketRow[] | null) ?? []));
+        if (!data || data.length < 1000) break;
+      }
+      setRows(all);
+    })();
     return () => {
       alive = false;
     };
