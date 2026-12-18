@@ -54,10 +54,6 @@ export function MinisiteView({
     (link) => (link.block_type ?? "link") === "link" && link.link_type === "whatsapp" && link.content?.wa_float,
   );
   const listBlocks = waFloat ? visible.filter((link) => link.id !== waFloat.id) : visible;
-  const hasAffiliate = listBlocks.some((link) => {
-    const t = link.block_type ?? "link";
-    return t === "product" || (t === "link" && link.affiliate_disclosure);
-  });
   const layout = profile.layout === "full" ? "full" : "classic";
   const pageStyle: CSSProperties = isHexColor(profile.accent_color)
     ? ({ ["--bio-accent" as string]: profile.accent_color })
@@ -113,14 +109,6 @@ export function MinisiteView({
         {profile.bio && <p className="bio-copy">{profile.bio}</p>}
 
         <MinisiteBlocks blocks={listBlocks} interactive={interactive} />
-
-        {hasAffiliate && (
-          <p className="bio-disclosure">
-            Sebagian tautan di atas adalah tautan affiliasi. Picnic Club dapat memperoleh komisi
-            tanpa biaya tambahan untuk Anda.{" "}
-            {interactive ? <Link href="/affiliate-disclosure">Selengkapnya</Link> : <span>Selengkapnya</span>}
-          </p>
-        )}
 
         {interactive && (
           <Link className="button-dark" href="/members" style={{ marginTop: 24, display: "inline-block" }}>
