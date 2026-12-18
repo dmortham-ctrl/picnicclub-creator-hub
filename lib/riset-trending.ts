@@ -3,6 +3,8 @@
  * read in the admin's browser by scripts/keyword-collect.js, which hands over one raw item per keyword.
  */
 
+import { tiktokShopSearchUrl } from "@/lib/product-link";
+
 export const KEYWORD_ORIGIN = "https://seller-id.tokopedia.com";
 
 /** One keyword as the collector reads it from the page. */
@@ -100,5 +102,5 @@ export function sortKeywords(rows: Keyword[], sort: KeywordSort): Keyword[] {
   return copy.sort((a, b) => a.rank - b.rank);
 }
 
-/** Where a shopper would look for the keyword. */
-export const keywordSearchUrl = (keyword: string) => `https://www.tokopedia.com/search?${new URLSearchParams({ q: keyword })}`;
+/** Where a shopper would look for the keyword: TikTok Shop, with the words already typed in its search box. */
+export const keywordSearchUrl = (keyword: string) => tiktokShopSearchUrl(keyword);

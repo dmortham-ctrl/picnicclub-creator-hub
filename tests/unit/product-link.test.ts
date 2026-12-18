@@ -6,16 +6,15 @@ const blocked = "https://shop-id.tokopedia.com/pdp/1729573967114372515";
 describe("productLink", () => {
   it("searches by name when the stored page does not open", () => {
     const link = productLink(blocked, "[HARGA DISKON] DAZZLE ME Ink-Vinyl Lip Lacquer 【12.12】");
-    const url = new URL(link.href);
     expect(link.isSearch).toBe(true);
-    expect(url.origin + url.pathname).toBe("https://www.tokopedia.com/search");
-    expect(url.searchParams.get("q")).toBe("DAZZLE ME Ink-Vinyl Lip Lacquer");
+    expect(link.href).toBe("https://www.tiktok.com/shop/s/DAZZLE%20ME%20Ink-Vinyl%20Lip%20Lacquer");
   });
 
   it("keeps the search short and never empty", () => {
     const long = Array.from({ length: 30 }, (_, i) => `kata${i}`).join(" ");
-    expect(new URL(productLink(blocked, long).href).searchParams.get("q")?.split(" ")).toHaveLength(12);
-    expect(new URL(productLink(blocked, "[PROMO]").href).searchParams.get("q")).toBe("[PROMO]");
+    const term = (title: string) => decodeURIComponent(productLink(blocked, title).href.split("/shop/s/")[1]);
+    expect(term(long).split(" ")).toHaveLength(12);
+    expect(term("[PROMO]")).toBe("[PROMO]");
   });
 
   it("opens working pages directly", () => {

@@ -76,5 +76,5 @@ describe("sorting", () => {
 });
 
 it("links a keyword to a Tokopedia search", () => {
-  expect(keywordSearchUrl("tas selempang")).toBe("https://www.tokopedia.com/search?q=tas+selempang");
+  expect(keywordSearchUrl("tas selempang")).toBe("https://www.tiktok.com/shop/s/tas%20selempang");
 });
