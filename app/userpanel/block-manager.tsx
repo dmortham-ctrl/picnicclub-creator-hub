@@ -355,7 +355,6 @@ export function BlockManager({
                   <span className="block-tag">{blockTypeLabel(type)}</span>
                   {rowSummary(block, type)}
                   {!block.is_active && <em className="link-off"> · nonaktif</em>}
-                  {type === "link" && block.affiliate_disclosure && <em className="link-aff"> · affiliate</em>}
                   {type === "link" && block.content?.wa_float && <em className="link-aff"> · melayang</em>}
                   {type === "product" && block.content?.price && <em className="link-aff"> · {block.content.price}</em>}
                 </strong>
@@ -567,7 +566,6 @@ function BlockFields({
           </label>
         </fieldset>
       )}
-      <label className="checkbox-label"><input type="checkbox" checked={draft.affiliate_disclosure} onChange={(e) => setDraft((d) => ({ ...d, affiliate_disclosure: e.target.checked }))} /> Tautan affiliasi / berbayar</label>
     </>
   );
 }

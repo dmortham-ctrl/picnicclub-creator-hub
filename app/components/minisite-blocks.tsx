@@ -203,7 +203,6 @@ function Block({ block, interactive }: { block: MinisiteLink; interactive: boole
         <LinkIcon linkType={block.link_type} />
       )}
       <span className="bio-link-label">{block.label}</span>
-      {block.affiliate_disclosure && <small>affiliate</small>}
     </>
   );
   return interactive ? (

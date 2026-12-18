@@ -30,10 +30,6 @@ export default function TermsPage() {
           intelektual, atau melanggar kebijakan platform pihak ketiga.
         </li>
         <li>
-          Tautan afiliasi atau berbayar wajib ditandai sesuai{" "}
-          <Link href="/affiliate-disclosure">kebijakan disclosure</Link> kami.
-        </li>
-        <li>
           Picnic Club dapat menyembunyikan, menangguhkan, atau menghapus profil yang melanggar
           syarat ini, dengan atau tanpa pemberitahuan.
         </li>

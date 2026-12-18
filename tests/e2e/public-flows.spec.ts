@@ -12,7 +12,7 @@ test("homepage shows the hero and routes creators to their minisite", async ({ p
 
 test("footer legal links resolve", async ({ page }) => {
   await page.goto("/");
-  for (const path of ["/privacy", "/terms", "/affiliate-disclosure", "/report"]) {
+  for (const path of ["/privacy", "/terms", "/report"]) {
     const response = await page.request.get(path);
     expect(response.status(), path).toBe(200);
   }
