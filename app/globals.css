@@ -1149,3 +1149,9 @@ textarea.th-input { resize: vertical; }
   .th-kwmetrics dt { font-size: 9.5px; }
   .th-kwactions { display: grid; grid-template-columns: 1fr 1fr; }
 }
+
+/* Riset Produk: five ranking tabs on a phone wrap onto a second line instead of squeezing. */
+@media (max-width: 560px) {
+  .th-filters > .th-seg[aria-label="Daftar peringkat"] { flex-wrap: wrap; border-radius: 18px; }
+  .th-filters > .th-seg[aria-label="Daftar peringkat"] button { flex: 1 1 auto; }
+}

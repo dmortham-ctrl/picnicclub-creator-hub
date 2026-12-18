@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { KEYWORD_ORIGIN, parseKeywords, type KeywordItem } from "@/lib/riset-trending";
+import { parseMarket, type MarketItem } from "@/lib/riset-market";
 import { parseMcn, parseShopee, mcnPlatform, type McnItem, type McnPlatform, type ShopeeItem } from "@/lib/riset-mcn";
 import { useResearch } from "../research-context";
 
@@ -25,6 +26,7 @@ export default function ImportMcnPage() {
   const { userId, campaigns, reload } = useResearch();
   const [delivery, setDelivery] = useState<Delivery | null>(null);
   const [keywordItems, setKeywordItems] = useState<KeywordItem[] | null>(null);
+  const [marketItems, setMarketItems] = useState<MarketItem[] | null>(null);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -35,6 +37,10 @@ export default function ImportMcnPage() {
         return;
       }
       const platform = DASHBOARDS[event.origin];
+      if (platform === "tiktok" && event.data?.type === "picnic-market-products" && Array.isArray(event.data.items)) {
+        setMarketItems(event.data.items as MarketItem[]);
+        return;
+      }
       if (!platform || event.data?.type !== "picnic-mcn-products" || !Array.isArray(event.data.items)) return;
       setDelivery({ platform, items: event.data.items });
     }
@@ -45,6 +51,18 @@ export default function ImportMcnPage() {
   }, []);
 
   const keywords = keywordItems ? parseKeywords(keywordItems) : null;
+  const market = marketItems ? parseMarket(marketItems) : null;
+
+  async function saveMarket() {
+    if (!supabase || !market) return;
+    setBusy(true);
+    setNote(`Menyimpan ${market.rows.length} produk...`);
+    const { data, error } = await supabase.rpc("research_replace_market", { p_rows: market.rows });
+    setBusy(false);
+    if (error) return setNote(`Gagal menyimpan: ${error.message}`);
+    setMarketItems(null);
+    setNote(`Selesai: ${data} produk tersimpan.`);
+  }
 
   async function saveKeywords() {
     if (!supabase || !keywords) return;
@@ -120,8 +138,19 @@ export default function ImportMcnPage() {
             {busy ? "Menyimpan..." : `Simpan ${parsed.rows.length} produk`}
           </button>
         </>
-      ) : !keywords && (
-        <p className="th-muted">Menunggu data dari dashboard MCN TikTok Shop, Shopee, atau kata kunci trending Seller Center. Halaman ini diisi oleh pengambil data.</p>
+      ) : !keywords && !market && (
+        <p className="th-muted">Menunggu data dari dashboard MCN TikTok Shop, Product Marketplace, Shopee, atau kata kunci trending Seller Center. Halaman ini diisi oleh pengambil data.</p>
+      )}
+      {market && marketItems && (
+        <>
+          <p className="th-muted">
+            Diterima {marketItems.length} produk dari Product Marketplace, menjadi {market.rows.length} produk di {new Set(market.rows.map((row) => row.category)).size} kategori
+            {market.skipped ? ` (${market.skipped} dilewati)` : ""}. Daftar yang lama diganti seluruhnya.
+          </p>
+          <button type="button" className="th-btn" disabled={busy} onClick={saveMarket}>
+            {busy ? "Menyimpan..." : `Simpan ${market.rows.length} produk`}
+          </button>
+        </>
       )}
       {keywords && keywordItems && (
         <>

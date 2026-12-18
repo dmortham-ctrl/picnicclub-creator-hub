@@ -7,6 +7,7 @@ import { fetchFeed, useFeed, type FeedQuery } from "./use-feed";
 import { ProductCard, ProductRow } from "./product-card";
 import { ProductDetail } from "./product-detail";
 import { KeywordList } from "./keyword-list";
+import { MarketList } from "./market-list";
 import { downloadCsv, productsToCsv } from "./format";
 import { MCN_PLATFORMS, MCN_SUBCATEGORIES, PRICE_RANGES, SHOPEE_CHANNELS, categoryKey, listKey, mcnPlatform, type McnList, type McnPlatform, type PriceRange, type ShopeeChannel } from "@/lib/riset-mcn";
 import { RISET_NICHE_ENABLED } from "@/lib/features";
@@ -32,10 +33,13 @@ export function ProductList() {
   const [nicheInput, setNicheInput] = useState("");
   // A sub tab of TikTok Shop (its keywords come from the TikTok Shop Seller Center): what shoppers search for rather than a ranking of products.
   const [keywords, setKeywords] = useState(false);
+  // Another sub tab of TikTok Shop: the categories the rankings do not offer, from the Partner Center's Product Marketplace.
+  const [market, setMarket] = useState(false);
 
   const { tabs, categories, commission, perSale } = mcnPlatform(platform);
   const choosePlatform = (key: McnPlatform) => {
     setKeywords(false);
+    setMarket(false);
     const next = mcnPlatform(key);
     setPlatform(next.key);
     setList(next.tabs[0].key);
@@ -52,6 +56,10 @@ export function ProductList() {
   // The dashboard cards link here with ?platform=shopee&tab=terlaris and the like.
   useEffect(() => {
     const asked = new URLSearchParams(window.location.search);
+    if (asked.get("platform") === "semua-kategori" || (asked.get("platform") ?? "tiktok") === "tiktok" && asked.get("tab") === "semua-kategori") {
+      setMarket(true);
+      return;
+    }
     if (asked.get("platform") === "kata-kunci" || (asked.get("platform") ?? "tiktok") === "tiktok" && asked.get("tab") === "kata-kunci") {
       setKeywords(true);
       return;
@@ -113,17 +121,30 @@ export function ProductList() {
   const lists = (
     <div className="th-seg" role="group" aria-label="Daftar peringkat">
       {tabs.map((tab) => (
-        <button key={tab.key} type="button" className={!keywords && list === tab.key ? "on" : ""} aria-pressed={!keywords && list === tab.key} onClick={() => { setKeywords(false); setList(tab.key); reset(); }}>
+        <button key={tab.key} type="button" className={!keywords && !market && list === tab.key ? "on" : ""} aria-pressed={!keywords && !market && list === tab.key} onClick={() => { setKeywords(false); setMarket(false); setList(tab.key); reset(); }}>
           <span className="th-ico">{tab.icon}</span> {tab.label}
         </button>
       ))}
       {platform === "tiktok" && (
-        <button type="button" className={keywords ? "on" : ""} aria-pressed={keywords} onClick={() => setKeywords(true)}>
-          <span className="th-ico">🔑</span> Kata Kunci Trending
-        </button>
+        <>
+          <button type="button" className={keywords ? "on" : ""} aria-pressed={keywords} onClick={() => { setMarket(false); setKeywords(true); }}>
+            <span className="th-ico">🔑</span> Kata Kunci Trending
+          </button>
+          <button type="button" className={market ? "on" : ""} aria-pressed={market} onClick={() => { setKeywords(false); setMarket(true); }}>
+            <span className="th-ico">🗂️</span> Semua Kategori
+          </button>
+        </>
       )}
     </div>
   );
+
+  if (market) {
+    return (
+      <div className="th-list">
+        <MarketList header={<>{segment}{lists}</>} />
+      </div>
+    );
+  }
 
   if (keywords) {
     return (
