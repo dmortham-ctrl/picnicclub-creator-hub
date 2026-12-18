@@ -18,7 +18,6 @@ export default function TutorialPage() {
         ]
       : []),
     ["Tambahkan ke etalase kamu", "Cari produk yang sama di aplikasi TikTok atau Shopee dari akunmu sendiri, tambahkan ke etalase, lalu pasang di videomu supaya komisinya masuk ke akunmu."],
-    ["Tombol produk di panel", "Lihat produk (Shopee) memakai link affiliate Picnic Club, jadi jangan disebarkan sebagai linkmu. Cari produk (TikTok) membuka pencarian Tokopedia."],
   ];
   const terms = [
     ["Bestsellers", "Produk terlaris menurut penjualan sebulan."],
