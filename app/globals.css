@@ -828,6 +828,7 @@ body { overflow-x: clip; }
 .th-seg { display: inline-flex; border: 1px solid var(--th-line); border-radius: 999px; overflow: hidden; background: #fff; justify-self: start; }
 .th-seg button { appearance: none; border: 0; background: transparent; padding: 9px 16px; font-size: 12.5px; font-weight: 700; color: var(--muted); cursor: pointer; }
 .th-seg button span { opacity: .7; margin-left: 3px; }
+.th-seg button .th-ico { opacity: 1; margin-left: 0; }
 .th-seg button.on { background: var(--th-indigo); color: #fff; }
 .th-chips, .th-cats, .th-niches { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .th-chips button, .th-cats button { appearance: none; border: 1px solid var(--th-line); background: #fff; color: var(--ink); font-size: 12.5px; font-weight: 600; padding: 7px 14px; border-radius: 999px; cursor: pointer; transition: border-color .2s, background .2s; }
