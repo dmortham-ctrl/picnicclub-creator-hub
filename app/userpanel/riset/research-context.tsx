@@ -40,7 +40,7 @@ export type Niche = { id: string; term: string };
 export type ImportLog = { id: string; source: string; platform: string; period: string | null; rows_in: number; rows_saved: number; note: string | null; created_at: string };
 
 /** The answer of /api/riset/akses. */
-export type AccessAnswer = { result: "ok" | "no-link" | "not-found" | "unreachable" | "no-profile" | "taken" | "handle-needed" | "error"; handle?: string; bio?: string; link?: string | null; address?: string; error?: string };
+export type AccessAnswer = { result: "ok" | "no-link" | "not-found" | "unreachable" | "no-profile" | "taken" | "handle-needed" | "bad-handle" | "error"; handle?: string; bio?: string; link?: string | null; address?: string; error?: string };
 
 type ResearchState = {
   status: "loading" | "denied" | "ready";

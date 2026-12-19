@@ -7,6 +7,7 @@ import { useResearch, type AccessAnswer } from "./research-context";
 
 const MESSAGES: Partial<Record<AccessAnswer["result"], string>> = {
   "not-found": "Akun TikTok itu tidak bisa dibaca sistem. Cek penulisan username-nya (tanpa spasi). Kalau sudah benar, mungkin TikTok menyembunyikan akunmu dari sistem kami: hubungi admin Picnic Club untuk dicek manual.",
+  "bad-handle": "Kolom ini untuk username TikTok kamu (contoh: @namakamu), bukan alamat minisite. Alamat minisite ditempel di profil TikTok, di kolom Tautan atau Bio.",
   unreachable: "Profil TikTok sedang tidak bisa dibaca. Tunggu sebentar, lalu coba lagi.",
   taken: "Akun TikTok itu sudah dipakai member lain.",
   "no-profile": "Kamu belum mengisi username minisite. Isi dulu, lalu kembali ke sini.",

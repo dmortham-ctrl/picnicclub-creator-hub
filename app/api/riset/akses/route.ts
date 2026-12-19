@@ -8,7 +8,7 @@ import { ACCESS_DAYS, bioHasLink, parseTikTokHandle, readTikTokBio } from "@/lib
 // server, and only this route knows the secret the database function wants, so the check cannot be skipped.
 const bodySchema = z.object({ handle: z.string().max(100).optional() });
 
-type Result = "ok" | "no-link" | "not-found" | "unreachable" | "no-profile" | "taken" | "handle-needed";
+type Result = "ok" | "no-link" | "not-found" | "unreachable" | "no-profile" | "taken" | "handle-needed" | "bad-handle";
 const reply = (result: Result, extra: Record<string, unknown> = {}, status = 200) => NextResponse.json({ result, ...extra }, { status });
 
 export async function POST(request: Request) {
@@ -32,7 +32,7 @@ export async function POST(request: Request) {
   if (!usernames.length) return reply("no-profile");
 
   const asked = parsed.data.handle ? parseTikTokHandle(parsed.data.handle) : null;
-  if (parsed.data.handle && !asked) return reply("not-found");
+  if (parsed.data.handle && !asked) return reply("bad-handle");
   const handle = asked ?? (current?.tiktok_handle as string | undefined);
   if (!handle) return reply("handle-needed");
 
