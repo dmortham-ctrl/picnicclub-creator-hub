@@ -7,16 +7,30 @@ export function MembersBrowser({ profiles }: { profiles: Profile[] }) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
 
-  const categories = useMemo(
-    () => Array.from(new Set(profiles.map((p) => p.category).filter(Boolean))).sort(),
-    [profiles],
-  );
+  // "Random", "RANDOM" and "random" are one category: group by lower case, show the most used spelling.
+  const categories = useMemo(() => {
+    const spellings = new Map<string, Map<string, number>>();
+    for (const p of profiles) {
+      const label = p.category?.trim();
+      if (!label) continue;
+      const counts = spellings.get(label.toLowerCase()) ?? new Map<string, number>();
+      counts.set(label, (counts.get(label) ?? 0) + 1);
+      spellings.set(label.toLowerCase(), counts);
+    }
+    return Array.from(spellings, ([key, counts]) => ({ key, label: [...counts].sort((a, b) => b[1] - a[1])[0][0] })).sort((a, b) => a.label.localeCompare(b.label));
+  }, [profiles]);
 
-  const filtered = profiles.filter((p) => {
+  // Creators with a photo first, and the higher levels before the rest; the saved order decides inside each group.
+  const ordered = useMemo(() => {
+    const rank = (p: Profile) => (p.avatar_url ? 0 : 3) + (p.level === "All Star" ? 0 : p.level === "Featured" ? 1 : 2);
+    return profiles.map((p, i) => ({ p, i })).sort((a, b) => rank(a.p) - rank(b.p) || a.i - b.i).map((x) => x.p);
+  }, [profiles]);
+
+  const filtered = ordered.filter((p) => {
     const matchesQuery = `${p.display_name} ${p.username} ${p.category}`
       .toLowerCase()
       .includes(query.trim().toLowerCase());
-    const matchesCategory = category === "all" || p.category === category;
+    const matchesCategory = category === "all" || p.category?.trim().toLowerCase() === category;
     return matchesQuery && matchesCategory;
   });
 
@@ -33,7 +47,7 @@ export function MembersBrowser({ profiles }: { profiles: Profile[] }) {
           >
             <option value="all">Semua kategori</option>
             {categories.map((c) => (
-              <option key={c} value={c}>{c}</option>
+              <option key={c.key} value={c.key}>{c.label}</option>
             ))}
           </select>
           <input
