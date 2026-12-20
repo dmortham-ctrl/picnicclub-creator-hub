@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getCreatorDetail, getPublishedProfiles } from "@/lib/data";
 import { nicheOf } from "@/lib/niche";
-import { compact, rupiah } from "@/lib/format";
+import { compact } from "@/lib/format";
 import { SiteNav } from "../../components/site-nav";
 import { TrackView } from "../../components/analytics";
 import { DetailTabs } from "./detail-tabs";
@@ -64,9 +64,6 @@ export default async function CreatorDetailPage({ params }: Params) {
   const tiles: [string, string][] = stats
     ? [
         ["Followers TikTok", compact(stats.followers)],
-        ["Total penjualan", rupiah(stats.gmv)],
-        ["Pesanan", stats.orders.toLocaleString("id-ID")],
-        ["Produk terjual", stats.items_sold.toLocaleString("id-ID")],
         ["Views video", compact(stats.views)],
         ["Video diunggah", stats.videos.toLocaleString("id-ID")],
         ["Sesi LIVE", stats.live_streams.toLocaleString("id-ID")],
@@ -74,12 +71,12 @@ export default async function CreatorDetailPage({ params }: Params) {
     : [];
   const statsTab = stats ? (
     <section className="det-card">
-      <h2>Performa TikTok Shop</h2>
+      <h2>Performa TikTok</h2>
       <div className="det-tiles">{tiles.map(([label, value]) => <div key={label}><strong>{value}</strong><span>{label}</span></div>)}</div>
-      <p className="det-note">Data TikTok Shop, {PERIOD.format(new Date(stats.period_start))} - {PERIOD.format(new Date(stats.period_end))}.</p>
+      <p className="det-note">Data TikTok, {PERIOD.format(new Date(stats.period_start))} - {PERIOD.format(new Date(stats.period_end))}.</p>
     </section>
   ) : (
-    <section className="det-card"><h2>Performa TikTok Shop</h2><p className="det-note">Statistik kreator ini belum tersedia.</p></section>
+    <section className="det-card"><h2>Performa TikTok</h2><p className="det-note">Statistik kreator ini belum tersedia.</p></section>
   );
 
   return (

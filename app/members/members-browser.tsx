@@ -9,7 +9,7 @@ import { compact } from "@/lib/format";
 const LEVELS = ["All Star", "Featured", "Rising"] as const;
 const SORTS = [
   ["followers", "Followers terbanyak"],
-  ["sales", "Penjualan terbanyak"],
+  ["views", "Views terbanyak"],
   ["name", "Nama A-Z"],
 ] as const;
 type Sort = (typeof SORTS)[number][0];
@@ -39,7 +39,7 @@ export function MembersBrowser({ entries }: { entries: CatalogEntry[] }) {
       if (niches.length && !niches.includes(r.niche)) return false;
       return !needle || `${r.profile.display_name} ${r.profile.username} ${r.profile.category} ${r.niche}`.toLowerCase().includes(needle);
     });
-    const score = (r: (typeof rows)[number]) => (sort === "followers" ? r.stats?.followers : sort === "sales" ? r.stats?.items_sold : 0) ?? 0;
+    const score = (r: (typeof rows)[number]) => (sort === "followers" ? r.stats?.followers : sort === "views" ? r.stats?.views : 0) ?? 0;
     return list
       .map((r, i) => ({ r, i }))
       .sort((a, b) => (sort === "name" ? a.r.profile.display_name.localeCompare(b.r.profile.display_name) : score(b.r) - score(a.r)) || a.i - b.i)
@@ -106,7 +106,7 @@ export function MembersBrowser({ entries }: { entries: CatalogEntry[] }) {
                     <p className="cat-niche">{niche}</p>
                     <dl className="cat-stats">
                       <div><dt>Followers</dt><dd>{stats ? compact(stats.followers) : "-"}</dd></div>
-                      <div><dt>Terjual</dt><dd>{stats ? compact(stats.items_sold) : "-"}</dd></div>
+                      <div><dt>Views video</dt><dd>{stats ? compact(stats.views) : "-"}</dd></div>
                     </dl>
                     <Link href={`/members/${profile.username}`} className="cat-open">Lihat profil <span aria-hidden="true">→</span></Link>
                   </div>
