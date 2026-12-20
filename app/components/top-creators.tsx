@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 /** Only what the grid shows: nothing else about a creator is sent to the browser. */
 export type TopCreator = { id: string; username: string; name: string; avatar: string; followers: string; views: string };
@@ -32,22 +32,30 @@ function randomFlights(count: number): Flight[] {
   return flights;
 }
 
-/** One full screen: the top creators, each with photo, name, followers and views. `active` replays the entrance. */
-export function TopCreators({ creators, active }: { creators: TopCreator[]; active: boolean }) {
+/** One full screen: the top creators, each with photo, name, followers and views. They fly in when the screen first comes into view. */
+export function TopCreators({ creators }: { creators: TopCreator[] }) {
   // flights: null = not played yet (cards held back)
   const [flights, setFlights] = useState<Flight[] | null>(null);
-  const [cycle, setCycle] = useState(0); // bumped each entrance so the cards remount and replay
+  const [seen, setSeen] = useState(false);
+  const ref = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    if (!active) return;
+    const node = ref.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) { setSeen(true); observer.disconnect(); } }, { threshold: 0.2 });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!seen) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setFlights([]); return; }
     setFlights(randomFlights(creators.length));
-    setCycle((c) => c + 1);
-  }, [active, creators.length]);
+  }, [seen, creators.length]);
 
   if (creators.length === 0) return null;
   return (
-    <section className="top100" aria-labelledby="top100-title">
+    <section className="top100" ref={ref} aria-labelledby="top100-title">
       <div className="top100-head">
         <h2 id="top100-title">Top {creators.length} Creators.</h2>
         <div className="top100-meta">
@@ -61,7 +69,7 @@ export function TopCreators({ creators, active }: { creators: TopCreator[]; acti
           const state = flights === null ? " top100-wait" : fly ? " top100-fly" : "";
           const style = fly ? ({ "--delay": `${fly.delay}s`, "--fx": `${fly.x}px`, "--fy": `${fly.y}px`, "--fs": fly.s } as CSSProperties) : undefined;
           return (
-            <li key={`${cycle}-${creator.id}`} className={state.trim()} style={style}>
+            <li key={creator.id} className={state.trim()} style={style}>
               <Link href={`/creators/${creator.username}`} className="top100-card">
                 <strong>{creator.name}</strong>
                 <span className="top100-row">

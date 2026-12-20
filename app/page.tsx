@@ -4,8 +4,7 @@ import { CreatorCard } from "./components/creator-card";
 import { SiteNav } from "./components/site-nav";
 import { SiteFooter } from "./components/site-footer";
 import { HeroAwards } from "./components/hero-awards";
-import { HomeStage } from "./components/home-stage";
-import type { TopCreator } from "./components/top-creators";
+import { TopCreators, type TopCreator } from "./components/top-creators";
 import { compact } from "@/lib/format";
 import { TrackedLink, TrackView } from "./components/analytics";
 import { getPublishedProfiles, getTopCreators } from "@/lib/data";
@@ -67,13 +66,12 @@ export default async function Home() {
     <JsonLd data={organizationLd} />
     <TrackView />
     <SiteNav />
-    <HomeStage creators={topCreators}>
     <section className="hero">
       <div><HeroTitle label={content.hero_title} phrases={HERO_PHRASES} /><p className="hero-copy">{content.hero_description}</p><div className="hero-actions"><TrackedLink ctaKey="join_tiktok" className="button-lime" href="/join"><TiktokIcon />Join Agency Tiktok</TrackedLink><TrackedLink ctaKey="join_shopee" className="button-outline" href="/join-shopee"><ShopeeIcon />Join Agency Shopee</TrackedLink></div></div>
       <div className="orbit"><HeroAwards /></div>
     </section>
-    </HomeStage>
     <div className="band">{content.marquee_text}</div>
+    <TopCreators creators={topCreators} />
 
     <section id="community" className="section">
       <div className="section-head"><div><h2>The<br />Founders.</h2><p className="section-note founder-note">Tujuh praktisi yang membangun Picnic Club dari pengalaman nyata sebagai creator, affiliator, dan business development.</p></div></div>
