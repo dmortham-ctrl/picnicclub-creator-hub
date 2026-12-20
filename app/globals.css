@@ -113,6 +113,8 @@ h1 { font-size: clamp(48px, 7vw, 92px); line-height: .98; letter-spacing: -.075e
 @media (prefers-reduced-motion: reduce) { .orbit-award, .oa-card, .oa-card::after { animation: none !important; } }
 .band { background: var(--ink); color: white; padding: 22px 28px; overflow: hidden; white-space: nowrap; text-align: center; font: 600 22px Poppins, sans-serif; letter-spacing: .08em; text-transform: uppercase; animation: reveal .8s .25s both; }
 .band span { margin-right: 60px; color: var(--lime); }
+.band { position: relative; }
+.band::after { content: ""; position: absolute; bottom: 0; left: max(24px, calc((100% - 1400px) / 2)); right: max(24px, calc((100% - 1400px) / 2)); height: 1px; background: rgba(255, 255, 255, .22); }
 /* Top 100: one full screen. Ten columns by ten rows on a desktop; the rows share whatever height the screen has. */
 .top100 { overflow: clip; display: flex; flex-direction: column; gap: 10px; min-height: 100svh; box-sizing: border-box; padding: 18px max(24px, calc((100% - 1400px) / 2)) 18px; background: var(--ink); color: #fff; }
 .top100 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
