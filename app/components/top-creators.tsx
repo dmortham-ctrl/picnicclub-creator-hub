@@ -63,11 +63,13 @@ export function TopCreators({ creators, active }: { creators: TopCreator[]; acti
           return (
             <li key={`${cycle}-${creator.id}`} className={state.trim()} style={style}>
               <Link href={`/creators/${creator.username}`} className="top100-card">
-                <Image src={creator.avatar} alt="" width={104} height={104} sizes="52px" />
-                <span className="top100-info">
-                  <strong>{creator.name}</strong>
-                  <span><UsersIcon /><b>{creator.followers}</b><span className="sr-only"> followers</span></span>
-                  <span><PlayIcon /><b>{creator.views}</b><span className="sr-only"> views video</span></span>
+                <strong>{creator.name}</strong>
+                <span className="top100-row">
+                  <Image src={creator.avatar} alt="" width={104} height={104} sizes="52px" />
+                  <span className="top100-info">
+                    <span><UsersIcon /><b>{creator.followers}</b><span className="sr-only"> followers</span></span>
+                    <span><PlayIcon /><b>{creator.views}</b><span className="sr-only"> views video</span></span>
+                  </span>
                 </span>
               </Link>
             </li>
