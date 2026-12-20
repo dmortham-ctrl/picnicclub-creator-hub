@@ -37,7 +37,7 @@ export default function JoinShopeePage() {
         <p className="legal-contact">
           Ada pertanyaan sebelum mendaftar? Hubungi{" "}
           <a href="mailto:picnicclubcircle@gmail.com">picnicclubcircle@gmail.com</a> atau lihat{" "}
-          <Link href="/members">daftar creator</Link>.
+          <Link href="/creators">daftar creator</Link>.
         </p>
         <Link href="/" className="panel-back">← Kembali ke beranda</Link>
       </article>

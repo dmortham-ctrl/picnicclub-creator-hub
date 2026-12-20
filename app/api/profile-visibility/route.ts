@@ -48,7 +48,7 @@ export async function POST(request: Request) {
   }
 
   revalidatePath(`/${data.username}`);
-  revalidatePath("/members");
+  revalidatePath("/creators");
   revalidatePath("/");
 
   return NextResponse.json({ status });

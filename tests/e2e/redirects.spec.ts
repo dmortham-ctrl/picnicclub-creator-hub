@@ -3,8 +3,8 @@ import { expect, test } from "./fixtures";
 const cases: [string, string][] = [
   ["/sample-page", "/"],
   ["/2026/06/11/hello-world", "/"],
-  ["/category/uncategorized", "/members"],
-  ["/tag/anything", "/members"],
+  ["/category/uncategorized", "/creators"],
+  ["/tag/anything", "/creators"],
   ["/feed", "/"],
   ["/wp-sitemap.xml", "/sitemap.xml"],
   ["/post-sitemap1.xml", "/sitemap.xml"],

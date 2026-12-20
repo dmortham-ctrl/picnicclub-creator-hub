@@ -111,7 +111,7 @@ export function MinisiteView({
         <MinisiteBlocks blocks={listBlocks} interactive={interactive} />
 
         {interactive && (
-          <Link className="button-dark" href="/members" style={{ marginTop: 24, display: "inline-block" }}>
+          <Link className="button-dark" href="/creators" style={{ marginTop: 24, display: "inline-block" }}>
             Explore more creators ↗
           </Link>
         )}

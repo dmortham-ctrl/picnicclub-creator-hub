@@ -76,7 +76,7 @@ export function MembersBrowser({ entries }: { entries: CatalogEntry[] }) {
             <div className="cat-grid">
               {visible.map(({ profile, stats, niche }) => (
                 <article key={profile.id} className="cat-card">
-                  <Link href={`/members/${profile.username}`} className="cat-photo" aria-label={`Lihat profil ${profile.display_name}`}>
+                  <Link href={`/creators/${profile.username}`} className="cat-photo" aria-label={`Lihat profil ${profile.display_name}`}>
                     {profile.avatar_url
                       ? <Image src={profile.avatar_url} alt={profile.display_name} width={400} height={400} sizes="(max-width: 600px) 50vw, 300px" />
                       : <span className="cat-photo-empty" aria-hidden="true">{(profile.display_name || profile.username).trim().charAt(0)}</span>}
@@ -89,7 +89,7 @@ export function MembersBrowser({ entries }: { entries: CatalogEntry[] }) {
                       <div><dt>Followers</dt><dd>{stats ? compact(stats.followers) : "-"}</dd></div>
                       <div><dt>Views video</dt><dd>{stats ? compact(stats.views) : "-"}</dd></div>
                     </dl>
-                    <Link href={`/members/${profile.username}`} className="cat-open">Lihat profil <span aria-hidden="true">→</span></Link>
+                    <Link href={`/creators/${profile.username}`} className="cat-open">Lihat profil <span aria-hidden="true">→</span></Link>
                   </div>
                 </article>
               ))}

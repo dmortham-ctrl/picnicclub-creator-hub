@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { profile } = data;
   const title = `${profile.display_name} - kreator ${nicheOf(profile.category)} | Picnic Club`;
   const description = profile.bio || `Profil dan statistik ${profile.display_name}, kreator ${nicheOf(profile.category)} di Picnic Club.`;
-  return { title, description, alternates: { canonical: `/members/${profile.username}` }, openGraph: { title, description, images: profile.avatar_url ? [{ url: profile.avatar_url }] : undefined } };
+  return { title, description, alternates: { canonical: `/creators/${profile.username}` }, openGraph: { title, description, images: profile.avatar_url ? [{ url: profile.avatar_url }] : undefined } };
 }
 
 const PERIOD = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
@@ -84,7 +84,7 @@ export default async function CreatorDetailPage({ params }: Params) {
       <TrackView />
       <SiteNav />
       <div className="det-wrap">
-        <Link href="/members" className="det-back">← Kembali ke katalog</Link>
+        <Link href="/creators" className="det-back">← Kembali ke katalog</Link>
         <header className="det-hero">
           {profile.avatar_url
             ? <Image className="det-photo" src={profile.avatar_url} alt={profile.display_name} width={640} height={640} priority />

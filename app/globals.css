@@ -175,7 +175,7 @@ h2 { font-size: clamp(34px, 5vw, 62px); letter-spacing: -.07em; line-height: .98
 .directory .directory-head { padding: 44px 28px 26px; }
 .directory .directory-head h1 { font-size: clamp(36px, 5vw, 56px); margin: 10px 0 12px; max-width: none; }
 .creator-photo-empty { display: flex; align-items: center; justify-content: center; background: var(--cream); color: var(--muted); font: 800 34px/1 Poppins, system-ui, sans-serif; text-transform: uppercase; }
-/* Creator catalog (/members) and creator detail (/members/[username]). */
+/* Creator catalog (/creators) and creator detail (/creators/[username]). */
 .cat-layout { max-width: 1240px; margin: 0 auto; padding: 0 28px 100px; }
 .cat-toolbar { display: flex; gap: 12px; margin-bottom: 20px; }
 .cat-search { flex: 1; min-width: 0; padding: 14px 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); font: inherit; font-size: 14px; outline: none; }

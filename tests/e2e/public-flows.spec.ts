@@ -21,7 +21,7 @@ test("footer legal links resolve", async ({ page }) => {
 });
 
 test("members directory filters by search and shows an empty state", async ({ page }) => {
-  await page.goto("/members");
+  await page.goto("/creators");
   const cards = page.locator("a.creator-card");
   const initial = await cards.count();
   expect(initial).toBeGreaterThan(0);
@@ -34,7 +34,7 @@ test("members directory filters by search and shows an empty state", async ({ pa
 });
 
 test("minisite renders and unknown / reserved handles 404", async ({ page }) => {
-  await page.goto("/members");
+  await page.goto("/creators");
   const href = await page.locator("a.creator-card").first().getAttribute("href");
   expect(href).toBeTruthy();
 

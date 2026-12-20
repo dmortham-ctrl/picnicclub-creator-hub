@@ -20,9 +20,9 @@ export const wordpressRedirects: Redirect[] = [
   // Date archives, taxonomy and author archives
   gone("/2025/:path*", "/"),
   gone("/2026/:path*", "/"),
-  gone("/category/:path*", "/members"),
-  gone("/tag/:path*", "/members"),
-  gone("/author/:path*", "/members"),
+  gone("/category/:path*", "/creators"),
+  gone("/tag/:path*", "/creators"),
+  gone("/author/:path*", "/creators"),
 
   // Feeds
   gone("/feed", "/"),

@@ -19,7 +19,7 @@ export function SiteFooter() {
         <div className="footer-column">
           <span className="footer-label">Explore</span>
           <Link href="/about">About us</Link>
-          <Link href="/members">Creators</Link>
+          <Link href="/creators">Creators</Link>
           <Link href="/#faq">FAQ</Link>
           <Link href="/panduan/affiliator-adalah">Apa itu affiliator?</Link>
           <Link href="/panduan/mcn-tiktok">Apa itu MCN TikTok?</Link>

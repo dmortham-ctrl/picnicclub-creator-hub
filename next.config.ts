@@ -15,6 +15,9 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       ...wordpressRedirects,
+      // The creator catalog used to live at /members.
+      { source: "/members", destination: "/creators", permanent: true },
+      { source: "/members/:username", destination: "/creators/:username", permanent: true },
       { source: "/affiliate-disclosure", destination: "/", permanent: true },
       // A minisite lives at /username; the older /@username links keep working by redirecting there.
       { source: "/@:username", destination: "/:username", permanent: true },
