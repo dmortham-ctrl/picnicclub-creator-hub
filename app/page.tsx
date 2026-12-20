@@ -53,7 +53,8 @@ export default async function Home() {
   const founderUsernames = content.founder_usernames.split(",").map((name) => name.trim()).filter(Boolean);
   const founders = founderUsernames.map((username) => profiles.find((profile) => profile.username === username)).filter((profile): profile is typeof profiles[number] => Boolean(profile));
 
-  const topCreators: TopCreator[] = (await getTopCreators(100)).map(({ profile, stats }) => ({
+  // 102 = 6 full rows of 17 on desktop; phones only show the first 48 (see .top100-grid in globals.css).
+  const topCreators: TopCreator[] = (await getTopCreators(102)).map(({ profile, stats }) => ({
     id: profile.id,
     username: profile.username,
     name: profile.display_name,

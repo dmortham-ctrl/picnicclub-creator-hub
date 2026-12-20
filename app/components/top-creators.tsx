@@ -56,7 +56,7 @@ export function TopCreators({ creators }: { creators: TopCreator[] }) {
   if (creators.length === 0) return null;
   return (
     <section className="top100" ref={ref} aria-labelledby="top100-title">
-      <h2 id="top100-title" className="sr-only">Top {creators.length} Creators</h2>
+      <h2 id="top100-title" className="sr-only">Top Creators</h2>
       <ul className="top100-grid">
         {creators.map((creator, index) => {
           const fly = flights?.[index];
