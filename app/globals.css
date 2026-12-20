@@ -201,6 +201,12 @@ h2 { font-size: clamp(34px, 5vw, 62px); letter-spacing: -.07em; line-height: .98
 .cat-open { margin-top: auto; text-align: center; background: var(--lime); border-radius: 999px; padding: 8px 10px; font-size: 11px; font-weight: 800; transition: background .2s; }
 .cat-open:hover { background: #cbe85a; }
 .cat-more { display: flex; justify-content: center; margin-top: 28px; }
+.cat-pager { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin-top: 32px; }
+.cat-pager button { min-width: 44px; height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font: 800 14px/1 inherit; cursor: pointer; transition: background .2s, border-color .2s; }
+.cat-pager button:hover:not(:disabled) { border-color: var(--ink); }
+.cat-pager button.is-current { background: var(--ink); border-color: var(--ink); color: #fff; }
+.cat-pager button:disabled { opacity: .35; cursor: default; }
+.cat-pager-gap { min-width: 24px; text-align: center; color: var(--muted); font-weight: 800; }
 .directory .directory-head { padding: 44px 28px 28px; }
 .directory .directory-head h1 { font-size: clamp(36px, 5vw, 56px); margin: 10px 0 12px; max-width: none; }
 

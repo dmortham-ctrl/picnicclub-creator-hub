@@ -1,7 +1,7 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CatalogEntry } from "@/lib/types";
 import { nicheOf } from "@/lib/niche";
 import { compact } from "@/lib/format";
@@ -15,10 +15,30 @@ const SORTS = [
 type Sort = (typeof SORTS)[number][0];
 const PAGE = 24;
 
+// Page numbers with gaps folded into an ellipsis: 1 … 4 5 [6] 7 8 … 12
+function pageList(current: number, total: number): (number | "gap")[] {
+  const keep = new Set([1, total, current - 1, current, current + 1].filter((n) => n >= 1 && n <= total));
+  const out: (number | "gap")[] = [];
+  [...keep].sort((a, b) => a - b).forEach((n, i, arr) => { if (i > 0 && n - arr[i - 1] > 1) out.push("gap"); out.push(n); });
+  return out;
+}
+
 export function MembersBrowser({ entries }: { entries: CatalogEntry[] }) {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort>("followers");
   const [shown, setShown] = useState(PAGE);
+  const [page, setPage] = useState(1);
+  const [desktop, setDesktop] = useState(false);
+  const top = useRef<HTMLDivElement>(null);
+
+  // Desktop gets numbered pages; phones keep the "show more" button.
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 801px)");
+    const sync = () => setDesktop(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
 
   const rows = useMemo(() => entries.map((entry) => ({ ...entry, niche: nicheOf(entry.profile.category) })), [entries]);
 
@@ -35,14 +55,18 @@ export function MembersBrowser({ entries }: { entries: CatalogEntry[] }) {
       .map((x) => x.r);
   }, [rows, query, sort]);
 
-  const reset = () => { setQuery(""); setShown(PAGE); };
+  const reset = () => { setQuery(""); setShown(PAGE); setPage(1); };
+  const pages = Math.max(1, Math.ceil(filtered.length / PAGE));
+  const current = Math.min(page, pages);
+  const visible = desktop ? filtered.slice((current - 1) * PAGE, current * PAGE) : filtered.slice(0, shown);
+  const goTo = (n: number) => { setPage(n); top.current?.scrollIntoView({ behavior: "smooth", block: "start" }); };
 
   return (
     <div className="cat-layout">
       <section className="cat-main">
-        <div className="cat-toolbar">
-          <input className="cat-search" value={query} onChange={(e) => { setQuery(e.target.value); setShown(PAGE); }} placeholder="Cari nama atau niche" aria-label="Cari kreator" />
-          <select className="cat-sort" value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Urutkan">
+        <div className="cat-toolbar" ref={top}>
+          <input className="cat-search" value={query} onChange={(e) => { setQuery(e.target.value); setShown(PAGE); setPage(1); }} placeholder="Cari nama atau niche" aria-label="Cari kreator" />
+          <select className="cat-sort" value={sort} onChange={(e) => { setSort(e.target.value as Sort); setPage(1); }} aria-label="Urutkan">
             {SORTS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </div>
@@ -50,7 +74,7 @@ export function MembersBrowser({ entries }: { entries: CatalogEntry[] }) {
         {filtered.length > 0 ? (
           <>
             <div className="cat-grid">
-              {filtered.slice(0, shown).map(({ profile, stats, niche }) => (
+              {visible.map(({ profile, stats, niche }) => (
                 <article key={profile.id} className="cat-card">
                   <Link href={`/members/${profile.username}`} className="cat-photo" aria-label={`Lihat profil ${profile.display_name}`}>
                     {profile.avatar_url
@@ -70,7 +94,16 @@ export function MembersBrowser({ entries }: { entries: CatalogEntry[] }) {
                 </article>
               ))}
             </div>
-            {shown < filtered.length && (
+            {desktop && pages > 1 && (
+              <nav className="cat-pager" aria-label="Halaman kreator">
+                <button type="button" onClick={() => goTo(current - 1)} disabled={current === 1} aria-label="Halaman sebelumnya">←</button>
+                {pageList(current, pages).map((n, i) => n === "gap"
+                  ? <span key={`gap-${i}`} className="cat-pager-gap" aria-hidden="true">…</span>
+                  : <button key={n} type="button" onClick={() => goTo(n)} aria-current={n === current ? "page" : undefined} className={n === current ? "is-current" : undefined}>{n}</button>)}
+                <button type="button" onClick={() => goTo(current + 1)} disabled={current === pages} aria-label="Halaman berikutnya">→</button>
+              </nav>
+            )}
+            {!desktop && shown < filtered.length && (
               <div className="cat-more"><button type="button" className="button-outline" onClick={() => setShown((n) => n + PAGE)}>Tampilkan lebih banyak</button></div>
             )}
           </>
