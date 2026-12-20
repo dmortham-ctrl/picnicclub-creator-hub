@@ -37,7 +37,7 @@ export function MembersBrowser({ profiles }: { profiles: Profile[] }) {
   return (
     <>
       <div className="directory-controls">
-        <span className="eyebrow" style={{ alignSelf: "center" }}>{filtered.length} creators found</span>
+        <span />
         <div className="directory-inputs">
           <select
             className="search"
