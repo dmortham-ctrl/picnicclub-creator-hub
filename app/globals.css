@@ -114,12 +114,12 @@ h1 { font-size: clamp(48px, 7vw, 92px); line-height: .98; letter-spacing: -.075e
 .band { background: var(--ink); color: white; padding: 22px 28px; overflow: hidden; white-space: nowrap; text-align: center; font: 600 22px Poppins, sans-serif; letter-spacing: .08em; text-transform: uppercase; animation: reveal .8s .25s both; }
 .band span { margin-right: 60px; color: var(--lime); }
 /* Top 100: one full screen. Ten columns by ten rows on a desktop; the rows share whatever height the screen has. */
-.top100 { overflow: clip; display: flex; flex-direction: column; gap: 14px; min-height: 100svh; box-sizing: border-box; padding: 24px max(24px, calc((100% - 1400px) / 2)) 26px; background: var(--ink); color: #fff; }
+.top100 { overflow: clip; display: flex; flex-direction: column; gap: 10px; min-height: 100svh; box-sizing: border-box; padding: 18px max(24px, calc((100% - 1400px) / 2)) 18px; background: var(--ink); color: #fff; }
 .top100 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .top100-foot { display: flex; justify-content: center; }
 .top100-all { display: inline-flex; align-items: center; gap: 8px; padding: 13px 26px; border-radius: 999px; background: var(--lime); color: var(--ink); font-size: 13px; font-weight: 800; transition: transform .2s; }
 .top100-all:hover { transform: translateY(-2px); }
-.top100-grid { flex: 1; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); grid-auto-rows: minmax(54px, 1fr); gap: 6px; }
+.top100-grid { flex: 1; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); grid-auto-rows: minmax(54px, 1fr); gap: 5px; }
 .top100-grid li { display: flex; min-width: 0; }
 /* Entrance: each card launches from its own direction (random, set in top-creators.tsx) to its spot. Uses the independent translate/scale properties so the hover lift is untouched. */
 .top100-wait { opacity: 0; }
@@ -131,7 +131,7 @@ h1 { font-size: clamp(48px, 7vw, 92px); line-height: .98; letter-spacing: -.075e
 .top100-card:hover { transform: translateY(-2px); box-shadow: 0 0 0 2px var(--lime); }
 .top100-row { display: flex; align-items: center; gap: 10px; min-width: 0; margin-top: 2px; padding-top: 3px; border-top: 1px solid var(--line); }
 .top100-card strong { display: block; font-size: 12px; font-weight: 700; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.top100-card img { flex: none; width: 38px; height: 38px; border-radius: 50%; object-fit: cover; background: var(--line); }
+.top100-card img { flex: none; width: 46px; height: 46px; border-radius: 50%; object-fit: cover; background: var(--line); }
 .top100-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .top100-info > span { display: flex; align-items: center; gap: 5px; font-size: 11px; line-height: 1.2; color: var(--muted); white-space: nowrap; }
 .top100-info > span svg { flex: none; }
