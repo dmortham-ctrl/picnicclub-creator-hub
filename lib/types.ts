@@ -25,6 +25,7 @@ export type ProfileStats = {
   period_end: string;
   followers: number;
   ranking: number | null;
+  home_hidden: boolean;
   views: number;
   videos: number;
   live_streams: number;

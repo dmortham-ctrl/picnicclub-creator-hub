@@ -74,11 +74,11 @@ export async function getCreatorDetail(username: string): Promise<{ profile: Pro
   return { profile: found.profile, stats, tiktok };
 }
 
-/** The creators at the top of the ranking (by sales in the TikTok Shop report), with the public TikTok numbers shown beside them. */
+/** The creators at the top of the ranking (by sales in the TikTok Shop report), with the public TikTok numbers shown beside them. Creators flagged home_hidden stay in the catalog but not here. */
 export async function getTopCreators(limit: number): Promise<CatalogEntry[]> {
   const catalog = await getCatalog();
   return catalog
-    .filter((entry) => entry.stats?.ranking != null && entry.profile.avatar_url)
+    .filter((entry) => entry.stats?.ranking != null && !entry.stats.home_hidden && entry.profile.avatar_url)
     .sort((a, b) => (a.stats?.ranking ?? 0) - (b.stats?.ranking ?? 0))
     .slice(0, limit);
 }
