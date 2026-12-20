@@ -73,3 +73,12 @@ export async function getCreatorDetail(username: string): Promise<{ profile: Pro
   const tiktok = found.links.map((link) => link.url.match(/tiktok\.com\/@([A-Za-z0-9._]+)/i)?.[1]).find(Boolean) ?? null;
   return { profile: found.profile, stats, tiktok };
 }
+
+/** The creators at the top of the ranking (by sales in the TikTok Shop report), with the public TikTok numbers shown beside them. */
+export async function getTopCreators(limit: number): Promise<CatalogEntry[]> {
+  const catalog = await getCatalog();
+  return catalog
+    .filter((entry) => entry.stats?.ranking != null && entry.profile.avatar_url)
+    .sort((a, b) => (a.stats?.ranking ?? 0) - (b.stats?.ranking ?? 0))
+    .slice(0, limit);
+}

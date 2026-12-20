@@ -1,13 +1,12 @@
-import type { CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { CreatorCard } from "./components/creator-card";
 import { SiteNav } from "./components/site-nav";
 import { SiteFooter } from "./components/site-footer";
-import { OrbitAvatars, type OrbitCreator } from "./components/orbit-avatars";
-import { orbitPositions, orbitRowSizes } from "@/lib/orbit-layout";
+import { HeroAwards } from "./components/hero-awards";
+import { TopCreators } from "./components/top-creators";
 import { TrackedLink, TrackView } from "./components/analytics";
-import { getPublishedProfiles } from "@/lib/data";
+import { getPublishedProfiles, getTopCreators } from "@/lib/data";
 import { getFaqs, getSiteContent } from "@/lib/content";
 import { getActiveBrands } from "@/lib/brand-data";
 import { getTikTokFeed, TIKTOK_HANDLE, TIKTOK_URL } from "@/lib/tiktok";
@@ -53,15 +52,7 @@ export default async function Home() {
   const founderUsernames = content.founder_usernames.split(",").map((name) => name.trim()).filter(Boolean);
   const founders = founderUsernames.map((username) => profiles.find((profile) => profile.username === username)).filter((profile): profile is typeof profiles[number] => Boolean(profile));
 
-  // Hero orbit — "All Star" creators, ordered by featured_order. Row sizes and every
-  // avatar's slot are derived from the count (lib/orbit-layout.ts), so nobody is hidden.
-  const heroCreators = profiles
-    .filter((profile) => profile.level === "All Star" && profile.avatar_url)
-    .slice(0, 80)
-    .map((profile) => ({ avatar: profile.avatar_url, href: `/${profile.username}` }));
-  const slots = orbitPositions(heroCreators.length);
-  const orbitRows = orbitRowSizes(heroCreators.length).length;
-  const orbitCreators: OrbitCreator[] = heroCreators.map((creator, index) => ({ ...creator, ...slots[index] }));
+  const topCreators = await getTopCreators(100);
 
   return <main className="site-shell">
     <JsonLd data={organizationLd} />
@@ -69,9 +60,10 @@ export default async function Home() {
     <SiteNav />
     <section className="hero">
       <div><HeroTitle label={content.hero_title} phrases={HERO_PHRASES} /><p className="hero-copy">{content.hero_description}</p><div className="hero-actions"><TrackedLink ctaKey="join_tiktok" className="button-lime" href="/join"><TiktokIcon />Join Agency Tiktok</TrackedLink><TrackedLink ctaKey="join_shopee" className="button-outline" href="/join-shopee"><ShopeeIcon />Join Agency Shopee</TrackedLink></div></div>
-      <div className="orbit" style={{ "--rows": orbitRows } as CSSProperties}><OrbitAvatars creators={orbitCreators} /></div>
+      <div className="orbit"><HeroAwards /></div>
     </section>
     <div className="band">{content.marquee_text}</div>
+    <TopCreators creators={topCreators} />
 
     <section id="community" className="section">
       <div className="section-head"><div><h2>The<br />Founders.</h2><p className="section-note founder-note">Tujuh praktisi yang membangun Picnic Club dari pengalaman nyata sebagai creator, affiliator, dan business development.</p></div></div>
