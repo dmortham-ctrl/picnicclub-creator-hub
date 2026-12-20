@@ -7,6 +7,7 @@ import { nicheOf } from "@/lib/niche";
 import { compact } from "@/lib/format";
 
 const SORTS = [
+  ["rank", "Peringkat"],
   ["followers", "Followers terbanyak"],
   ["views", "Views terbanyak"],
   ["name", "Nama A-Z"],
@@ -26,10 +27,11 @@ export function MembersBrowser({ entries }: { entries: CatalogEntry[] }) {
     const list = rows.filter((r) => {
       return !needle || `${r.profile.display_name} ${r.profile.username} ${r.profile.category} ${r.niche}`.toLowerCase().includes(needle);
     });
+    const rankOf = (r: (typeof rows)[number]) => r.stats?.ranking ?? Number.MAX_SAFE_INTEGER;
     const score = (r: (typeof rows)[number]) => (sort === "followers" ? r.stats?.followers : sort === "views" ? r.stats?.views : 0) ?? 0;
     return list
       .map((r, i) => ({ r, i }))
-      .sort((a, b) => (sort === "name" ? a.r.profile.display_name.localeCompare(b.r.profile.display_name) : score(b.r) - score(a.r)) || a.i - b.i)
+      .sort((a, b) => (sort === "name" ? a.r.profile.display_name.localeCompare(b.r.profile.display_name) : sort === "rank" ? Math.sign(rankOf(a.r) - rankOf(b.r)) : score(b.r) - score(a.r)) || a.i - b.i)
       .map((x) => x.r);
   }, [rows, query, sort]);
 

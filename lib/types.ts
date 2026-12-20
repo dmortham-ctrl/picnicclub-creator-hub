@@ -24,6 +24,7 @@ export type ProfileStats = {
   period_start: string;
   period_end: string;
   followers: number;
+  ranking: number | null;
   views: number;
   videos: number;
   live_streams: number;
