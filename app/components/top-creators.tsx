@@ -65,7 +65,7 @@ export function TopCreators({ creators }: { creators: TopCreator[] }) {
           return (
             <li key={creator.id} className={state.trim()} style={style}>
               <Link href={`/creators/${creator.username}`} className="top100-card">
-                <span className="top100-photo"><Image src={creator.avatar} alt="" width={240} height={240} sizes="(max-width: 560px) 45vw, 140px" /></span>
+                <span className="top100-photo"><Image src={creator.avatar} alt="" width={240} height={240} sizes="(max-width: 560px) 25vw, 90px" /></span>
                 <strong>{creator.name}</strong>
                 <span className="top100-stat"><UsersIcon /><b>{creator.followers}</b><span className="sr-only"> followers</span></span>
                 <span className="top100-stat"><PlayIcon /><b>{creator.views}</b><span className="sr-only"> views video</span></span>
