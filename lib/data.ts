@@ -1,7 +1,7 @@
 import { demoLinks, demoProfiles } from "./demo-data";
 import { getPublicSupabase } from "./supabase-server";
 import { isReservedUsername } from "./validation";
-import { Profile, ProfileLink } from "./types";
+import { CatalogEntry, Profile, ProfileLink, ProfileStats } from "./types";
 
 function withLevel(profile: Profile): Profile {
   return { ...profile, level: profile.level ?? (profile.is_featured ? "All Star" : "Rising") };
@@ -49,4 +49,27 @@ export async function getProfile(
     .eq("is_active", true)
     .order("sort_order");
   return { profile: withLevel(profile as Profile), links: (links as ProfileLink[]) ?? [] };
+}
+
+/** Every published creator with the numbers from the TikTok Shop report (null when the report has none). */
+export async function getCatalog(): Promise<CatalogEntry[]> {
+  const profiles = await getPublishedProfiles();
+  const supabase = getPublicSupabase();
+  if (!supabase) return profiles.map((profile) => ({ profile, stats: null }));
+  const { data } = await supabase.from("profile_stats").select("*").limit(2000);
+  const stats = new Map(((data as ProfileStats[] | null) ?? []).map((row) => [row.profile_id, row]));
+  return profiles.map((profile) => ({ profile, stats: stats.get(profile.id) ?? null }));
+}
+
+export async function getCreatorDetail(username: string): Promise<{ profile: Profile; stats: ProfileStats | null; tiktok: string | null } | null> {
+  const found = await getProfile(username);
+  if (!found) return null;
+  const supabase = getPublicSupabase();
+  let stats: ProfileStats | null = null;
+  if (supabase) {
+    const { data } = await supabase.from("profile_stats").select("*").eq("profile_id", found.profile.id).maybeSingle();
+    stats = (data as ProfileStats | null) ?? null;
+  }
+  const tiktok = found.links.map((link) => link.url.match(/tiktok\.com\/@([A-Za-z0-9._]+)/i)?.[1]).find(Boolean) ?? null;
+  return { profile: found.profile, stats, tiktok };
 }

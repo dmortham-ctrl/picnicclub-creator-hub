@@ -19,6 +19,21 @@ export type Profile = {
   featured_order: number;
 };
 
+export type ProfileStats = {
+  profile_id: string;
+  period_start: string;
+  period_end: string;
+  followers: number;
+  gmv: number;
+  orders: number;
+  items_sold: number;
+  views: number;
+  videos: number;
+  live_streams: number;
+};
+
+export type CatalogEntry = { profile: Profile; stats: ProfileStats | null };
+
 export type Brand = {
   id: string;
   name: string;
