@@ -32,8 +32,20 @@ function randomFlights(count: number): Flight[] {
   return flights;
 }
 
-/** One full screen: the top creators, each with photo, name, followers and views. They fly in when the screen first comes into view. */
+/** Fisher-Yates shuffle of a copy. */
+function shuffled<T>(list: T[]): T[] {
+  const copy = [...list];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+/** One full screen: the top creators, each with photo, name, followers and views. The order is reshuffled on every page load (the page itself is cached, so the shuffle happens in the browser while the cards are still held back). They fly in when the screen first comes into view. */
 export function TopCreators({ creators }: { creators: TopCreator[] }) {
+  const [items, setItems] = useState(creators);
+  useEffect(() => { setItems(shuffled(creators)); }, [creators]);
   // flights: null = not played yet (cards held back)
   const [flights, setFlights] = useState<Flight[] | null>(null);
   const [seen, setSeen] = useState(false);
@@ -50,15 +62,15 @@ export function TopCreators({ creators }: { creators: TopCreator[] }) {
   useEffect(() => {
     if (!seen) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setFlights([]); return; }
-    setFlights(randomFlights(creators.length));
-  }, [seen, creators.length]);
+    setFlights(randomFlights(items.length));
+  }, [seen, items.length]);
 
-  if (creators.length === 0) return null;
+  if (items.length === 0) return null;
   return (
     <section className="top100" ref={ref} aria-labelledby="top100-title">
       <h2 id="top100-title" className="sr-only">Top Creators</h2>
       <ul className="top100-grid">
-        {creators.map((creator, index) => {
+        {items.map((creator, index) => {
           const fly = flights?.[index];
           const state = flights === null ? " top100-wait" : fly ? " top100-fly" : "";
           const style = fly ? ({ "--delay": `${fly.delay}s`, "--fx": `${fly.x}px`, "--fy": `${fly.y}px`, "--fs": fly.s } as CSSProperties) : undefined;
