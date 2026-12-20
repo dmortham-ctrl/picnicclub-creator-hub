@@ -66,6 +66,24 @@ button, input { font: inherit; }
 /* Header logo +50% over the shared .site-logo size (110x50). Phones keep it smaller so the Login / Sign up buttons still fit. */
 .site-nav .site-logo { width: 165px; height: 75px; }
 @media (max-width: 760px) { .site-nav .site-logo { width: 132px; height: 60px; } }
+/* Burger menu: phones only. The links and the Login / Sign up buttons move into a panel under the header. */
+.nav-burger, .nav-menu { display: none; }
+@media (max-width: 760px) {
+  .site-nav { position: relative; }
+  .site-nav .nav-auth { display: none; }
+  .nav-burger { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; border: 1px solid #ffffff55; background: transparent; cursor: pointer; }
+  .nav-burger span, .nav-burger span::before, .nav-burger span::after { display: block; width: 20px; height: 2px; border-radius: 2px; background: #fff; transition: transform .25s, background .25s; content: ""; }
+  .nav-burger span { position: relative; }
+  .nav-burger span::before { position: absolute; top: -7px; left: 0; }
+  .nav-burger span::after { position: absolute; top: 7px; left: 0; }
+  .site-nav.is-open .nav-burger span { background: transparent; }
+  .site-nav.is-open .nav-burger span::before { transform: translateY(7px) rotate(45deg); }
+  .site-nav.is-open .nav-burger span::after { transform: translateY(-7px) rotate(-45deg); }
+  .nav-menu { display: flex; flex-direction: column; position: absolute; z-index: 50; top: 100%; left: 0; right: 0; padding: 8px 20px 24px; background: var(--ink); border-top: 1px solid #ffffff22; box-shadow: 0 18px 30px #0000003a; }
+  .nav-menu > a { padding: 16px 4px; font-size: 18px; font-weight: 700; color: #fff; border-bottom: 1px solid #ffffff1c; }
+  .nav-menu-auth { display: flex; gap: 10px; margin-top: 20px; }
+  .nav-menu-auth a { flex: 1; text-align: center; padding: 14px 12px; font-size: 14px; }
+}
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: -.04em; font-size: 20px; }
 .brand-mark { width: 30px; height: 30px; border-radius: 50%; background: var(--ink); color: var(--lime); display: grid; place-items: center; font-size: 14px; }
 .nav-links { display: flex; gap: 28px; color: #596961; font-size: 13px; font-weight: 600; }
