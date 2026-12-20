@@ -56,13 +56,7 @@ export function TopCreators({ creators }: { creators: TopCreator[] }) {
   if (creators.length === 0) return null;
   return (
     <section className="top100" ref={ref} aria-labelledby="top100-title">
-      <div className="top100-head">
-        <h2 id="top100-title">Top {creators.length} Creators.</h2>
-        <div className="top100-meta">
-          <p className="top100-legend"><span><UsersIcon /> Followers</span><span><PlayIcon /> Views video</span></p>
-          <Link href="/creators" className="top100-all">Lihat semua creator <span aria-hidden="true">→</span></Link>
-        </div>
-      </div>
+      <h2 id="top100-title" className="sr-only">Top {creators.length} Creators</h2>
       <ul className="top100-grid">
         {creators.map((creator, index) => {
           const fly = flights?.[index];
@@ -84,6 +78,7 @@ export function TopCreators({ creators }: { creators: TopCreator[] }) {
           );
         })}
       </ul>
+      <div className="top100-foot"><Link href="/creators" className="top100-all">Lihat semua creator <span aria-hidden="true">→</span></Link></div>
     </section>
   );
 }
