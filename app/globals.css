@@ -114,8 +114,8 @@ h1 { font-size: clamp(48px, 7vw, 92px); line-height: .98; letter-spacing: -.075e
 .band { background: var(--ink); color: white; padding: 22px 28px; overflow: hidden; white-space: nowrap; text-align: center; font: 600 22px Poppins, sans-serif; letter-spacing: .08em; text-transform: uppercase; animation: reveal .8s .25s both; }
 .band span { margin-right: 60px; color: var(--lime); }
 /* Top 100: one full screen. Ten columns by ten rows on a desktop; the rows share whatever height the screen has. */
-.top100 { display: flex; flex-direction: column; gap: 16px; min-height: 100svh; box-sizing: border-box; padding: 28px max(24px, calc((100% - 1400px) / 2)) 28px; background: var(--ink); color: #fff; }
-.top100-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+.top100 { display: flex; flex-direction: column; gap: 16px; height: 100%; box-sizing: border-box; padding: 12px max(24px, calc((100% - 1400px) / 2)) 40px; background: var(--ink); color: #fff; }
+.top100-head { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .top100 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .top100-head h2 { margin: 0; font-size: clamp(28px, 3vw, 40px); color: #fff; }
 .top100-meta { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; justify-content: flex-end; }
@@ -123,17 +123,39 @@ h1 { font-size: clamp(48px, 7vw, 92px); line-height: .98; letter-spacing: -.075e
 .top100-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .top100-all { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 999px; background: var(--lime); color: var(--ink); font-size: 12px; font-weight: 800; transition: transform .2s; }
 .top100-all:hover { transform: translateY(-2px); }
-.top100-grid { flex: 1; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); grid-auto-rows: minmax(58px, 1fr); gap: 8px; }
+.top100-grid { flex: 1; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); grid-auto-rows: minmax(54px, 1fr); gap: 6px; }
 .top100-grid li { display: flex; min-width: 0; }
-.top100-card { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 14px; background: var(--paper); color: var(--ink); box-shadow: 0 0 0 2px transparent; transition: transform .2s, box-shadow .2s; }
+/* Entrance: each card launches from its own direction (random, set in top-creators.tsx) to its spot. Uses the independent translate/scale properties so the hover lift is untouched. */
+.top100-wait { opacity: 0; }
+@media (scripting: none) { .top100-wait { opacity: 1; } }
+.top100-fly { animation: top-in .85s cubic-bezier(.2, .9, .3, 1.12) var(--delay, 0s) backwards; }
+@keyframes top-in { from { opacity: 0; translate: var(--fx, 0px) var(--fy, 400px); scale: var(--fs, .5); } to { opacity: 1; translate: 0 0; scale: 1; } }
+@media (prefers-reduced-motion: reduce) { .top100-wait { opacity: 1; } .top100-fly { animation: none; } }
+/* The top of the home page: hero and Top 100 share one screen on a wide display and take turns. */
+.stage { overflow-x: clip; }
+.stage-slide-hero { display: flex; align-items: center; }
+.stage-slide-hero > .hero { width: 100%; }
+.stage-dots { display: none; }
+@media (min-width: 1181px) {
+  .stage:not(.is-stacked) { position: relative; display: grid; overflow: hidden; min-height: calc(100svh - 126px); }
+  .stage:not(.is-stacked) .stage-slide { grid-area: 1 / 1; transition: opacity .6s ease, visibility .6s; }
+  .stage:not(.is-stacked) .stage-slide:not(.is-on) { opacity: 0; visibility: hidden; pointer-events: none; }
+  .stage:not(.is-stacked) .stage-slide-top { display: flex; flex-direction: column; }
+  .stage:not(.is-stacked) .stage-slide-top > .top100 { flex: 1; }
+  .stage:not(.is-stacked) .stage-dots { display: flex; position: absolute; z-index: 5; left: 50%; bottom: 10px; transform: translateX(-50%); gap: 8px; padding: 7px 10px; border-radius: 999px; background: #162a24cc; }
+  .stage-dots button { width: 10px; height: 10px; padding: 0; border: 0; border-radius: 50%; background: #ffffff66; cursor: pointer; transition: width .25s, background .25s; }
+  .stage-dots button.is-on { width: 26px; border-radius: 999px; background: var(--lime); }
+}
+@media (scripting: none) { .stage { display: block !important; } .stage-slide { opacity: 1 !important; visibility: visible !important; } }
+.top100-card { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 14px; background: var(--paper); color: var(--ink); box-shadow: 0 0 0 2px transparent; transition: transform .2s, box-shadow .2s; }
 .top100-card:hover { transform: translateY(-2px); box-shadow: 0 0 0 2px var(--lime); }
-.top100-card img { flex: none; width: 42px; height: 42px; border-radius: 50%; object-fit: cover; background: var(--line); }
+.top100-card img { flex: none; width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: var(--line); }
 .top100-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.top100-info strong { font-size: 12px; font-weight: 700; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.top100-info > span { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); white-space: nowrap; }
+.top100-info strong { font-size: 12px; font-weight: 700; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.top100-info > span { display: flex; align-items: center; gap: 5px; font-size: 11px; line-height: 1.2; color: var(--muted); white-space: nowrap; }
 .top100-info > span svg { flex: none; }
 .top100-info b { font-weight: 800; color: var(--ink); }
-@media (max-width: 1180px) { .top100 { min-height: 0; } .top100-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: 64px; } }
+@media (max-width: 1180px) { .top100-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: 64px; } }
 @media (max-width: 800px) { .top100-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .top100 { padding: 32px 16px 28px; } .top100-head { flex-direction: column; align-items: flex-start; } .top100-meta { justify-content: flex-start; } .top100-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } }
 .section { max-width: 1240px; margin: auto; padding: 110px 28px; animation: rise-in .8s .25s both; }
