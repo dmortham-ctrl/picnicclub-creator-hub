@@ -6,13 +6,35 @@ import { supabase } from "@/lib/supabase";
 import { useResearch, type AccessAnswer } from "./research-context";
 
 const MESSAGES: Partial<Record<AccessAnswer["result"], string>> = {
-  "not-found": "Akun TikTok itu tidak bisa dibaca sistem. Cek penulisan username-nya (tanpa spasi). Kalau sudah benar, mungkin TikTok menyembunyikan akunmu dari sistem kami: hubungi admin Picnic Club untuk dicek manual.",
+  "not-found": "Akun TikTok itu tidak bisa dibaca sistem. Cek penulisan username-nya (tanpa spasi). Kalau sudah benar, mungkin TikTok menyembunyikan akunmu dari sistem kami: tekan tombol Minta dicek admin di bawah supaya dicek manual.",
   "bad-handle": "Kolom ini untuk username TikTok kamu (contoh: @namakamu), bukan alamat minisite. Alamat minisite ditempel di profil TikTok, di kolom Tautan atau Bio.",
   unreachable: "Profil TikTok sedang tidak bisa dibaca. Tunggu sebentar, lalu coba lagi.",
   taken: "Akun TikTok itu sudah dipakai member lain.",
   "no-profile": "Kamu belum mengisi username minisite. Isi dulu, lalu kembali ke sini.",
   "handle-needed": "Tulis username TikTok kamu dulu.",
 };
+
+// Same WhatsApp number as the footer, contact page and support form.
+const ADMIN_WA = "6282353677282";
+
+/** The failed checks an admin can settle by looking at the TikTok profile, with how each one is described in the chat message. */
+const ADMIN_CHECK: Partial<Record<AccessAnswer["result"], string>> = {
+  "not-found": "akun TikTok tidak bisa dibaca sistem",
+  unreachable: "profil TikTok sedang tidak bisa dibaca",
+  "no-link": "alamat minisite tidak terbaca di profil TikTok",
+  taken: "akun TikTok tercatat dipakai member lain",
+};
+
+/** WhatsApp chat to the admin with the details already filled in; the member only has to press send. */
+function adminCheckLink(reason: string, username: string, tiktok: string) {
+  const text = [
+    "Halo admin Picnic, mohon dicek manual akses Riset Produk saya.",
+    `Minisite: picnicclub.id/${username}`,
+    `TikTok: @${tiktok}`,
+    `Kendala: ${reason}`,
+  ].join("\n");
+  return `https://wa.me/${ADMIN_WA}?text=${encodeURIComponent(text)}`;
+}
 
 /** Shown instead of the panel until the member's TikTok bio carries their Picnic Club address. */
 export function AccessGate() {
@@ -55,6 +77,8 @@ export function AccessGate() {
   }
 
   const ownAddress = ownUsername ? `picnicclub.id/${ownUsername}` : null;
+  const adminReason = answer ? ADMIN_CHECK[answer.result] : undefined;
+  const checkedHandle = (answer?.handle ?? handle).trim().replace(/^@/, "");
   const message = answer && answer.result !== "ok" && answer.result !== "no-link" ? (MESSAGES[answer.result] ?? answer.error) : null;
 
   return (
@@ -109,6 +133,11 @@ export function AccessGate() {
             </div>
           )}
           {message && <p className="th-gate-note" role="status">{message}</p>}
+          {adminReason && (
+            <a className="th-btn th-gate-wa" href={adminCheckLink(adminReason, ownUsername as string, checkedHandle)} target="_blank" rel="noreferrer">
+              Minta dicek admin lewat WhatsApp
+            </a>
+          )}
         </>
       )}
     </section>
