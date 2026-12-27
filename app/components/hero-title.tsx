@@ -48,6 +48,7 @@ export function HeroTitle({ phrases, label }: { phrases: string[]; label: string
 
   return (
     <h1 className="hero-title">
+      <span className="ht-kicker">Agency TikTok &amp; MCN untuk Kreator Affiliate</span>
       <span className="ht-sr">{label}</span>
       <span className="ht-stack" aria-hidden="true">
         {phrases.map((text, index) => {

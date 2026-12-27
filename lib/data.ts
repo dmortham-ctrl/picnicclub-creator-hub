@@ -18,6 +18,24 @@ export async function getPublishedProfiles(): Promise<Profile[]> {
   return ((data as Profile[] | null) ?? []).map(withLevel);
 }
 
+/** Active links per profile id, for every profile (read in pages of 1000 rows). */
+export async function getLinkCounts(): Promise<Map<string, number>> {
+  const supabase = getPublicSupabase();
+  const rows: { profile_id: string }[] = supabase ? [] : demoLinks;
+  if (supabase) {
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await supabase.from("profile_links").select("profile_id").eq("is_active", true).order("id").range(from, from + 999);
+      // Failing loudly keeps the last good sitemap instead of publishing one with every minisite missing.
+      if (error) throw new Error(error.message);
+      rows.push(...(data ?? []));
+      if ((data?.length ?? 0) < 1000) break;
+    }
+  }
+  const counts = new Map<string, number>();
+  for (const row of rows) counts.set(row.profile_id, (counts.get(row.profile_id) ?? 0) + 1);
+  return counts;
+}
+
 export async function getProfile(
   username: string,
 ): Promise<{ profile: Profile; links: ProfileLink[] } | null> {

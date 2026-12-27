@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { profile } = data;
   const title = `${profile.display_name} - kreator ${nicheOf(profile.category)} | Picnic Club`;
   const description = profile.bio || `Profil dan statistik ${profile.display_name}, kreator ${nicheOf(profile.category)} di Picnic Club.`;
-  return { title, description, alternates: { canonical: `/creators/${profile.username}` }, openGraph: { title, description, images: profile.avatar_url ? [{ url: profile.avatar_url }] : undefined } };
+  return { title, description, alternates: { canonical: `/${profile.username}` }, openGraph: { title, description, images: profile.avatar_url ? [{ url: profile.avatar_url }] : undefined } };
 }
 
 const PERIOD = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });

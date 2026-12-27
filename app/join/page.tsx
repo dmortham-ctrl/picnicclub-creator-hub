@@ -33,6 +33,44 @@ export default function JoinPage() {
           }
         />
 
+        <h2>Agency TikTok untuk kreator affiliate</h2>
+        <p>
+          Picnic Club adalah MCN dan komunitas creator commerce untuk affiliator TikTok Shop, dioperasikan oleh PT
+          Trijata Kini Nusantara di Jakarta Selatan. Kami meraih <strong>Rising Star MCN 2026</strong> di Tokopedia |
+          TikTok Shop Mega Summit 2026.
+        </p>
+
+        <h2>Syarat gabung</h2>
+        <ul>
+          <li>Akun TikTok dengan minimal 600 followers</li>
+          <li>GMV minimal Rp1.000.000</li>
+          <li>Berusia minimal 18 tahun dan berdomisili di Indonesia</li>
+          <li>Aktif membuat konten atau LIVE</li>
+          <li>Mau belajar, konsisten, dan mematuhi kebijakan platform</li>
+        </ul>
+
+        <h2>Yang kamu dapat</h2>
+        <ul>
+          <li>Training online rutin dan chat support dengan mentor</li>
+          <li>Sample produk dan support manager</li>
+          <li>Update hook dan ide konten</li>
+          <li>Peluang support iklan dan campaign brand</li>
+          <li>Networking, kopdar, reward, dan trip</li>
+        </ul>
+
+        <h2>Setelah formulir dikirim</h2>
+        <ol>
+          <li>Konfirmasi ke admin lewat WhatsApp.</li>
+          <li>Tim kami memverifikasi data akunmu.</li>
+          <li>Setujui permintaan penautan akun di TikTok. Permintaan berlaku 7 hari.</li>
+          <li>Baca ketentuan bagi hasil sebelum menyetujuinya.</li>
+        </ol>
+        <p>
+          Rincian bagi hasil dijelaskan admin sesuai program yang kamu ikuti. Mau tahu cara kerja MCN lebih dulu? Baca{" "}
+          <Link href="/panduan/mcn-tiktok">MCN TikTok adalah</Link>. Belum jadi affiliator? Baca{" "}
+          <Link href="/panduan/cara-daftar-affiliate-tiktok">cara daftar affiliate TikTok</Link>.
+        </p>
+
         <hr />
         <p className="legal-contact">
           Ada pertanyaan sebelum mendaftar? Hubungi{" "}

@@ -10,6 +10,7 @@ a { color: inherit; text-decoration: none; }
 /* Hero headline: phrases take turns in one grid cell (the tallest sets the height). The active one is typed out letter by letter with a blinking caret, the last word gets a lime marker, then the phrase fades out. */
 .hero-title { isolation: isolate; }
 .ht-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ht-kicker { display: block; margin-bottom: 18px; font-size: 16px; font-weight: 700; line-height: 1.4; letter-spacing: 0; text-wrap: balance; color: var(--accent-text); }
 .ht-stack { display: grid; }
 .ht-phrase { grid-area: 1 / 1; visibility: hidden; opacity: 1; transition: opacity .55s ease; }
 .ht-phrase.on { visibility: visible; }

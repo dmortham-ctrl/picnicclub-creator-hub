@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getProfile, getPublishedProfiles } from "@/lib/data";
+import { isThinMinisite } from "@/lib/seo";
 import { TrackView } from "@/app/components/analytics";
 import { MinisiteView } from "@/app/components/minisite-view";
 import { JsonLd, SITE_URL } from "@/app/components/json-ld";
@@ -23,7 +24,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   if (!data) {
     return { title: "Profile not found | Picnic Club", robots: { index: false, follow: false } };
   }
-  const { profile } = data;
+  const { profile, links } = data;
   const title = `${profile.display_name} (${profile.username}) | Picnic Club`;
   const description = profile.bio || `${profile.display_name} di Picnic Club — ${profile.category}.`;
   const images = profile.avatar_url ? [{ url: profile.avatar_url }] : undefined;
@@ -31,6 +32,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     title,
     description,
     alternates: { canonical: `/${profile.username}` },
+    ...(isThinMinisite(profile, links.length) && { robots: { index: false, follow: true } }),
     openGraph: { title, description, type: "profile", url: `/${profile.username}`, images },
     twitter: { card: "summary", title, description, images: profile.avatar_url ? [profile.avatar_url] : undefined },
   };
