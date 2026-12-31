@@ -61,20 +61,10 @@ export function toCreatorProduct(raw: RawProduct): CreatorProduct {
   };
 }
 
-/**
- * One page, best selling first: of a category, or of a title keyword (to look up category ids). One call to TikTok,
- * so the page can pace itself and retry when TikTok limits the rate.
- */
-export async function searchPage(config: AppKeys, accessToken: string, filter: { categoryId: string } | { keyword: string }, pageToken = "") {
+/** One page of a category, best selling first. One call to TikTok, so the page can pace itself and retry. */
+export async function searchPage(config: AppKeys, accessToken: string, categoryId: string, pageToken = "") {
   const params: Record<string, string> = { page_size: String(PAGE_SIZE), sort_field: "units_sold", sort_order: "DESC" };
   if (pageToken) params.page_token = pageToken;
-  const body = "categoryId" in filter ? { category: { id: filter.categoryId } } : { title_keywords: [filter.keyword] };
-  const data = (await shopPost(config, accessToken, SEARCH_PATH, params, body)) as { products?: RawProduct[]; next_page_token?: string } | undefined;
-  const raws = data?.products ?? [];
-  const ids: Record<string, string> = {};
-  for (const raw of raws) {
-    const top = raw.category_chains?.[0];
-    if (top?.id && top.local_name) ids[top.local_name] = top.id;
-  }
-  return { products: raws.map(toCreatorProduct), ids, next: data?.next_page_token ?? "" };
+  const data = (await shopPost(config, accessToken, SEARCH_PATH, params, { category: { id: categoryId } })) as { products?: RawProduct[]; next_page_token?: string } | undefined;
+  return { products: (data?.products ?? []).map(toCreatorProduct), next: data?.next_page_token ?? "" };
 }

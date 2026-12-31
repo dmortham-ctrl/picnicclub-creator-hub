@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { searchPage, SEARCH_PATH, toCreatorProduct } from "@/lib/tiktok-creator-products";
+import { API_CATEGORIES } from "@/lib/tiktok-creator-categories";
+import { MARKET_CATEGORIES } from "@/lib/riset-market";
 import { signRequest } from "@/lib/tiktok-shop";
 
 const config = { appKey: "kunci", appSecret: "rahasia" };
@@ -7,10 +9,16 @@ const reply = (data: unknown) => new Response(JSON.stringify({ code: 0, data }))
 afterEach(() => vi.unstubAllGlobals());
 
 describe("creator product search", () => {
+  it("lists every category once", () => {
+    expect(API_CATEGORIES).toHaveLength(28);
+    expect(new Set(API_CATEGORIES.map((item) => item.id)).size).toBe(28);
+    expect(Object.keys(MARKET_CATEGORIES).filter((name) => !API_CATEGORIES.some((item) => item.name === name))).toEqual([]);
+  });
+
   it("signs the body it sends for a category page", async () => {
     const fetch = vi.fn(async (_url: string, _init: RequestInit) => reply({ products: [{ id: "1", category_chains: [{ id: "9", local_name: "Shoes" }] }], next_page_token: "h2" }));
     vi.stubGlobal("fetch", fetch);
-    expect(await searchPage(config, "akses", { categoryId: "601755" }, "h1")).toMatchObject({ next: "h2", ids: { Shoes: "9" }, products: [{ id: "1" }] });
+    expect(await searchPage(config, "akses", "601755", "h1")).toMatchObject({ next: "h2", products: [{ id: "1" }] });
     const [url, init] = fetch.mock.calls[0];
     const parsed = new URL(url);
     const query = Object.fromEntries(parsed.searchParams);
@@ -18,13 +26,6 @@ describe("creator product search", () => {
     expect(query).toMatchObject({ page_size: "20", sort_field: "units_sold", sort_order: "DESC", page_token: "h1" });
     expect(init.body).toBe('{"category":{"id":"601755"}}');
     expect(query.sign).toBe(signRequest(SEARCH_PATH, query, "rahasia", init.body as string));
-  });
-
-  it("searches by title word to look up a category", async () => {
-    const fetch = vi.fn(async (_url: string, _init: RequestInit) => reply({}));
-    vi.stubGlobal("fetch", fetch);
-    expect(await searchPage(config, "akses", { keyword: "sepatu" })).toEqual({ products: [], ids: {}, next: "" });
-    expect(fetch.mock.calls[0][1].body).toBe('{"title_keywords":["sepatu"]}');
   });
 
   it("uses the normal price when the sale price is zero", () => {

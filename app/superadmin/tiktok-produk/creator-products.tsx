@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { countShort, rupiah } from "@/app/userpanel/riset/format";
 import { ProductButton } from "@/app/userpanel/riset/product-card";
 import { isJunkListing } from "@/lib/research";
-import { MARKET_CATEGORIES, MARKET_TOP } from "@/lib/riset-market";
-import { DISCOVERY_KEYWORDS, KNOWN_CATEGORY_IDS } from "@/lib/tiktok-creator-categories";
+import { MARKET_TOP } from "@/lib/riset-market";
+import { API_CATEGORIES } from "@/lib/tiktok-creator-categories";
 import type { CreatorProduct } from "@/lib/tiktok-creator-products";
 
 // Kept in this browser only, so the research page and its data are not touched.
@@ -14,15 +14,16 @@ const PAUSE = 3_000;
 const RETRY_WAITS = [20, 40, 60, 120, 180];
 
 type Stored = { products: CreatorProduct[]; done: boolean; at: string };
-type Saved = { ids: Record<string, string>; categories: Record<string, Stored> };
-type Page = { products: CreatorProduct[]; ids: Record<string, string>; next: string };
+type Saved = { categories: Record<string, Stored> };
+type Page = { products: CreatorProduct[]; next: string };
 
-const NAMES = Object.keys(MARKET_CATEGORIES);
+const NAMES = API_CATEGORIES.map((item) => item.name);
+const BY_NAME = Object.fromEntries(API_CATEGORIES.map((item) => [item.name, item]));
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const amount = (value: string | null) => (value === null ? null : Number(value));
 
 export function CreatorProducts() {
-  const [saved, setSaved] = useState<Saved>({ ids: KNOWN_CATEGORY_IDS, categories: {} });
+  const [saved, setSaved] = useState<Saved>({ categories: {} });
   const [category, setCategory] = useState(NAMES[0]);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
@@ -44,7 +45,7 @@ export function CreatorProducts() {
     try {
       const old = JSON.parse(localStorage.getItem(STORAGE) ?? "null") as Saved | null;
       if (old?.categories) {
-        store.current = { ids: { ...KNOWN_CATEGORY_IDS, ...old.ids }, categories: old.categories };
+        store.current = { categories: old.categories };
         setSaved(store.current);
       }
     } catch {
@@ -73,16 +74,8 @@ export function CreatorProducts() {
     }
   }
 
-  const remember = (ids: Record<string, string>) => keep({ ...store.current, ids: { ...store.current.ids, ...ids } });
-
   async function fetchCategory(name: string) {
-    const title = MARKET_CATEGORIES[name];
-    for (const keyword of DISCOVERY_KEYWORDS[name] ?? []) {
-      if (store.current.ids[name]) break;
-      remember((await call({ keyword }, `Mencari kategori ${title}...`)).ids);
-    }
-    const id = store.current.ids[name];
-    if (!id) return false;
+    const { id, title } = BY_NAME[name];
     const found = new Map<string, CreatorProduct>();
     let page = "";
     do {
@@ -90,27 +83,24 @@ export function CreatorProducts() {
       for (const product of data.products) if (!isJunkListing(product.title, amount(product.price))) found.set(product.id, product);
       page = found.size < MARKET_TOP ? data.next : "";
       const products = [...found.values()].sort((a, b) => (b.sold ?? 0) - (a.sold ?? 0)).slice(0, MARKET_TOP);
-      keep({ ids: { ...store.current.ids, ...data.ids }, categories: { ...store.current.categories, [name]: { products, done: !page, at: new Date().toISOString() } } });
+      keep({ categories: { ...store.current.categories, [name]: { products, done: !page, at: new Date().toISOString() } } });
     } while (page);
-    return true;
   }
 
   async function run(names: string[]) {
     stopped.current = false;
     setBusy(true);
     setError("");
-    const missing: string[] = [];
     try {
       for (const name of names) {
         setCategory(name);
-        if (!(await fetchCategory(name))) missing.push(MARKET_CATEGORIES[name]);
+        await fetchCategory(name);
       }
       setStatus("Selesai.");
     } catch (reason) {
       setStatus("");
       setError((reason as Error).message);
     } finally {
-      if (missing.length) setError(`ID kategori belum ketemu: ${missing.join(", ")}.`);
       setBusy(false);
     }
   }
@@ -132,7 +122,7 @@ export function CreatorProducts() {
         <div className="th-cats" role="group" aria-label="Kategori">
           {NAMES.map((name) => (
             <button key={name} type="button" className={name === category ? "on" : saved.categories[name] ? "" : "empty"} aria-pressed={name === category} onClick={() => setCategory(name)}>
-              {MARKET_CATEGORIES[name]} <span>{saved.categories[name]?.products.length ?? 0}</span>
+              {BY_NAME[name].title} <span>{saved.categories[name]?.products.length ?? 0}</span>
             </button>
           ))}
         </div>
