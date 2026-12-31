@@ -19,7 +19,7 @@ export async function requireAdmin() {
   return { supabase };
 }
 
-type Supabase = NonNullable<Awaited<ReturnType<typeof getServerSupabase>>>;
+export type Supabase = NonNullable<Awaited<ReturnType<typeof getServerSupabase>>>;
 
 export function tokenColumns(config: AppKeys, data: TokenData) {
   return {

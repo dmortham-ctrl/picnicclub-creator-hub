@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { CreatorProducts } from "./creator-products";
 
 type Status = { missing: string[]; connection: { account_name: string | null; refresh_expires_at: string } | null };
 
@@ -60,6 +61,7 @@ export function CreatorConnection() {
             </div>
           </div>
           {!ready && <p className="hero-copy">Isi {status.missing.join(" dan ")} di Vercel, lalu Redeploy.</p>}
+          {ready && connection && <CreatorProducts />}
         </>
       )}
     </section>

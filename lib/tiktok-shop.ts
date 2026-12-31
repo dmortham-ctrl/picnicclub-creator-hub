@@ -80,6 +80,18 @@ export async function fetchToken(config: AppKeys, grant: { authCode: string } | 
   return (await envelope(`${TOKEN_URL}/${refresh ? "refresh" : "get"}?${query}`)) as TokenData;
 }
 
+// A signed POST: the body is part of the signature, so the signed text and the sent text must be the same.
+export async function shopPost(config: AppKeys, accessToken: string, path: string, params: Record<string, string>, payload: unknown) {
+  const body = JSON.stringify(payload);
+  const query: Record<string, string> = { ...params, app_key: config.appKey, timestamp: String(Math.floor(Date.now() / 1000)) };
+  query.sign = signRequest(path, query, config.appSecret, body);
+  return envelope(`${API_HOST}${path}?${new URLSearchParams(query)}`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-tts-access-token": accessToken },
+    body,
+  });
+}
+
 export async function shopGet(config: ShopConfig, accessToken: string, path: string, params: Record<string, string> = {}) {
   const query: Record<string, string> = { ...params, app_key: config.appKey, timestamp: String(Math.floor(Date.now() / 1000)) };
   query.sign = signRequest(path, query, config.appSecret);
