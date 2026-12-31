@@ -8,7 +8,8 @@ export const AUTHORIZE_URL = "https://services.tiktokshop.com/open/authorize";
 
 const ENV_NAMES = ["TIKTOK_SHOP_APP_KEY", "TIKTOK_SHOP_APP_SECRET", "TIKTOK_SHOP_SERVICE_ID"] as const;
 
-export type ShopConfig = { appKey: string; appSecret: string; serviceId: string };
+export type AppKeys = { appKey: string; appSecret: string };
+export type ShopConfig = AppKeys & { serviceId: string };
 
 export function missingEnv(env: Record<string, string | undefined> = process.env): string[] {
   return ENV_NAMES.filter((name) => !env[name]?.trim());
@@ -65,10 +66,11 @@ export type TokenData = {
   seller_name?: string;
   seller_base_region?: string;
   user_type?: number;
+  granted_scopes?: string[];
 };
 
 // The token endpoints take the app secret in the URL, so never log these URLs.
-export async function fetchToken(config: ShopConfig, grant: { authCode: string } | { refreshToken: string }) {
+export async function fetchToken(config: AppKeys, grant: { authCode: string } | { refreshToken: string }) {
   const refresh = "refreshToken" in grant;
   const query = new URLSearchParams({
     app_key: config.appKey,

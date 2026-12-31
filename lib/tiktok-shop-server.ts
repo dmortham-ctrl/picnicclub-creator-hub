@@ -1,7 +1,7 @@
 // Admin gate and the stored shop connection for the TikTok Shop test routes.
 import { NextResponse } from "next/server";
 import { getServerSupabase } from "@/lib/supabase-server";
-import { fetchToken, seal, unseal, type ShopConfig, type TokenData } from "@/lib/tiktok-shop";
+import { fetchToken, seal, unseal, type AppKeys, type ShopConfig, type TokenData } from "@/lib/tiktok-shop";
 
 export const TABLE = "tiktok_shop_connection";
 export const STATE_COOKIE = "tts_state";
@@ -21,7 +21,7 @@ export async function requireAdmin() {
 
 type Supabase = NonNullable<Awaited<ReturnType<typeof getServerSupabase>>>;
 
-export function tokenColumns(config: ShopConfig, data: TokenData) {
+export function tokenColumns(config: AppKeys, data: TokenData) {
   return {
     tokens: seal(JSON.stringify({ access: data.access_token, refresh: data.refresh_token }), config.appSecret),
     access_expires_at: new Date(data.access_token_expire_in * 1000).toISOString(),

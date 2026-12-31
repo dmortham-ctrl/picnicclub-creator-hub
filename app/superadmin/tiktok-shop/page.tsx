@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { BrandLogo } from "@/app/components/brand-logo";
 import { ACCOUNT_TYPES, columnsFor, formatValue, LIST_KEYS, pick, RANKING_TYPES, SHOP_DAILY, SHOP_TOTALS, type Column, type Report } from "@/lib/tiktok-shop-reports";
 import { CmsSidebar } from "../sidebar";
+import { CreatorConnection } from "./creator-connection";
 
 type Status = { missing: string[]; connection: { shop_name: string; shop_region: string | null; refresh_expires_at: string } | null };
 type Result = { data: Record<string, unknown>; daily?: Record<string, unknown>; params: Record<string, string> };
@@ -319,6 +320,7 @@ export default function TikTokShopPage() {
             </>
           )}
         </section>
+        <CreatorConnection />
         <Link href="/superadmin" className="panel-back">← Back to CMS</Link>
       </div>
     </main>
