@@ -1,156 +1,134 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { countShort, rupiah } from "@/app/userpanel/riset/format";
 import { ProductButton } from "@/app/userpanel/riset/product-card";
-import { isJunkListing } from "@/lib/research";
-import { MARKET_TOP } from "@/lib/riset-market";
 import { API_CATEGORIES } from "@/lib/tiktok-creator-categories";
-import type { CreatorProduct } from "@/lib/tiktok-creator-products";
+import { additions, sparkline, type SalesPoint } from "@/lib/tiktok-creator-trend";
 
-// Kept in this browser only, so the research page and its data are not touched.
-const STORAGE = "pcApiProducts";
-const PAUSE = 3_000;
-const RETRY_WAITS = [20, 40, 60, 120, 180];
+type Item = {
+  id: string;
+  title: string;
+  shop: string;
+  price: number | null;
+  commission: number | null;
+  earning: number | null;
+  link: string;
+  image: string;
+  total: number;
+  sold: number;
+  history: SalesPoint[] | null;
+};
+type Report = { day: string | null; availableFrom: string | null; products: Item[]; doneToday: number };
 
-type Stored = { products: CreatorProduct[]; done: boolean; at: string };
-type Saved = { categories: Record<string, Stored> };
-type Page = { products: CreatorProduct[]; next: string };
+const PERIODS = [
+  { days: 0, label: "Total" },
+  { days: 7, label: "7 hari terakhir" },
+  { days: 30, label: "30 hari terakhir" },
+];
+const date = (day: string) => new Date(`${day}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
+const daysBefore = (day: string, days: number) => {
+  const at = new Date(`${day}T00:00:00Z`);
+  at.setUTCDate(at.getUTCDate() - days);
+  return at.toISOString().slice(0, 10);
+};
 
-const NAMES = API_CATEGORIES.map((item) => item.name);
-const BY_NAME = Object.fromEntries(API_CATEGORIES.map((item) => [item.name, item]));
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-const amount = (value: string | null) => (value === null ? null : Number(value));
+function Trend({ item, days }: { item: Item; days: number }) {
+  const values = additions(item.history);
+  const line = sparkline(values, 200, 36);
+  return (
+    <dl className="th-stats" style={{ gridTemplateColumns: "1fr" }}>
+      <div>
+        <dt>{days ? `Terjual ${days} hari terakhir` : "Tren terjual per hari"}</dt>
+        {days > 0 && <dd>{countShort(item.sold)}</dd>}
+        {line ? (
+          <svg viewBox="0 0 200 36" width="100%" height="36" preserveAspectRatio="none" role="img" aria-label={`Terjual per hari: ${values.join(", ")}`}>
+            <polyline points={line} fill="none" stroke="var(--th-indigo)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+          </svg>
+        ) : (
+          !days && <dd style={{ fontSize: 12, fontWeight: 500 }}>Muncul setelah 3 hari tercatat</dd>
+        )}
+      </div>
+    </dl>
+  );
+}
 
 export function CreatorProducts() {
-  const [saved, setSaved] = useState<Saved>({ categories: {} });
-  const [category, setCategory] = useState(NAMES[0]);
-  const [status, setStatus] = useState("");
+  const [category, setCategory] = useState(API_CATEGORIES[0]);
+  const [days, setDays] = useState(0);
+  const [report, setReport] = useState<Report | null>(null);
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const store = useRef(saved);
-  const stopped = useRef(false);
-
-  function keep(next: Saved) {
-    store.current = next;
-    setSaved(next);
-    try {
-      localStorage.setItem(STORAGE, JSON.stringify(next));
-    } catch {
-      setError("Penyimpanan browser penuh; hasil hanya bertahan selama halaman terbuka.");
-    }
-  }
 
   useEffect(() => {
-    try {
-      const old = JSON.parse(localStorage.getItem(STORAGE) ?? "null") as Saved | null;
-      if (old?.categories) {
-        store.current = { categories: old.categories };
-        setSaved(store.current);
-      }
-    } catch {
-      // Unreadable leftovers are simply fetched again.
-    }
-    return () => {
-      stopped.current = true;
-    };
-  }, []);
-
-  async function call(params: Record<string, string>, label: string): Promise<Page> {
-    for (let attempt = 0; ; attempt++) {
-      if (stopped.current) throw new Error("Dihentikan.");
-      setStatus(label);
-      const response = await fetch(`/api/superadmin/tiktok-creator/products?${new URLSearchParams(params)}`);
-      const body = await response.json().catch(() => null);
-      if (response.ok && body) {
-        await sleep(PAUSE);
-        return body as Page;
-      }
-      if (response.status !== 429 || attempt >= RETRY_WAITS.length) throw new Error(body?.error ?? `HTTP ${response.status}`);
-      for (let left = RETRY_WAITS[attempt]; left > 0 && !stopped.current; left--) {
-        setStatus(`${label} TikTok membatasi permintaan, mencoba lagi dalam ${left} detik.`);
-        await sleep(1000);
-      }
-    }
-  }
-
-  async function fetchCategory(name: string) {
-    const { id, title } = BY_NAME[name];
-    const found = new Map<string, CreatorProduct>();
-    let page = "";
-    do {
-      const data = await call({ category: id, ...(page ? { page } : {}) }, `${title}: ${found.size} produk...`);
-      for (const product of data.products) if (!isJunkListing(product.title, amount(product.price))) found.set(product.id, product);
-      page = found.size < MARKET_TOP ? data.next : "";
-      const products = [...found.values()].sort((a, b) => (b.sold ?? 0) - (a.sold ?? 0)).slice(0, MARKET_TOP);
-      keep({ categories: { ...store.current.categories, [name]: { products, done: !page, at: new Date().toISOString() } } });
-    } while (page);
-  }
-
-  async function run(names: string[]) {
-    stopped.current = false;
-    setBusy(true);
+    let current = true;
+    setReport(null);
     setError("");
-    try {
-      for (const name of names) {
-        setCategory(name);
-        await fetchCategory(name);
-      }
-      setStatus("Selesai.");
-    } catch (reason) {
-      setStatus("");
-      setError((reason as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
+    fetch(`/api/superadmin/tiktok-creator/report?${new URLSearchParams({ category: category.name, days: String(days) })}`)
+      .then(async (response) => {
+        const body = await response.json().catch(() => null);
+        if (!response.ok || !body) throw new Error(body?.error ?? `HTTP ${response.status}`);
+        if (current) setReport(body as Report);
+      })
+      .catch((reason: Error) => current && setError(reason.message));
+    return () => {
+      current = false;
+    };
+  }, [category, days]);
 
-  const current = saved.categories[category];
-  const remaining = NAMES.filter((name) => !saved.categories[name]?.done);
+  const waiting = report && days > 0 && (!report.day || !report.availableFrom || report.day < report.availableFrom);
 
   return (
     <div className="th" style={{ minHeight: 0, background: "transparent" }}>
       <div className="th-list">
-        <p className="th-muted" style={{ marginTop: 24 }}>Sampai {MARKET_TOP} produk per kategori, urut dari total terjual. Hasil disimpan di browser ini saja, tidak masuk ke Riset Produk. Biarkan halaman terbuka selama mengambil.</p>
-        <div className="th-toolbar">
-          <button type="button" className="th-btn" disabled={busy || !remaining.length} onClick={() => run(remaining)}>{remaining.length === NAMES.length ? "Ambil semua kategori" : `Lanjutkan (${remaining.length} kategori)`}</button>
-          <button type="button" className="th-btn-o" disabled={busy} onClick={() => run([category])}>{current ? "Ambil ulang kategori ini" : "Ambil kategori ini"}</button>
-          {busy && <button type="button" className="th-btn-o" onClick={() => { stopped.current = true; }}>Berhenti</button>}
+        <p className="th-muted" style={{ marginTop: 24 }}>Angka terjual dicatat otomatis dari API TikTok setiap hari. Angka 7 dan 30 hari adalah selisih dari catatan itu, bukan perkiraan, dan hanya untuk produk yang masuk 100 teratas menurut total terjual.</p>
+        <div className="th-seg" role="group" aria-label="Periode">
+          {PERIODS.map((period) => (
+            <button key={period.days} type="button" className={period.days === days ? "on" : ""} aria-pressed={period.days === days} onClick={() => setDays(period.days)}>{period.label}</button>
+          ))}
         </div>
-        {status && <p className="th-count" role="status">{status}</p>}
-        {error && <p className="th-note" role="alert">{error}</p>}
         <div className="th-cats" role="group" aria-label="Kategori">
-          {NAMES.map((name) => (
-            <button key={name} type="button" className={name === category ? "on" : saved.categories[name] ? "" : "empty"} aria-pressed={name === category} onClick={() => setCategory(name)}>
-              {BY_NAME[name].title} <span>{saved.categories[name]?.products.length ?? 0}</span>
-            </button>
+          {API_CATEGORIES.map((item) => (
+            <button key={item.name} type="button" className={item === category ? "on" : ""} aria-pressed={item === category} onClick={() => setCategory(item)}>{item.title}</button>
           ))}
         </div>
-        <p className="th-count">{current ? `${current.products.length} produk, diambil ${new Date(current.at).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}` : "Belum diambil."}</p>
-        <div className="th-grid">
-          {current?.products.map((product, index) => (
-            <article key={product.id} className="th-pcard">
-              <div className="th-pimg">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                {product.image ? <img src={product.image} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <span className="th-noimg">Tanpa gambar</span>}
-                <b className="th-badge-l">#{index + 1}</b>
-              </div>
-              <div className="th-pbody">
-                <h3 title={product.title}>{product.title}</h3>
-                {product.shop && <p className="th-pcat">{product.shop}</p>}
-                <p className="th-price"><strong>{rupiah(amount(product.price))}</strong></p>
-                <dl className="th-stats">
-                  <div><dt>Total terjual</dt><dd>{countShort(product.sold)}</dd></div>
-                  <div><dt>Komisi</dt><dd>{product.commission === null ? "–" : `${product.commission.toLocaleString("id-ID")}%`}</dd></div>
-                  <div><dt>Komisi per jual</dt><dd>{rupiah(product.earning)}</dd></div>
-                </dl>
-                <div className="th-pactions">
-                  {product.link ? <ProductButton url={product.link} title={product.title} /> : <span className="th-btn is-off">Lihat produk</span>}
+        {error && <p className="th-note" role="alert">{error}</p>}
+        {!report && !error && <p className="th-count" role="status">Memuat...</p>}
+        {report && (
+          <p className="th-count" role="status">
+            {!report.day
+              ? "Kategori ini belum tercatat."
+              : waiting
+                ? `Belum tersedia. Data ${days} hari mulai ada ${date(report.availableFrom!)}.`
+                : `${report.products.length} produk, ${days ? `${date(daysBefore(report.day, days))} – ${date(report.day)}` : `dicatat ${date(report.day)}`}`}
+            {` · Pencatatan hari ini: ${report.doneToday} dari ${API_CATEGORIES.length} kategori`}
+          </p>
+        )}
+        {!waiting && (
+          <div className="th-grid">
+            {report?.products.map((item, index) => (
+              <article key={item.id} className="th-pcard">
+                <div className="th-pimg">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {item.image ? <img src={item.image} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <span className="th-noimg">Tanpa gambar</span>}
+                  <b className="th-badge-l">#{index + 1}</b>
                 </div>
-              </div>
-            </article>
-          ))}
-        </div>
+                <div className="th-pbody">
+                  <h3 title={item.title}>{item.title}</h3>
+                  <p className="th-pcat">{[item.shop, `${countShort(item.total)} terjual`].filter(Boolean).join(" · ")}</p>
+                  <p className="th-price"><strong>{rupiah(item.price)}</strong></p>
+                  <dl className="th-stats">
+                    <div><dt>Komisi</dt><dd>{item.commission === null ? "–" : `${item.commission.toLocaleString("id-ID")}%`}</dd></div>
+                    <div><dt>Komisi per jual</dt><dd>{rupiah(item.earning)}</dd></div>
+                  </dl>
+                  <Trend item={item} days={days} />
+                  <div className="th-pactions">
+                    {item.link ? <ProductButton url={item.link} title={item.title} /> : <span className="th-btn is-off">Lihat produk</span>}
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
