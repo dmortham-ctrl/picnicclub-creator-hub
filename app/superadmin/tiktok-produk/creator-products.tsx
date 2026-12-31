@@ -121,7 +121,7 @@ export function CreatorProducts() {
   return (
     <div className="th" style={{ minHeight: 0, background: "transparent" }}>
       <div className="th-list">
-        <p className="th-muted">Sampai {MARKET_TOP} produk per kategori, urut dari total terjual. Hasil disimpan di browser ini saja, tidak masuk ke Riset Produk. Biarkan halaman terbuka selama mengambil.</p>
+        <p className="th-muted" style={{ marginTop: 24 }}>Sampai {MARKET_TOP} produk per kategori, urut dari total terjual. Hasil disimpan di browser ini saja, tidak masuk ke Riset Produk. Biarkan halaman terbuka selama mengambil.</p>
         <div className="th-toolbar">
           <button type="button" className="th-btn" disabled={busy || !remaining.length} onClick={() => run(remaining)}>{remaining.length === NAMES.length ? "Ambil semua kategori" : `Lanjutkan (${remaining.length} kategori)`}</button>
           <button type="button" className="th-btn-o" disabled={busy} onClick={() => run([category])}>{current ? "Ambil ulang kategori ini" : "Ambil kategori ini"}</button>
