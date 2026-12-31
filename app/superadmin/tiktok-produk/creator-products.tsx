@@ -5,7 +5,8 @@ import { countShort, rupiah } from "@/app/userpanel/riset/format";
 import { ProductButton } from "@/app/userpanel/riset/product-card";
 import { isJunkListing } from "@/lib/research";
 import { MARKET_CATEGORIES, MARKET_TOP } from "@/lib/riset-market";
-import { DISCOVERY_KEYWORDS, KNOWN_CATEGORY_IDS, type CreatorProduct } from "@/lib/tiktok-creator-products";
+import { DISCOVERY_KEYWORDS, KNOWN_CATEGORY_IDS } from "@/lib/tiktok-creator-categories";
+import type { CreatorProduct } from "@/lib/tiktok-creator-products";
 
 // Kept in this browser only, so the research page and its data are not touched.
 const STORAGE = "pcApiProducts";
