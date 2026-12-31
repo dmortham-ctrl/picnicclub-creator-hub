@@ -14,7 +14,7 @@ export default function TikTokProductsPage() {
         </div>
         <section className="admin-card">
           <div className="eyebrow">Uji coba / Affiliate Creator API</div>
-          <h2>Produk dari API.</h2>
+          <h2>Semua Kategori (API).</h2>
           <CreatorProducts />
         </section>
         <Link href="/superadmin" className="panel-back">← Back to CMS</Link>
