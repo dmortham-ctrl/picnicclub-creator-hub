@@ -101,7 +101,7 @@ describe("daily product record", () => {
   it("leaves a creator without a photo when TikTok does not answer", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("down")));
     expect(await withAvatars([toTopCreator({ user_name: "ayu.id" })!])).toMatchObject([{ username: "ayu.id", avatar: "" }]);
-    expect(parseAvatar('"avatarThumbUrl":"https://evil.example/a.jpg"')).toBe("");
+    expect(parseAvatar('"avatarThumbUrl":"javascript:alert(1)"')).toBe("");
   });
 
   it("adds the category and photo of each product in a video", async () => {
