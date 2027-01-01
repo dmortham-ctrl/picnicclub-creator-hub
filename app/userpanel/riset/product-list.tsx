@@ -7,12 +7,22 @@ import { fetchFeed, useFeed, type FeedQuery } from "./use-feed";
 import { ProductCard, ProductRow } from "./product-card";
 import { ProductDetail } from "./product-detail";
 import { KeywordList } from "./keyword-list";
+import { InspirationList } from "./inspiration-list";
 import { MarketList } from "./market-list";
 import { downloadCsv, productsToCsv } from "./format";
 import { MCN_PLATFORMS, MCN_SUBCATEGORIES, PRICE_RANGES, SHOPEE_CHANNELS, categoryKey, listKey, mcnPlatform, type McnList, type McnPlatform, type PriceRange, type ShopeeChannel } from "@/lib/riset-mcn";
 import { RISET_NICHE_ENABLED } from "@/lib/features";
 
 const PAGE_SIZE = 24;
+
+// Sub tabs of TikTok Shop that are not one of the dashboard's rankings: what shoppers search for (from the Seller
+// Center), and two from TikTok's official API that refresh daily on their own: every goods category, and the best
+// selling videos and creators.
+const EXTRAS = [
+  { key: "kata-kunci", icon: "🔑", label: "Kata Kunci Trending", View: KeywordList },
+  { key: "semua-kategori", icon: "🗂️", label: "Semua Kategori", View: MarketList },
+  { key: "inspirasi", icon: "💡", label: "Inspirasi", View: InspirationList },
+];
 
 /** The dashboards' rankings: a marketplace, one of its tabs, then one of its categories. */
 export function ProductList() {
@@ -31,15 +41,11 @@ export function ProductList() {
   const [page, setPage] = useState(0);
   const [detail, setDetail] = useState<Product | null>(null);
   const [nicheInput, setNicheInput] = useState("");
-  // A sub tab of TikTok Shop (its keywords come from the TikTok Shop Seller Center): what shoppers search for rather than a ranking of products.
-  const [keywords, setKeywords] = useState(false);
-  // Another sub tab of TikTok Shop: every goods category, from TikTok's official API (refreshed daily on its own).
-  const [market, setMarket] = useState(false);
+  const [extra, setExtra] = useState("");
 
   const { tabs, categories, commission, perSale } = mcnPlatform(platform);
   const choosePlatform = (key: McnPlatform) => {
-    setKeywords(false);
-    setMarket(false);
+    setExtra("");
     const next = mcnPlatform(key);
     setPlatform(next.key);
     setList(next.tabs[0].key);
@@ -56,12 +62,9 @@ export function ProductList() {
   // The dashboard cards link here with ?platform=shopee&tab=terlaris and the like.
   useEffect(() => {
     const asked = new URLSearchParams(window.location.search);
-    if (asked.get("platform") === "semua-kategori" || (asked.get("platform") ?? "tiktok") === "tiktok" && asked.get("tab") === "semua-kategori") {
-      setMarket(true);
-      return;
-    }
-    if (asked.get("platform") === "kata-kunci" || (asked.get("platform") ?? "tiktok") === "tiktok" && asked.get("tab") === "kata-kunci") {
-      setKeywords(true);
+    const special = EXTRAS.find((item) => asked.get("platform") === item.key || ((asked.get("platform") ?? "tiktok") === "tiktok" && asked.get("tab") === item.key));
+    if (special) {
+      setExtra(special.key);
       return;
     }
     const next = mcnPlatform(asked.get("platform") ?? "tiktok");
@@ -121,35 +124,23 @@ export function ProductList() {
   const lists = (
     <div className="th-seg" role="group" aria-label="Daftar peringkat">
       {tabs.map((tab) => (
-        <button key={tab.key} type="button" className={!keywords && !market && list === tab.key ? "on" : ""} aria-pressed={!keywords && !market && list === tab.key} onClick={() => { setKeywords(false); setMarket(false); setList(tab.key); reset(); }}>
+        <button key={tab.key} type="button" className={!extra && list === tab.key ? "on" : ""} aria-pressed={!extra && list === tab.key} onClick={() => { setExtra(""); setList(tab.key); reset(); }}>
           <span className="th-ico">{tab.icon}</span> {tab.label}
         </button>
       ))}
-      {platform === "tiktok" && (
-        <>
-          <button type="button" className={keywords ? "on" : ""} aria-pressed={keywords} onClick={() => { setMarket(false); setKeywords(true); }}>
-            <span className="th-ico">🔑</span> Kata Kunci Trending
-          </button>
-          <button type="button" className={market ? "on" : ""} aria-pressed={market} onClick={() => { setKeywords(false); setMarket(true); }}>
-            <span className="th-ico">🗂️</span> Semua Kategori
-          </button>
-        </>
-      )}
+      {platform === "tiktok" && EXTRAS.map((item) => (
+        <button key={item.key} type="button" className={extra === item.key ? "on" : ""} aria-pressed={extra === item.key} onClick={() => setExtra(item.key)}>
+          <span className="th-ico">{item.icon}</span> {item.label}
+        </button>
+      ))}
     </div>
   );
 
-  if (market) {
+  const special = EXTRAS.find((item) => item.key === extra);
+  if (special) {
     return (
       <div className="th-list">
-        <MarketList header={<>{segment}{lists}</>} />
-      </div>
-    );
-  }
-
-  if (keywords) {
-    return (
-      <div className="th-list">
-        <KeywordList header={<>{segment}{lists}</>} />
+        <special.View header={<>{segment}{lists}</>} />
       </div>
     );
   }

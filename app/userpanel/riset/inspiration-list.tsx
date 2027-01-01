@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { pageWindow } from "@/app/userpanel/riset/filters";
-import { countShort, rupiahShort } from "@/app/userpanel/riset/format";
+import { useEffect, useState, type ReactNode } from "react";
+import { pageWindow } from "./filters";
+import { countShort, rupiahShort } from "./format";
 import { supabase } from "@/lib/supabase";
 import { API_CATEGORIES } from "@/lib/tiktok-creator-categories";
 import { addDays } from "@/lib/tiktok-shop-reports";
@@ -103,7 +103,7 @@ function CreatorCard({ creator }: { creator: TopCreator }) {
 }
 
 /** Best selling videos and affiliate creators of TikTok Shop Indonesia, for ideas. */
-export function Inspiration() {
+export function InspirationList({ header }: { header?: ReactNode }) {
   const [kind, setKind] = useState<TopKind>("videos");
   const [period, setPeriod] = useState<Period>(PERIODS[1]);
   const [category, setCategory] = useState("");
@@ -176,6 +176,7 @@ export function Inspiration() {
   return (
     <>
       <section className="th-card th-filters">
+        {header}
         <p className="th-muted th-kwintro">
           {collected
             ? "Semua video yang pernah masuk daftar terlaris, bertambah otomatis setiap hari. Urut dari omzet tertinggi yang tercatat; angka tiap video berlaku untuk periode yang tertulis di kartunya."
