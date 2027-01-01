@@ -8,9 +8,9 @@ const fetchProductsByIds = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/riset-pipeline", () => ({ db: () => ({ rpc }), secret: () => "s" }));
 vi.mock("@/lib/tiktok-creator-products", () => ({ searchPage, fetchProductsByIds }));
 
-import { gmvRange } from "@/lib/tiktok-bestsellers";
 import { collect, nextJob, nextList } from "@/lib/tiktok-creator-daily";
 import { seal, ShopApiError } from "@/lib/tiktok-shop";
+import { gmvRange, toTopCreator, toTopVideo } from "@/lib/tiktok-top-lists";
 
 const config = { appKey: "k", appSecret: "rahasia" };
 const job = (category: string, patch = {}) => ({ category, next_page: "", pages: 0, fetched: 0, errors: 0, done: false, ...patch });
@@ -82,6 +82,24 @@ describe("daily product record", () => {
       p_until: "2026-12-29",
       p_rows: [{ id: "1", open: true, total: 7, gmv_min: 10.5, gmv_max: 20 }, { id: "2", open: false, total: 3, price: "30000" }],
     });
+  });
+
+  it("saves the videos and creators last, and only figures TikTok gave", async () => {
+    const jobs = API_CATEGORIES.map((item) => job(item.name, { done: true }));
+    const lists = ["7D", "30D"].flatMap((slot) => RANKED_CATEGORIES.map((item) => ({ slot, category: item.name, saved_on: "2026-12-31" })));
+    const tops = ["1D", "7D", "30D"].map((slot) => ({ kind: "videos", slot, saved_on: "2026-12-31" })).concat([{ kind: "creators", slot: "1D", saved_on: "2026-12-31" }, { kind: "creators", slot: "30D", saved_on: "2026-12-31" }]);
+    const fetch = vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({ code: 0, data: { creators: [{ rank: 1, user_name: "ayu.id", nick_name: "Ayu", gmv_range: "IDR1~IDR2", followers_count: 9 }] } })));
+    vi.stubGlobal("fetch", fetch);
+    claimWith(jobs, { lists, tops, shop: { ...connection, cipher: "c" } });
+    expect(await collect(config)).toMatchObject({ pages: 1 });
+    expect(new URL(fetch.mock.calls[0][0]).searchParams.get("author_type")).toBe("AFFILIATE");
+    expect(calls("tiktok_api_save_top")).toMatchObject([{ p_kind: "creators", p_slot: "7D", p_until: "2026-12-30", p_items: [{ username: "ayu.id", followers: 9, likes: null }] }]);
+  });
+
+  it("reads videos and drops unusable ids", () => {
+    expect(toTopVideo({ rank: 1, id: "77", nick_name: "A", views: "5", product_infos: [{ product_id: "9", product_name: "Tas" }, { product_id: "x" }] })).toMatchObject({ id: "77", views: 5, likes: null, products: [{ id: "9", name: "Tas" }] });
+    expect(toTopVideo({ id: "../x" })).toBeNull();
+    expect(toTopCreator({ user_name: "a/b", nick_name: "B" })).toMatchObject({ username: "", name: "B" });
   });
 
   it("skips a ranking that keeps failing and reads money ranges", () => {

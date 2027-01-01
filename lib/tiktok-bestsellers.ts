@@ -2,6 +2,7 @@
 import { fetchProductsByIds } from "@/lib/tiktok-creator-products";
 import { shopGet, ShopApiError, type AppKeys } from "@/lib/tiktok-shop";
 import { addDays, dateFromError } from "@/lib/tiktok-shop-reports";
+import { gmvRange, toTopCreator, toTopVideo, type TopKind, type TopSlot } from "@/lib/tiktok-top-lists";
 
 export const BESTSELLER_PATH = "/analytics/202511/products/bestselling";
 export const SLOTS = ["7D", "30D"] as const;
@@ -17,30 +18,36 @@ type RawBestseller = {
   product_image?: { urls?: string[]; thumb_urls?: string[] };
 };
 
-/** "IDR5124493703.96~IDR10794632912.56" -> [5124493703.96, 10794632912.56] */
-export function gmvRange(text: string | undefined): [number | null, number | null] {
-  const numbers = (text ?? "").replace(/,/g, "").match(/\d+(\.\d+)?/g)?.map(Number) ?? [];
-  return [numbers[0] ?? null, numbers[1] ?? numbers[0] ?? null];
-}
-
-/** The ranking ending yesterday, or on the newest date TikTok has. */
-export async function fetchBestsellers(config: AppKeys, token: string, cipher: string, slot: Slot, categoryId: string, today: string) {
-  const ask = (date: string) => {
-    const params: Record<string, string> = { date, time_slot: slot, currency: "LOCAL", shop_cipher: cipher };
-    if (categoryId) params.category_id = categoryId;
-    return shopGet(config, token, BESTSELLER_PATH, params) as Promise<{ products?: RawBestseller[] } | undefined>;
-  };
+/** A ranking ending yesterday, or on the newest date TikTok has. */
+async function newest(today: string, config: AppKeys, token: string, path: string, params: Record<string, string>) {
+  const ask = (date: string) => shopGet(config, token, path, { date, currency: "LOCAL", ...params }) as Promise<Record<string, unknown> | undefined>;
   let until = addDays(today, -1);
   let data;
   try {
     data = await ask(until);
   } catch (error) {
-    const newest = error instanceof ShopApiError ? dateFromError(error.message, until) : null;
-    if (!newest) throw error;
-    until = newest;
+    const available = error instanceof ShopApiError ? dateFromError(error.message, until) : null;
+    if (!available) throw error;
+    until = available;
     data = await ask(until);
   }
-  return { until, products: data?.products ?? [] };
+  return { until, data: data ?? {} };
+}
+
+export async function fetchBestsellers(config: AppKeys, token: string, cipher: string, slot: Slot, categoryId: string, today: string) {
+  const params: Record<string, string> = { time_slot: slot, shop_cipher: cipher };
+  if (categoryId) params.category_id = categoryId;
+  const { until, data } = await newest(today, config, token, BESTSELLER_PATH, params);
+  return { until, products: (data.products as RawBestseller[] | undefined) ?? [] };
+}
+
+/** The best selling videos, or the best selling affiliate creators. */
+export async function fetchTop(config: AppKeys, token: string, cipher: string, kind: TopKind, slot: TopSlot, today: string) {
+  const params: Record<string, string> = { time_slot: slot, shop_cipher: cipher };
+  if (kind === "creators") params.author_type = "AFFILIATE";
+  const { until, data } = await newest(today, config, token, `/analytics/202511/${kind}/bestselling`, params);
+  const raw = (data[kind] as Record<string, unknown>[] | undefined) ?? [];
+  return { until, items: raw.map((item) => (kind === "videos" ? toTopVideo(item) : toTopCreator(item))).filter((item) => item !== null) };
 }
 
 const secure = (url: string | undefined) => (url?.startsWith("https://") ? url : "");

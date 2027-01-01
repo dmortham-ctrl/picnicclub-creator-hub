@@ -1,13 +1,15 @@
 /**
  * Daily record of API products and bestseller rankings (server only). The database calls /api/cron/tiktok-produk every
- * few minutes; each call does a few steps and stops, until the day is done: first the products, then the rankings.
+ * few minutes; each call does a few steps and stops, until the day is done: first the products, then the rankings, then
+ * the best selling videos and creators.
  */
 import { isJunkListing } from "@/lib/research";
 import { db, secret } from "@/lib/riset-pipeline";
 import { MARKET_TOP } from "@/lib/riset-market";
-import { fetchBestsellers, SLOTS, withAffiliateDetails, type Slot } from "@/lib/tiktok-bestsellers";
+import { fetchBestsellers, fetchTop, SLOTS, withAffiliateDetails, type Slot } from "@/lib/tiktok-bestsellers";
 import { API_CATEGORIES, RANKED_CATEGORIES } from "@/lib/tiktok-creator-categories";
 import { searchPage } from "@/lib/tiktok-creator-products";
+import { TOP_KINDS, TOP_SLOTS, type TopKind, type TopSlot } from "@/lib/tiktok-top-lists";
 import { fetchToken, seal, ShopApiError, unseal, type AppKeys } from "@/lib/tiktok-shop";
 
 const BUDGET_MS = 40_000;
@@ -19,8 +21,9 @@ const RANKINGS_FROM_HOUR = 10;
 
 export type JobRow = { category: string; next_page: string; pages: number; fetched: number; errors: number; done: boolean };
 export type ListRow = { slot: string; category: string; saved_on: string };
+export type TopRow = { kind: string; slot: string; saved_on: string };
 type Connection = { tokens: string; access_expires_at: string };
-type Claim = { day: string; hour: number; jobs: JobRow[]; lists: ListRow[]; connection: Connection | null; shop: (Connection & { cipher: string }) | null };
+type Claim = { day: string; hour: number; jobs: JobRow[]; lists: ListRow[]; tops?: TopRow[]; connection: Connection | null; shop: (Connection & { cipher: string }) | null };
 
 /** The next category still to fetch today, with where it stopped. */
 export function nextJob(jobs: JobRow[]) {
@@ -40,6 +43,20 @@ export function nextList(lists: ListRow[], jobs: JobRow[], day: string) {
       if (lists.some((row) => row.slot === slot && row.category === category.name && row.saved_on === day)) continue;
       if ((jobs.find((row) => row.category === listKey(slot, category.name))?.errors ?? 0) >= MAX_ERRORS) continue;
       return { slot: slot as Slot, category };
+    }
+  }
+  return null;
+}
+
+const topKey = (kind: string, slot: string) => `top:${kind}:${slot}`;
+
+/** The next list of videos or creators not saved yet today. */
+export function nextTop(tops: TopRow[], jobs: JobRow[], day: string): { kind: TopKind; slot: TopSlot } | null {
+  for (const kind of TOP_KINDS) {
+    for (const slot of TOP_SLOTS) {
+      if (tops.some((row) => row.kind === kind && row.slot === slot && row.saved_on === day)) continue;
+      if ((jobs.find((row) => row.category === topKey(kind, slot))?.errors ?? 0) >= MAX_ERRORS) continue;
+      return { kind, slot };
     }
   }
   return null;
@@ -73,6 +90,7 @@ export async function collect(config: AppKeys) {
   const outOfTime = () => Date.now() - started > BUDGET_MS;
   const jobs = claim.jobs.map((row) => ({ ...row }));
   const lists = [...claim.lists];
+  const tops = [...(claim.tops ?? [])];
   let pages = 0;
   let status = "selesai untuk hari ini";
   let failed: string | null = null;
@@ -97,15 +115,24 @@ export async function collect(config: AppKeys) {
     lists.push({ slot, category: category.name, saved_on: claim!.day });
   }
 
+  async function saveTop(shopToken: string, cipher: string, { kind, slot }: NonNullable<ReturnType<typeof nextTop>>) {
+    const { until, items } = await fetchTop(config, shopToken, cipher, kind, slot, claim!.day);
+    await rpc("tiktok_api_save_top", { p_day: claim!.day, p_kind: kind, p_slot: slot, p_until: until, p_items: items });
+    tops.push({ kind, slot, saved_on: claim!.day });
+  }
+
   try {
     if (!claim.connection) throw new Error("Akun kreator belum disambungkan.");
     const nextRanking = () => (claim.shop && claim.hour >= RANKINGS_FROM_HOUR ? nextList(lists, jobs, claim.day) : null);
+    // Until the database knows these lists (claim.tops) there is nowhere to save them.
+    const nextTopList = () => (claim.shop && claim.tops && claim.hour >= RANKINGS_FROM_HOUR ? nextTop(tops, jobs, claim.day) : null);
     const token = nextJob(jobs) || nextRanking() ? await accessToken(config, claim.connection, "tiktok_api_save_tokens") : "";
     let shopToken = "";
     for (;;) {
       const product = nextJob(jobs);
       const ranking = product ? null : nextRanking();
-      if (!product && !ranking) break;
+      const top = product || ranking ? null : nextTopList();
+      if (!product && !ranking && !top) break;
       if (outOfTime()) {
         status = "lanjut di panggilan berikutnya";
         break;
@@ -114,10 +141,15 @@ export async function collect(config: AppKeys) {
       if (product) {
         failed = product.category.name;
         await saveProducts(token, product);
-      } else if (ranking) {
+      } else {
         shopToken ||= await accessToken(config, claim.shop!, "tiktok_api_save_shop_tokens");
+      }
+      if (ranking) {
         failed = listKey(ranking.slot, ranking.category.name);
         await saveRanking(shopToken, claim.shop!.cipher, token, ranking);
+      } else if (top) {
+        failed = topKey(top.kind, top.slot);
+        await saveTop(shopToken, claim.shop!.cipher, top);
       }
       failed = null;
       pages += 1;
