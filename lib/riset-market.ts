@@ -127,17 +127,3 @@ export function parseMarket(items: MarketItem[]): { rows: MarketRow[]; skipped: 
   }
   return { rows, skipped };
 }
-
-export type MarketSort = "sold" | "commission" | "price";
-export const MARKET_SORTS: { key: MarketSort; label: string }[] = [
-  { key: "sold", label: "Terjual terbanyak" },
-  { key: "commission", label: "Komisi tertinggi" },
-  { key: "price", label: "Harga terendah" },
-];
-
-export function sortMarket<T extends Pick<MarketRow, "sold_total" | "commission_percent" | "price_idr" | "rank">>(rows: T[], sort: MarketSort): T[] {
-  const copy = [...rows];
-  if (sort === "commission") return copy.sort((a, b) => (b.commission_percent ?? 0) - (a.commission_percent ?? 0) || a.rank - b.rank);
-  if (sort === "price") return copy.sort((a, b) => (a.price_idr ?? Infinity) - (b.price_idr ?? Infinity) || a.rank - b.rank);
-  return copy.sort((a, b) => b.sold_total - a.sold_total || a.rank - b.rank);
-}

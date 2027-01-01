@@ -1,144 +1,188 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { supabase } from "@/lib/supabase";
-import { MARKET_SORTS, sortMarket, type MarketRow, type MarketSort } from "@/lib/riset-market";
-import { pageWindow } from "./filters";
-import { rupiah } from "./format";
+import { ALL_CATEGORIES, API_CATEGORIES, RANKED_CATEGORIES } from "@/lib/tiktok-creator-categories";
+import { additions, sparkline, type SalesPoint } from "@/lib/tiktok-creator-trend";
+import { countShort, rupiah, rupiahShort } from "./format";
 import { ProductButton } from "./product-card";
-import { useResearch } from "./research-context";
 
-const PAGE_SIZE = 24;
-const number = new Intl.NumberFormat("id-ID");
+type Item = {
+  id: string;
+  rank?: number;
+  title: string;
+  shop: string;
+  image: string;
+  link?: string;
+  price: number | null;
+  commission: number | null;
+  earning: number | null;
+  total: number | null;
+  /** Units added in the period; null until both ends are on record. */
+  sold: number | null;
+  history: SalesPoint[] | null;
+  rating?: number | null;
+  gmv_min?: number | null;
+  gmv_max?: number | null;
+  open?: boolean;
+};
+type Report = { until: string | null; products: Item[] };
+type Slot = "7D" | "30D" | "total";
 
-/** Counts per value, most frequent first. */
-function tally(values: string[]): [string, number][] {
-  const counts = new Map<string, number>();
-  for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
-  return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+const SLOTS: { slot: Slot; label: string; days: number }[] = [
+  { slot: "7D", label: "7 hari terakhir", days: 7 },
+  { slot: "30D", label: "30 hari terakhir", days: 30 },
+  { slot: "total", label: "Total terjual", days: 0 },
+];
+type Sort = "rank" | "commission" | "price";
+const SORTS: { key: Sort; label: string }[] = [
+  { key: "rank", label: "Peringkat" },
+  { key: "commission", label: "Komisi tertinggi" },
+  { key: "price", label: "Harga terendah" },
+];
+const date = (day: string) => new Date(`${day}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
+const daysBefore = (day: string, days: number) => new Date(Date.parse(`${day}T00:00:00Z`) - days * 86_400_000).toISOString().slice(0, 10);
+const productUrl = (item: Item) => item.link || `https://shop.tiktok.com/view/product/${item.id}?region=ID`;
+
+function Trend({ item, days }: { item: Item; days: number }) {
+  const values = additions(item.history);
+  const line = sparkline(values, 200, 36);
+  if (!line && !(days && item.sold !== null)) return null;
+  return (
+    <dl className="th-stats" style={{ gridTemplateColumns: "1fr" }}>
+      <div>
+        <dt>{days ? `Terjual ${days} hari` : "Terjual per hari"}</dt>
+        {days > 0 && <dd>{item.sold === null ? "Sedang dicatat" : countShort(item.sold)}</dd>}
+        {line && (
+          <svg viewBox="0 0 200 36" width="100%" height="36" preserveAspectRatio="none" role="img" aria-label={`Terjual per hari: ${values.join(", ")}`}>
+            <polyline points={line} fill="none" stroke="var(--th-indigo)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+          </svg>
+        )}
+      </div>
+    </dl>
+  );
 }
 
-/** Products of the categories that have no ranking, ordered by how many were sold in all. */
-export function MarketList({ header }: { header: ReactNode }) {
-  const { version, setFlash } = useResearch();
-  const [rows, setRows] = useState<MarketRow[] | null>(null);
-  const [category, setCategory] = useState("");
+function Card({ item, rank, days }: { item: Item; rank: number; days: number }) {
+  const affiliate = days === 0 || item.open;
+  return (
+    <article className="th-pcard">
+      <div className="th-pimg">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {item.image ? <img src={item.image} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <span className="th-noimg">Tanpa gambar</span>}
+        <b className="th-badge-l">#{rank}</b>
+      </div>
+      <div className="th-pbody">
+        <h3 title={item.title}>{item.title}</h3>
+        <p className="th-pcat">{[item.shop, item.rating ? `★ ${item.rating.toLocaleString("id-ID", { maximumFractionDigits: 1 })}` : "", item.total === null ? "" : `${countShort(item.total)} terjual`].filter(Boolean).join(" · ")}</p>
+        {item.price !== null && <p className="th-price"><strong>{rupiah(item.price)}</strong></p>}
+        {days > 0 && (
+          <dl className="th-stats" style={{ gridTemplateColumns: "1fr" }}>
+            <div><dt>Kisaran omzet {days} hari</dt><dd>{item.gmv_min == null ? "–" : `${rupiahShort(item.gmv_min)} – ${rupiahShort(item.gmv_max ?? item.gmv_min)}`}</dd></div>
+          </dl>
+        )}
+        {affiliate ? (
+          <dl className="th-stats">
+            <div><dt>Komisi</dt><dd>{item.commission === null ? "–" : `${item.commission.toLocaleString("id-ID")}%`}</dd></div>
+            <div><dt>Komisi per jual</dt><dd>{rupiah(item.earning)}</dd></div>
+          </dl>
+        ) : (
+          <p className="th-note" style={{ margin: 0 }}>Tidak ada di afiliasi terbuka</p>
+        )}
+        <Trend item={item} days={days} />
+        <div className="th-pactions"><ProductButton url={productUrl(item)} title={item.title} /></div>
+      </div>
+    </article>
+  );
+}
+
+/** All goods categories of TikTok Shop from its official API: TikTok's 7 and 30 day rankings, and total units sold. */
+export function MarketList({ header }: { header?: ReactNode }) {
+  const [category, setCategory] = useState(ALL_CATEGORIES.name);
+  const [period, setPeriod] = useState(SLOTS[0]);
+  const [openOnly, setOpenOnly] = useState(false);
   const [search, setSearch] = useState("");
-  const [sort, setSort] = useState<MarketSort>("sold");
-  const [page, setPage] = useState(0);
+  const [sort, setSort] = useState<Sort>("rank");
+  const [report, setReport] = useState<Report | null>(null);
+  const [error, setError] = useState("");
+  const { slot, days } = period;
 
   useEffect(() => {
     if (!supabase) return;
-    let alive = true;
-    const client = supabase;
-    // The API hands out at most 1000 rows a request, so the list is read in slices.
-    (async () => {
-      const all: MarketRow[] = [];
-      for (let from = 0; from < 10000; from += 1000) {
-        const { data, error } = await client
-          .from("research_market")
-          .select("id,title,category,image_url,shop_name,price_idr,price_max_idr,sold_total,rating,commission_percent,earn_idr,rank")
-          .order("category")
-          .order("rank")
-          .range(from, from + 999);
-        if (!alive) return;
-        if (error) {
-          setFlash(error.message);
-          break;
-        }
-        all.push(...((data as MarketRow[] | null) ?? []));
-        if (!data || data.length < 1000) break;
-      }
-      setRows(all);
-    })();
+    let current = true;
+    setReport(null);
+    setError("");
+    supabase.rpc("research_api_report", { p_slot: slot, p_category: category }).then(({ data, error: failure }) => {
+      if (!current) return;
+      if (failure) {
+        console.error("[riset/semua-kategori]", failure.message);
+        setError(failure.code === "42501" ? "Akses Riset kamu sudah habis. Muat ulang halaman ini." : "Gagal memuat data. Coba lagi.");
+      } else setReport(data as Report);
+    });
     return () => {
-      alive = false;
+      current = false;
     };
-  }, [version, setFlash]);
+  }, [category, slot]);
 
-  const categories = useMemo(() => tally((rows ?? []).map((row) => row.category)), [rows]);
+  function choose(next: (typeof SLOTS)[number]) {
+    // The running totals have no list across all categories.
+    if (next.slot === "total" && category === ALL_CATEGORIES.name) setCategory(API_CATEGORIES[0].name);
+    setPeriod(next);
+  }
 
-  const shown = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    const matches = (rows ?? []).filter(
-      (row) => (!category || row.category === category) && (!term || `${row.title} ${row.shop_name ?? ""}`.toLowerCase().includes(term)),
-    );
-    return sortMarket(matches, sort);
-  }, [rows, category, search, sort]);
-
-  const totalPages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
-  const safePage = Math.min(page, totalPages - 1);
-  const pageRows = shown.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE);
-  const reset = () => setPage(0);
+  const ranked = (report?.products ?? []).map((item, index) => ({ item, rank: item.rank ?? index + 1 }));
+  const term = search.trim().toLowerCase();
+  const shown = ranked
+    .filter(({ item }) => (!days || !openOnly || item.open) && (!term || `${item.title} ${item.shop}`.toLowerCase().includes(term)))
+    .sort((a, b) => {
+      if (sort === "commission") return (b.item.commission ?? 0) - (a.item.commission ?? 0) || a.rank - b.rank;
+      if (sort === "price") return (a.item.price ?? Infinity) - (b.item.price ?? Infinity) || a.rank - b.rank;
+      return a.rank - b.rank;
+    });
 
   return (
     <>
       <section className="th-card th-filters">
         {header}
-        <p className="th-muted th-kwintro">Produk dari kategori yang belum punya peringkat. Diurutkan menurut total terjual sejak produk dijual, bukan penjualan 7 hari terakhir.</p>
-
-        <div className="th-cats" role="group" aria-label="Kategori">
-          <span className="th-label">Kategori</span>
-          {[["", 0] as [string, number], ...categories].map(([name, count]) => (
-            <button key={name} type="button" className={category === name ? "on" : ""} aria-pressed={category === name} onClick={() => { setCategory(name); reset(); }}>
-              {name || "Semua"} {name ? <small>{count}</small> : null}
-            </button>
+        <p className="th-muted th-kwintro">
+          {days
+            ? "Peringkat resmi TikTok Shop Indonesia menurut omzet, diperbarui otomatis setiap hari. TikTok hanya memberi kisaran omzet."
+            : "100 produk afiliasi dengan total terjual terbanyak sejak produk dijual, dicatat otomatis setiap hari."}
+        </p>
+        <div className="th-seg" role="group" aria-label="Periode">
+          {SLOTS.map((item) => (
+            <button key={item.slot} type="button" className={item === period ? "on" : ""} aria-pressed={item === period} onClick={() => choose(item)}>{item.label}</button>
           ))}
         </div>
-
+        <div className="th-cats" role="group" aria-label="Kategori">
+          <span className="th-label">Kategori</span>
+          {(days ? RANKED_CATEGORIES : API_CATEGORIES).map((item) => (
+            <button key={item.name} type="button" className={item.name === category ? "on" : ""} aria-pressed={item.name === category} onClick={() => setCategory(item.name)}>{item.title}</button>
+          ))}
+        </div>
         <div className="th-toolbar">
-          <input type="text" placeholder="Cari judul atau toko..." value={search} onChange={(event) => { setSearch(event.target.value); reset(); }} />
-          <select value={sort} onChange={(event) => { setSort(event.target.value as MarketSort); reset(); }} aria-label="Urutkan">
-            {MARKET_SORTS.map((item) => <option key={item.key} value={item.key}>{item.label}</option>)}
+          <input type="text" placeholder="Cari judul atau toko..." aria-label="Cari produk" value={search} onChange={(event) => setSearch(event.target.value)} />
+          <select value={sort} onChange={(event) => setSort(event.target.value as Sort)} aria-label="Urutkan">
+            {SORTS.map((item) => <option key={item.key} value={item.key}>{item.label}</option>)}
           </select>
+          {days > 0 && <label className="th-check"><input type="checkbox" checked={openOnly} onChange={(event) => setOpenOnly(event.target.checked)} /> Hanya yang bisa diafiliasikan</label>}
         </div>
       </section>
 
-      <p className="th-count">{rows === null ? "Memuat..." : `${shown.length} produk`}</p>
-
-      {rows !== null && shown.length === 0 && (
-        <p className="th-empty">{rows.length ? "Tidak ada produk yang cocok." : "Belum ada data produk untuk kategori ini."}</p>
+      {error ? (
+        <p className="th-note" role="alert">{error}</p>
+      ) : (
+        <p className="th-count" role="status">
+          {!report
+            ? "Memuat..."
+            : !report.until
+              ? "Kategori ini belum diambil. Coba lagi nanti."
+              : `${shown.length} produk, ${days ? `${date(daysBefore(report.until, days - 1))} – ${date(report.until)}` : `dicatat ${date(report.until)}`}`}
+        </p>
       )}
-
       <div className="th-grid">
-        {pageRows.map((row) => (
-          <article key={row.id} className="th-pcard">
-            <div className="th-pimg">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {row.image_url ? <img src={row.image_url} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <span className="th-noimg">Tanpa gambar</span>}
-              {category && <b className="th-badge-l">#{row.rank}</b>}
-            </div>
-            <div className="th-pbody">
-              <h3 title={row.title}>{row.title}</h3>
-              <p className="th-pcat">{[category ? null : row.category, row.shop_name].filter(Boolean).join(" · ")}</p>
-              <p className="th-price">
-                <strong>{rupiah(row.price_idr)}</strong>
-                {row.price_max_idr ? <span> – {rupiah(row.price_max_idr)}</span> : null}
-              </p>
-              <dl className="th-stats">
-                <div><dt>Total terjual</dt><dd>{number.format(row.sold_total)}</dd></div>
-                <div><dt>Komisi affiliate</dt><dd>{row.commission_percent === null ? "–" : `${number.format(row.commission_percent)}%`}</dd></div>
-                <div><dt>Komisi per penjualan</dt><dd>{rupiah(row.earn_idr)}</dd></div>
-              </dl>
-              <div className="th-pactions">
-                <ProductButton url={`https://shop-id.tokopedia.com/pdp/${row.id}`} title={row.title} />
-              </div>
-            </div>
-          </article>
-        ))}
+        {shown.map(({ item, rank }) => <Card key={item.id} item={item} rank={rank} days={days} />)}
       </div>
-
-      {totalPages > 1 && (
-        <nav className="th-pages" aria-label="Halaman">
-          <button type="button" disabled={safePage === 0} onClick={() => setPage(safePage - 1)}>‹</button>
-          {pageWindow(safePage, totalPages).map((item, i) =>
-            item === "gap" ? <span key={`g${i}`}>…</span> : (
-              <button key={item} type="button" className={item === safePage ? "on" : ""} aria-current={item === safePage ? "page" : undefined} onClick={() => setPage(item)}>{item + 1}</button>
-            ),
-          )}
-          <button type="button" disabled={safePage + 1 >= totalPages} onClick={() => setPage(safePage + 1)}>›</button>
-        </nav>
-      )}
     </>
   );
 }

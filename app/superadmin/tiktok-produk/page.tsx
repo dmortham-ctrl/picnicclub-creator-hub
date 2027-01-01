@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { BrandLogo } from "@/app/components/brand-logo";
 import { CmsSidebar } from "../sidebar";
-import { CreatorProducts } from "./creator-products";
+import { MarketList } from "@/app/userpanel/riset/market-list";
 
 export default function TikTokProductsPage() {
   return (
@@ -15,7 +15,9 @@ export default function TikTokProductsPage() {
         <section className="admin-card">
           <div className="eyebrow">Uji coba / Affiliate Creator API</div>
           <h2>Semua Kategori (API).</h2>
-          <CreatorProducts />
+          <div className="th" style={{ minHeight: 0, background: "transparent" }}>
+            <div className="th-list"><MarketList /></div>
+          </div>
         </section>
         <Link href="/superadmin" className="panel-back">← Back to CMS</Link>
       </div>

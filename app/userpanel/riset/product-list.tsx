@@ -33,7 +33,7 @@ export function ProductList() {
   const [nicheInput, setNicheInput] = useState("");
   // A sub tab of TikTok Shop (its keywords come from the TikTok Shop Seller Center): what shoppers search for rather than a ranking of products.
   const [keywords, setKeywords] = useState(false);
-  // Another sub tab of TikTok Shop: the categories the rankings do not offer, from the Partner Center's Product Marketplace.
+  // Another sub tab of TikTok Shop: every goods category, from TikTok's official API (refreshed daily on its own).
   const [market, setMarket] = useState(false);
 
   const { tabs, categories, commission, perSale } = mcnPlatform(platform);

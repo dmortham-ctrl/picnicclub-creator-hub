@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MARKET_TOP, parseMarket, parseSold, sortMarket, type MarketItem } from "@/lib/riset-market";
+import { MARKET_TOP, parseMarket, parseSold, type MarketItem } from "@/lib/riset-market";
 
 const item = (over: Partial<MarketItem>): MarketItem => ({
   id: "1733106047384979379",
@@ -59,18 +59,5 @@ describe("parseMarket", () => {
     expect(auto).toHaveLength(MARKET_TOP);
     expect(auto[0]).toMatchObject({ title: `Produk ${MARKET_TOP + 4}`, rank: 1 });
     expect(rows.find((row) => row.category === "Sepatu")?.rank).toBe(1);
-  });
-});
-
-describe("sortMarket", () => {
-  const rows = [
-    { sold_total: 10, commission_percent: 5, price_idr: 300, rank: 2 },
-    { sold_total: 99, commission_percent: 2, price_idr: 900, rank: 1 },
-    { sold_total: 50, commission_percent: 9, price_idr: null, rank: 3 },
-  ];
-  it("orders by each key", () => {
-    expect(sortMarket(rows, "sold").map((r) => r.rank)).toEqual([1, 3, 2]);
-    expect(sortMarket(rows, "commission").map((r) => r.rank)).toEqual([3, 2, 1]);
-    expect(sortMarket(rows, "price").map((r) => r.rank)).toEqual([2, 1, 3]);
   });
 });
