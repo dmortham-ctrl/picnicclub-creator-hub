@@ -8,6 +8,7 @@ const fetchProductsByIds = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/riset-pipeline", () => ({ db: () => ({ rpc }), secret: () => "s" }));
 vi.mock("@/lib/tiktok-creator-products", () => ({ searchPage, fetchProductsByIds }));
 
+import { parseAvatar, withAvatars } from "@/lib/tiktok-avatars";
 import { withCategories } from "@/lib/tiktok-bestsellers";
 import { collect, nextJob, nextList } from "@/lib/tiktok-creator-daily";
 import { seal, ShopApiError } from "@/lib/tiktok-shop";
@@ -89,12 +90,18 @@ describe("daily product record", () => {
     const jobs = API_CATEGORIES.map((item) => job(item.name, { done: true }));
     const lists = ["7D", "30D"].flatMap((slot) => RANKED_CATEGORIES.map((item) => ({ slot, category: item.name, saved_on: "2026-12-31" })));
     const tops = ["1D", "7D", "30D"].map((slot) => ({ kind: "videos", slot, saved_on: "2026-12-31" })).concat([{ kind: "creators", slot: "1D", saved_on: "2026-12-31" }, { kind: "creators", slot: "30D", saved_on: "2026-12-31" }]);
-    const fetch = vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({ code: 0, data: { creators: [{ rank: 1, user_name: "ayu.id", nick_name: "Ayu", gmv_range: "IDR1~IDR2", followers_count: 9 }] } })));
+    const fetch = vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({ code: 0, data: { creators: [{ rank: 1, user_name: "ayu.id", nick_name: "Ayu", gmv_range: "IDR1~IDR2", followers_count: 9 }] } }))).mockResolvedValueOnce(new Response(String.raw`{"avatarThumbUrl":"https://p16-common-sign.tiktokcdn.com/a.jpeg?x=1\u0026y=2"}`));
     vi.stubGlobal("fetch", fetch);
     claimWith(jobs, { lists, tops, shop: { ...connection, cipher: "c" } });
     expect(await collect(config)).toMatchObject({ pages: 1 });
     expect(new URL(fetch.mock.calls[0][0]).searchParams.get("author_type")).toBe("AFFILIATE");
-    expect(calls("tiktok_api_save_top")).toMatchObject([{ p_kind: "creators", p_slot: "7D", p_until: "2026-12-30", p_items: [{ username: "ayu.id", followers: 9, likes: null }] }]);
+    expect(calls("tiktok_api_save_top")).toMatchObject([{ p_kind: "creators", p_slot: "7D", p_until: "2026-12-30", p_items: [{ username: "ayu.id", followers: 9, likes: null, avatar: "https://p16-common-sign.tiktokcdn.com/a.jpeg?x=1&y=2" }] }]);
+  });
+
+  it("leaves a creator without a photo when TikTok does not answer", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("down")));
+    expect(await withAvatars([toTopCreator({ user_name: "ayu.id" })!])).toMatchObject([{ username: "ayu.id", avatar: "" }]);
+    expect(parseAvatar('"avatarThumbUrl":"https://evil.example/a.jpg"')).toBe("");
   });
 
   it("adds the category and photo of each product in a video", async () => {

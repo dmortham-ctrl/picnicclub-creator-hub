@@ -20,7 +20,7 @@ export type TopVideo = Money & {
   /** `category` is the name in API_CATEGORIES; empty when TikTok does not tell. */
   products: { id: string; name: string; category?: string; image?: string }[];
 };
-export type TopCreator = Money & { rank: number; username: string; name: string; followers: number | null; likes: number | null };
+export type TopCreator = Money & { rank: number; username: string; name: string; followers: number | null; likes: number | null; avatar?: string };
 
 /** "IDR5124493703.96~IDR10794632912.56" -> [5124493703.96, 10794632912.56] */
 export function gmvRange(text: string | undefined): [number | null, number | null] {

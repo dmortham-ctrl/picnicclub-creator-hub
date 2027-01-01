@@ -9,7 +9,8 @@ import { MARKET_TOP } from "@/lib/riset-market";
 import { fetchBestsellers, fetchTop, SLOTS, withAffiliateDetails, withCategories, type Slot } from "@/lib/tiktok-bestsellers";
 import { API_CATEGORIES, RANKED_CATEGORIES } from "@/lib/tiktok-creator-categories";
 import { searchPage } from "@/lib/tiktok-creator-products";
-import { TOP_KINDS, TOP_SLOTS, type TopKind, type TopSlot, type TopVideo } from "@/lib/tiktok-top-lists";
+import { TOP_KINDS, TOP_SLOTS, type TopCreator, type TopKind, type TopSlot, type TopVideo } from "@/lib/tiktok-top-lists";
+import { withAvatars } from "@/lib/tiktok-avatars";
 import { fetchToken, seal, ShopApiError, unseal, type AppKeys } from "@/lib/tiktok-shop";
 
 const BUDGET_MS = 40_000;
@@ -117,7 +118,7 @@ export async function collect(config: AppKeys) {
 
   async function saveTop(shopToken: string, cipher: string, token: string, { kind, slot }: NonNullable<ReturnType<typeof nextTop>>) {
     const { until, items: found } = await fetchTop(config, shopToken, cipher, kind, slot, claim!.day);
-    const items = kind === "videos" ? await withCategories(config, token, found as TopVideo[]) : found;
+    const items = kind === "videos" ? await withCategories(config, token, found as TopVideo[]) : await withAvatars(found as TopCreator[]);
     await rpc("tiktok_api_save_top", { p_day: claim!.day, p_kind: kind, p_slot: slot, p_until: until, p_items: items });
     tops.push({ kind, slot, saved_on: claim!.day });
   }

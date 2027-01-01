@@ -77,12 +77,24 @@ function VideoCard({ video, period, playing, onPlay }: { video: TopVideo; period
   );
 }
 
+/** The creator's photo, or their initial when there is none or its address has expired. */
+function Avatar({ creator }: { creator: TopCreator }) {
+  const [broken, setBroken] = useState(false);
+  const shape = { width: 52, height: 52, borderRadius: "50%", flex: "none" };
+  if (!creator.avatar || broken) return <span aria-hidden="true" style={{ ...shape, display: "grid", placeItems: "center", background: "#e8e6fb", color: "#4338ca", fontWeight: 700, fontSize: 20 }}>{[...creator.name][0]?.toUpperCase()}</span>;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={creator.avatar} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBroken(true)} style={{ ...shape, objectFit: "cover" }} />;
+}
+
 function CreatorCard({ creator }: { creator: TopCreator }) {
   return (
     <article className="th-card" style={{ display: "grid", gap: 10, alignContent: "start" }}>
-      <div>
-        <strong>#{creator.rank} {creator.name}</strong>
-        {creator.username && <p className="th-muted" style={{ margin: 0 }}>@{creator.username}</p>}
+      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        <Avatar creator={creator} />
+        <div style={{ minWidth: 0, overflowWrap: "anywhere" }}>
+          <strong>#{creator.rank} {creator.name}</strong>
+          {creator.username && <p className="th-muted" style={{ margin: 0 }}>@{creator.username}</p>}
+        </div>
       </div>
       <Stats items={[["Kisaran omzet", range(creator)], ["Pengikut", countShort(creator.followers)], ["Total suka", countShort(creator.likes)]]} />
       {creator.username && <a className="th-btn" href={`https://www.tiktok.com/@${creator.username}`} target="_blank" rel="noopener noreferrer">Lihat profil</a>}
