@@ -68,7 +68,7 @@ describe("daily product record", () => {
       .mockResolvedValueOnce(new Response(JSON.stringify({ code: 1, message: "latest date is 2026-12-29" })))
       .mockResolvedValueOnce(new Response(JSON.stringify({ code: 0, data: { products: [{ id: "1", rank: 1, name: "Sepatu", gmv_range: "IDR10.5~IDR20" }, { id: "2", rank: 2, name: "Sandal" }] } })));
     vi.stubGlobal("fetch", fetch);
-    fetchProductsByIds.mockResolvedValue([{ id: "1", price: "50000", commission: 10, earning: 5000, sold: 7, image: "https://x/1.jpg" }]);
+    fetchProductsByIds.mockResolvedValue([{ id: "1", price: "50000", commission: 10, earning: 5000, sold: 7, image: "https://x/1.jpg" }, { id: "2", price: "30000", commission: null, earning: null, sold: 3, image: "" }]);
 
     claimWith(jobs, { lists, shop, hour: 9 });
     expect(await collect(config)).toMatchObject({ pages: 0 });
@@ -80,7 +80,7 @@ describe("daily product record", () => {
       p_slot: "30D",
       p_category: "Shoes",
       p_until: "2026-12-29",
-      p_rows: [{ id: "1", open: true, total: 7, gmv_min: 10.5, gmv_max: 20 }, { id: "2", open: false, total: null, price: null }],
+      p_rows: [{ id: "1", open: true, total: 7, gmv_min: 10.5, gmv_max: 20 }, { id: "2", open: false, total: 3, price: "30000" }],
     });
   });
 

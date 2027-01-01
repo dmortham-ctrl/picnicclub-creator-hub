@@ -72,7 +72,7 @@ export async function searchPage(config: AppKeys, accessToken: string, categoryI
 export const BY_ID_PATH = "/affiliate_creator/202509/open_collaborations/products";
 const IDS_PER_CALL = 50;
 
-/** Details of known products. Products outside open collaborations are missing from the answer. */
+/** Details of known products. Products without an open collaboration come back without a commission. */
 export async function fetchProductsByIds(config: AppKeys, accessToken: string, ids: string[]) {
   const found: CreatorProduct[] = [];
   for (let at = 0; at < ids.length; at += IDS_PER_CALL) {

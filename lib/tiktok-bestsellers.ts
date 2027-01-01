@@ -45,26 +45,27 @@ export async function fetchBestsellers(config: AppKeys, token: string, cipher: s
 
 const secure = (url: string | undefined) => (url?.startsWith("https://") ? url : "");
 
-/** Ranking rows with price, commission and running total for products open to affiliates. */
+/** Ranking rows with price, commission and running total where the affiliate API knows the product. */
 export async function withAffiliateDetails(config: AppKeys, token: string, products: RawBestseller[]) {
   const details = new Map((await fetchProductsByIds(config, token, products.map((item) => item.id))).map((item) => [item.id, item]));
   return products.map((item) => {
-    const open = details.get(item.id);
+    const known = details.get(item.id);
     const [gmv_min, gmv_max] = gmvRange(item.gmv_range);
     return {
       rank: item.rank,
       id: item.id,
       title: item.name ?? "",
       shop: item.shop_name ?? "",
-      image: open?.image || secure(item.product_image?.urls?.[0]) || secure(item.product_image?.thumb_urls?.[0]),
+      image: known?.image || secure(item.product_image?.urls?.[0]) || secure(item.product_image?.thumb_urls?.[0]),
       rating: Number(item.rating) > 0 ? Number(item.rating) : null,
       gmv_min,
       gmv_max,
-      open: Boolean(open),
-      price: open?.price ?? null,
-      commission: open?.commission ?? null,
-      earning: open?.earning ?? null,
-      total: open?.sold ?? null,
+      // TikTok also describes products without a commission; those cannot be promoted as an affiliate.
+      open: (known?.commission ?? 0) > 0,
+      price: known?.price ?? null,
+      commission: known?.commission ?? null,
+      earning: known?.earning ?? null,
+      total: known?.sold ?? null,
     };
   });
 }
