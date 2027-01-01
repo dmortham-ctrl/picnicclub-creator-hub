@@ -15,6 +15,9 @@ const PERIODS: { slot: TopSlot; label: string; days: number }[] = [
   { slot: "7D", label: "7 hari", days: 7 },
   { slot: "30D", label: "30 hari", days: 30 },
 ];
+// Four small cards in a row on a laptop, two on a phone.
+const VIDEO_GRID = { gridTemplateColumns: "repeat(auto-fill, minmax(min(46%, 190px), 1fr))", gap: 12 };
+const TWO_LINES = { display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" } as const;
 // Every video card holds TikTok's own player, so only a handful are on the page at a time.
 const PAGE_SIZE = 12;
 type List = { until: string; items: (TopVideo | TopCreator)[] };
@@ -28,23 +31,27 @@ function Stats({ items }: { items: [string, string][] }) {
 
 function VideoCard({ video }: { video: TopVideo }) {
   return (
-    <article className="th-card" style={{ display: "grid", gap: 10, alignContent: "start" }}>
+    <article className="th-card" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 8, alignContent: "start", padding: 8 }}>
       <iframe
         src={`https://www.tiktok.com/player/v1/${video.id}?rel=0&description=0&music_info=0`}
         title={`Video ${video.name}`}
         loading="lazy"
         allow="fullscreen; encrypted-media"
         allowFullScreen
-        style={{ width: "100%", aspectRatio: "9 / 16", border: 0, borderRadius: 12, background: "#000" }}
+        style={{ width: "100%", aspectRatio: "9 / 16", border: 0, borderRadius: 10, background: "#000" }}
       />
-      <strong>#{video.rank} {video.name}</strong>
-      <Stats items={[["Kisaran omzet", range(video)], ["Ditonton", countShort(video.views)], ["Suka", countShort(video.likes)], ["Komentar", countShort(video.comments)], ["Dibagikan", countShort(video.shares)], ["Tayang", video.published ? new Date(video.published * 1000).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) : "–"]]} />
+      <strong style={{ fontSize: 13, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={video.name}>#{video.rank} {video.name}</strong>
+      <dl className="th-stats" style={{ gridTemplateColumns: "1fr" }}><div><dt>Kisaran omzet</dt><dd style={{ fontSize: 12 }}>{range(video)}</dd></div></dl>
+      <p className="th-muted" style={{ margin: 0, fontSize: 12 }}>
+        {countShort(video.views)} ditonton · {countShort(video.likes)} suka · {countShort(video.comments)} komentar · {countShort(video.shares)} dibagikan
+        {video.published ? ` · ${new Date(video.published * 1000).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}` : ""}
+      </p>
       {video.products.slice(0, 2).map((product) => (
-        <a key={product.id} href={`https://shop.tiktok.com/view/product/${product.id}?region=ID`} target="_blank" rel="noopener noreferrer" className="th-muted" style={{ textDecoration: "underline" }}>
+        <a key={product.id} href={`https://shop.tiktok.com/view/product/${product.id}?region=ID`} target="_blank" rel="noopener noreferrer" title={product.name} style={{ ...TWO_LINES, fontSize: 12, textDecoration: "underline" }}>
           {product.name || "Lihat produk"}
         </a>
       ))}
-      {video.products.length > 2 && <span className="th-muted">+{video.products.length - 2} produk lain</span>}
+      {video.products.length > 2 && <span className="th-muted" style={{ fontSize: 12 }}>+{video.products.length - 2} produk lain</span>}
     </article>
   );
 }
@@ -109,7 +116,7 @@ export function Inspiration() {
           {list === undefined ? "Memuat..." : list === null ? "Daftar ini belum diambil. Coba lagi nanti." : `${items.length} ${kind === "videos" ? "video" : "kreator"}, ${period.days > 1 ? `${date(addDays(list.until, 1 - period.days))} – ` : ""}${date(list.until)}`}
         </p>
       )}
-      <div className="th-grid">
+      <div className="th-grid" style={kind === "videos" ? VIDEO_GRID : undefined}>
         {shown.map((item) => ("products" in item ? <VideoCard key={item.id} video={item} /> : <CreatorCard key={`${item.rank}-${item.name}`} creator={item} />))}
       </div>
       {pages > 1 && (
