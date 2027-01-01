@@ -97,10 +97,10 @@ describe("daily product record", () => {
     expect(calls("tiktok_api_save_top")).toMatchObject([{ p_kind: "creators", p_slot: "7D", p_until: "2026-12-30", p_items: [{ username: "ayu.id", followers: 9, likes: null }] }]);
   });
 
-  it("adds the category of each product in a video", async () => {
-    fetchProductsByIds.mockResolvedValue([{ id: "9", root: "601352" }, { id: "8", root: "1" }]);
+  it("adds the category and photo of each product in a video", async () => {
+    fetchProductsByIds.mockResolvedValue([{ id: "9", root: "601352", image: "https://x/9.jpg" }, { id: "8", root: "1", image: "" }]);
     const video = toTopVideo({ rank: 1, id: "77", product_infos: [{ product_id: "9" }, { product_id: "8" }, { product_id: "7" }] })!;
-    expect((await withCategories(config, "a", [video]))[0].products.map((item) => item.category)).toEqual(["Shoes", "", ""]);
+    expect((await withCategories(config, "a", [video]))[0].products).toMatchObject([{ category: "Shoes", image: "https://x/9.jpg" }, { category: "", image: "" }, { category: "", image: "" }]);
   });
 
   it("reads videos and drops unusable ids", () => {

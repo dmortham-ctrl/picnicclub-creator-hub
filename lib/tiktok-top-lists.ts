@@ -18,7 +18,7 @@ export type TopVideo = Money & {
   /** Seconds since 1970. */
   published: number | null;
   /** `category` is the name in API_CATEGORIES; empty when TikTok does not tell. */
-  products: { id: string; name: string; category?: string }[];
+  products: { id: string; name: string; category?: string; image?: string }[];
 };
 export type TopCreator = Money & { rank: number; username: string; name: string; followers: number | null; likes: number | null };
 

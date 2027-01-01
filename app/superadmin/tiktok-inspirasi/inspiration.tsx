@@ -23,7 +23,6 @@ const PERIODS: Period[] = [
 // Four small cards in a row on a laptop, two on a phone.
 const VIDEO_GRID = { gridTemplateColumns: "repeat(auto-fill, minmax(min(46%, 190px), 1fr))", gap: 12 };
 const TWO_LINES = { display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" } as const;
-// Every video card holds TikTok's own player, so only a handful are on the page at a time.
 const PAGE_SIZE = 12;
 type List = { until: string; items: (TopVideo | TopCreator)[] };
 /** A video with the period its figures are for. */
@@ -38,17 +37,30 @@ function Stats({ items }: { items: [string, string][] }) {
   return <dl className="th-stats">{items.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>;
 }
 
-function VideoCard({ video, period }: { video: TopVideo; period: string }) {
+/**
+ * TikTok gives no cover, so the card shows the product. Its player loads on a click only: TikTok stops serving the
+ * player to a visitor who loads many of them.
+ */
+function VideoCard({ video, period, playing, onPlay }: { video: TopVideo; period: string; playing: boolean; onPlay: () => void }) {
+  const image = video.products.find((product) => product.image)?.image;
   return (
     <article className="th-card" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 8, alignContent: "start", padding: 8 }}>
-      <iframe
-        src={`https://www.tiktok.com/player/v1/${video.id}?rel=0&description=0&music_info=0`}
-        title={`Video ${video.name}`}
-        loading="lazy"
-        allow="fullscreen; encrypted-media"
-        allowFullScreen
-        style={{ width: "100%", aspectRatio: "9 / 16", border: 0, borderRadius: 10, background: "#000" }}
-      />
+      {playing ? (
+        <iframe
+          src={`https://www.tiktok.com/player/v1/${video.id}?autoplay=1&rel=0&description=0&music_info=0`}
+          title={`Video ${video.name}`}
+          allow="autoplay; fullscreen; encrypted-media"
+          allowFullScreen
+          style={{ width: "100%", aspectRatio: "9 / 16", border: 0, borderRadius: 10, background: "#000" }}
+        />
+      ) : (
+        <button type="button" onClick={onPlay} aria-label={`Putar video ${video.name}`} style={{ position: "relative", width: "100%", aspectRatio: "1", padding: 0, border: 0, borderRadius: 10, overflow: "hidden", background: "#14213d", cursor: "pointer" }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {image && <img src={image} alt="" loading="lazy" referrerPolicy="no-referrer" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />}
+          <span aria-hidden="true" style={{ position: "absolute", inset: 0, margin: "auto", width: 48, height: 48, borderRadius: "50%", background: "#000a", color: "#fff", display: "grid", placeItems: "center", fontSize: 18, paddingLeft: 3 }}>▶</span>
+        </button>
+      )}
+      <a href={`https://www.tiktok.com/@_/video/${video.id}`} target="_blank" rel="noopener noreferrer" className="th-muted" style={{ fontSize: 12 }}>Buka di TikTok ↗</a>
       <strong style={{ fontSize: 13, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={video.name}>#{video.rank} {video.name}</strong>
       <dl className="th-stats" style={{ gridTemplateColumns: "1fr" }}><div><dt>Omzet {period}</dt><dd style={{ fontSize: 12 }}>{range(video)}</dd></div></dl>
       <p className="th-muted" style={{ margin: 0, fontSize: 12 }}>
@@ -84,6 +96,7 @@ export function Inspiration() {
   const [period, setPeriod] = useState<Period>(PERIODS[1]);
   const [category, setCategory] = useState("");
   const [page, setPage] = useState(0);
+  const [playing, setPlaying] = useState("");
   // undefined while loading, null when the list has not been saved yet.
   const [list, setList] = useState<List | null | undefined>();
   const [collection, setCollection] = useState<Collection | undefined>();
@@ -122,6 +135,7 @@ export function Inspiration() {
 
   function choose(next: { kind?: TopKind; period?: Period; category?: string }) {
     setPage(0);
+    setPlaying("");
     if (next.kind) {
       setList(undefined);
       setKind(next.kind);
@@ -173,12 +187,12 @@ export function Inspiration() {
       {error ? <p className="th-note" role="alert">{error}</p> : <p className="th-count" role="status">{count}</p>}
       <div className="th-grid" style={kind === "videos" ? VIDEO_GRID : undefined}>
         {collected
-          ? (collection?.items ?? []).map((item, index) => <VideoCard key={item.id} video={{ ...item, rank: page * PAGE_SIZE + index + 1 }} period={`${parseInt(item.slot)} hari s.d. ${date(item.until)}`} />)
-          : items.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map((item) => ("products" in item ? <VideoCard key={item.id} video={item} period={period.label} /> : <CreatorCard key={`${item.rank}-${item.name}`} creator={item} />))}
+          ? (collection?.items ?? []).map((item, index) => <VideoCard key={item.id} video={{ ...item, rank: page * PAGE_SIZE + index + 1 }} period={`${parseInt(item.slot)} hari s.d. ${date(item.until)}`} playing={playing === item.id} onPlay={() => setPlaying(item.id)} />)
+          : items.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map((item) => ("products" in item ? <VideoCard key={item.id} video={item} period={period.label} playing={playing === item.id} onPlay={() => setPlaying(item.id)} /> : <CreatorCard key={`${item.rank}-${item.name}`} creator={item} />))}
       </div>
       {pages > 1 && (
         <nav className="th-pages" aria-label="Halaman">
-          {pageWindow(page, pages).map((item, index) => (item === "gap" ? <span key={`g${index}`}>…</span> : <button key={item} type="button" className={item === page ? "on" : ""} aria-current={item === page ? "page" : undefined} onClick={() => setPage(item)}>{item + 1}</button>))}
+          {pageWindow(page, pages).map((item, index) => (item === "gap" ? <span key={`g${index}`}>…</span> : <button key={item} type="button" className={item === page ? "on" : ""} aria-current={item === page ? "page" : undefined} onClick={() => { setPage(item); setPlaying(""); }}>{item + 1}</button>))}
         </nav>
       )}
     </>

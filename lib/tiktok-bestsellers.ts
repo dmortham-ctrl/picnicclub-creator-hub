@@ -51,13 +51,16 @@ export async function fetchTop(config: AppKeys, token: string, cipher: string, k
   return { until, items: raw.map((item) => (kind === "videos" ? toTopVideo(item) : toTopCreator(item))).filter((item) => item !== null) };
 }
 
-/** The videos with each product's first-level category: the video ranking itself has no categories. */
+/** The videos with each product's first-level category and photo: the video ranking itself has neither, nor a cover. */
 export async function withCategories(config: AppKeys, token: string, videos: TopVideo[]) {
   const ids = [...new Set(videos.flatMap((video) => video.products.map((product) => product.id)))];
-  const roots = new Map((await fetchProductsByIds(config, token, ids)).map((item) => [item.id, item.root]));
+  const details = new Map((await fetchProductsByIds(config, token, ids)).map((item) => [item.id, item]));
   return videos.map((video) => ({
     ...video,
-    products: video.products.map((product) => ({ ...product, category: API_CATEGORIES.find((item) => item.id === roots.get(product.id))?.name ?? "" })),
+    products: video.products.map((product) => {
+      const known = details.get(product.id);
+      return { ...product, category: API_CATEGORIES.find((item) => item.id === known?.root)?.name ?? "", image: known?.image ?? "" };
+    }),
   }));
 }
 
