@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { countShort, rupiahShort } from "@/app/userpanel/riset/format";
 import { supabase } from "@/lib/supabase";
+import { API_CATEGORIES } from "@/lib/tiktok-creator-categories";
 import { addDays } from "@/lib/tiktok-shop-reports";
 import type { TopCreator, TopKind, TopSlot, TopVideo } from "@/lib/tiktok-top-lists";
 
@@ -22,6 +23,7 @@ const TWO_LINES = { display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient:
 const PAGE_SIZE = 12;
 type List = { until: string; items: (TopVideo | TopCreator)[] };
 
+const inCategory = (item: TopVideo | TopCreator, name: string) => "products" in item && item.products.some((product) => product.category === name);
 const date = (day: string) => new Date(`${day}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
 const range = (item: { gmv_min: number | null; gmv_max: number | null }) => (item.gmv_min === null ? "–" : `${rupiahShort(item.gmv_min)} – ${rupiahShort(item.gmv_max ?? item.gmv_min)}`);
 
@@ -73,6 +75,7 @@ function CreatorCard({ creator }: { creator: TopCreator }) {
 export function Inspiration() {
   const [kind, setKind] = useState<TopKind>("videos");
   const [period, setPeriod] = useState(PERIODS[1]);
+  const [category, setCategory] = useState("");
   const [page, setPage] = useState(0);
   // undefined while loading, null when the list has not been saved yet.
   const [list, setList] = useState<List | null | undefined>();
@@ -94,7 +97,11 @@ export function Inspiration() {
     };
   }, [kind, period]);
 
-  const items = list?.items ?? [];
+  const all = list?.items ?? [];
+  // Only categories with a video in this list, most videos first. A video selling from two categories is in both.
+  const categories = API_CATEGORIES.map((item) => ({ ...item, count: all.filter((video) => inCategory(video, item.name)).length })).filter((item) => item.count > 0).sort((a, b) => b.count - a.count);
+  const chosen = categories.find((item) => item.name === category);
+  const items = chosen ? all.filter((item) => inCategory(item, chosen.name)) : all;
   const pages = Math.ceil(items.length / PAGE_SIZE);
   const shown = items.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
 
@@ -108,6 +115,14 @@ export function Inspiration() {
         <div className="th-seg" role="group" aria-label="Periode">
           {PERIODS.map((item) => <button key={item.slot} type="button" className={item === period ? "on" : ""} aria-pressed={item === period} onClick={() => setPeriod(item)}>{item.label}</button>)}
         </div>
+        {categories.length > 0 && (
+          <div className="th-cats" role="group" aria-label="Kategori">
+            <span className="th-label">Kategori</span>
+            {[{ name: "", title: "Semua", count: all.length }, ...categories].map((item) => (
+              <button key={item.name} type="button" className={item.name === (chosen?.name ?? "") ? "on" : ""} aria-pressed={item.name === (chosen?.name ?? "")} onClick={() => { setCategory(item.name); setPage(0); }}>{item.title} <small>{item.count}</small></button>
+            ))}
+          </div>
+        )}
       </section>
       {error ? (
         <p className="th-note" role="alert">{error}</p>

@@ -17,7 +17,7 @@ type RawProduct = {
   detail_link?: string;
   main_image_url?: string;
   sale_region?: string;
-  category_chains?: { id?: string; local_name?: string }[];
+  category_chains?: { id?: string; parent_id?: string; local_name?: string }[];
 };
 
 export type CreatorProduct = {
@@ -35,6 +35,8 @@ export type CreatorProduct = {
   image: string;
   region: string;
   category: string;
+  /** Id of the first-level category. */
+  root: string;
 };
 
 // TikTok can answer "0" for a price it does not have, so take the first real amount.
@@ -60,6 +62,7 @@ export function toCreatorProduct(raw: RawProduct): CreatorProduct {
     image: raw.main_image_url?.startsWith("https://") ? raw.main_image_url : "",
     region: raw.sale_region ?? "",
     category: (raw.category_chains ?? []).map((item) => item.local_name).filter(Boolean).join(" > "),
+    root: (raw.category_chains?.find((item) => item.parent_id === "0") ?? raw.category_chains?.[0])?.id ?? "",
   };
 }
 

@@ -1,8 +1,9 @@
 // TikTok's bestseller rankings (server only): needs the connected shop; the affiliate details need the creator.
+import { API_CATEGORIES } from "@/lib/tiktok-creator-categories";
 import { fetchProductsByIds } from "@/lib/tiktok-creator-products";
 import { shopGet, ShopApiError, type AppKeys } from "@/lib/tiktok-shop";
 import { addDays, dateFromError } from "@/lib/tiktok-shop-reports";
-import { gmvRange, toTopCreator, toTopVideo, type TopKind, type TopSlot } from "@/lib/tiktok-top-lists";
+import { gmvRange, toTopCreator, toTopVideo, type TopKind, type TopSlot, type TopVideo } from "@/lib/tiktok-top-lists";
 
 export const BESTSELLER_PATH = "/analytics/202511/products/bestselling";
 export const SLOTS = ["7D", "30D"] as const;
@@ -48,6 +49,16 @@ export async function fetchTop(config: AppKeys, token: string, cipher: string, k
   const { until, data } = await newest(today, config, token, `/analytics/202511/${kind}/bestselling`, params);
   const raw = (data[kind] as Record<string, unknown>[] | undefined) ?? [];
   return { until, items: raw.map((item) => (kind === "videos" ? toTopVideo(item) : toTopCreator(item))).filter((item) => item !== null) };
+}
+
+/** The videos with each product's first-level category: the video ranking itself has no categories. */
+export async function withCategories(config: AppKeys, token: string, videos: TopVideo[]) {
+  const ids = [...new Set(videos.flatMap((video) => video.products.map((product) => product.id)))];
+  const roots = new Map((await fetchProductsByIds(config, token, ids)).map((item) => [item.id, item.root]));
+  return videos.map((video) => ({
+    ...video,
+    products: video.products.map((product) => ({ ...product, category: API_CATEGORIES.find((item) => item.id === roots.get(product.id))?.name ?? "" })),
+  }));
 }
 
 const secure = (url: string | undefined) => (url?.startsWith("https://") ? url : "");

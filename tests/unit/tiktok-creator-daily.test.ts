@@ -8,6 +8,7 @@ const fetchProductsByIds = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/riset-pipeline", () => ({ db: () => ({ rpc }), secret: () => "s" }));
 vi.mock("@/lib/tiktok-creator-products", () => ({ searchPage, fetchProductsByIds }));
 
+import { withCategories } from "@/lib/tiktok-bestsellers";
 import { collect, nextJob, nextList } from "@/lib/tiktok-creator-daily";
 import { seal, ShopApiError } from "@/lib/tiktok-shop";
 import { gmvRange, toTopCreator, toTopVideo } from "@/lib/tiktok-top-lists";
@@ -94,6 +95,12 @@ describe("daily product record", () => {
     expect(await collect(config)).toMatchObject({ pages: 1 });
     expect(new URL(fetch.mock.calls[0][0]).searchParams.get("author_type")).toBe("AFFILIATE");
     expect(calls("tiktok_api_save_top")).toMatchObject([{ p_kind: "creators", p_slot: "7D", p_until: "2026-12-30", p_items: [{ username: "ayu.id", followers: 9, likes: null }] }]);
+  });
+
+  it("adds the category of each product in a video", async () => {
+    fetchProductsByIds.mockResolvedValue([{ id: "9", root: "601352" }, { id: "8", root: "1" }]);
+    const video = toTopVideo({ rank: 1, id: "77", product_infos: [{ product_id: "9" }, { product_id: "8" }, { product_id: "7" }] })!;
+    expect((await withCategories(config, "a", [video]))[0].products.map((item) => item.category)).toEqual(["Shoes", "", ""]);
   });
 
   it("reads videos and drops unusable ids", () => {

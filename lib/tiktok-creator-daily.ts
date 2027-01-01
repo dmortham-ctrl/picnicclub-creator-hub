@@ -6,10 +6,10 @@
 import { isJunkListing } from "@/lib/research";
 import { db, secret } from "@/lib/riset-pipeline";
 import { MARKET_TOP } from "@/lib/riset-market";
-import { fetchBestsellers, fetchTop, SLOTS, withAffiliateDetails, type Slot } from "@/lib/tiktok-bestsellers";
+import { fetchBestsellers, fetchTop, SLOTS, withAffiliateDetails, withCategories, type Slot } from "@/lib/tiktok-bestsellers";
 import { API_CATEGORIES, RANKED_CATEGORIES } from "@/lib/tiktok-creator-categories";
 import { searchPage } from "@/lib/tiktok-creator-products";
-import { TOP_KINDS, TOP_SLOTS, type TopKind, type TopSlot } from "@/lib/tiktok-top-lists";
+import { TOP_KINDS, TOP_SLOTS, type TopKind, type TopSlot, type TopVideo } from "@/lib/tiktok-top-lists";
 import { fetchToken, seal, ShopApiError, unseal, type AppKeys } from "@/lib/tiktok-shop";
 
 const BUDGET_MS = 40_000;
@@ -115,8 +115,9 @@ export async function collect(config: AppKeys) {
     lists.push({ slot, category: category.name, saved_on: claim!.day });
   }
 
-  async function saveTop(shopToken: string, cipher: string, { kind, slot }: NonNullable<ReturnType<typeof nextTop>>) {
-    const { until, items } = await fetchTop(config, shopToken, cipher, kind, slot, claim!.day);
+  async function saveTop(shopToken: string, cipher: string, token: string, { kind, slot }: NonNullable<ReturnType<typeof nextTop>>) {
+    const { until, items: found } = await fetchTop(config, shopToken, cipher, kind, slot, claim!.day);
+    const items = kind === "videos" ? await withCategories(config, token, found as TopVideo[]) : found;
     await rpc("tiktok_api_save_top", { p_day: claim!.day, p_kind: kind, p_slot: slot, p_until: until, p_items: items });
     tops.push({ kind, slot, saved_on: claim!.day });
   }
@@ -126,7 +127,7 @@ export async function collect(config: AppKeys) {
     const nextRanking = () => (claim.shop && claim.hour >= RANKINGS_FROM_HOUR ? nextList(lists, jobs, claim.day) : null);
     // Until the database knows these lists (claim.tops) there is nowhere to save them.
     const nextTopList = () => (claim.shop && claim.tops && claim.hour >= RANKINGS_FROM_HOUR ? nextTop(tops, jobs, claim.day) : null);
-    const token = nextJob(jobs) || nextRanking() ? await accessToken(config, claim.connection, "tiktok_api_save_tokens") : "";
+    const token = nextJob(jobs) || nextRanking() || nextTopList() ? await accessToken(config, claim.connection, "tiktok_api_save_tokens") : "";
     let shopToken = "";
     for (;;) {
       const product = nextJob(jobs);
@@ -149,7 +150,7 @@ export async function collect(config: AppKeys) {
         await saveRanking(shopToken, claim.shop!.cipher, token, ranking);
       } else if (top) {
         failed = topKey(top.kind, top.slot);
-        await saveTop(shopToken, claim.shop!.cipher, top);
+        await saveTop(shopToken, claim.shop!.cipher, token, top);
       }
       failed = null;
       pages += 1;
