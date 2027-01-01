@@ -11,11 +11,28 @@ const ENV_NAMES = ["TIKTOK_SHOP_APP_KEY", "TIKTOK_SHOP_APP_SECRET", "TIKTOK_SHOP
 export type AppKeys = { appKey: string; appSecret: string };
 export type ShopConfig = AppKeys & { serviceId: string };
 
+/** Public id of the "PicnicClub Riset" app, which both creators and sellers can authorize. */
+export const SHARED_SERVICE_ID = "7725141017649661748";
+
+// Without keys of its own, the shop connection uses the creator app's.
+function sharedConfig(env: Record<string, string | undefined>): ShopConfig | null {
+  const appKey = env.TIKTOK_CREATOR_APP_KEY?.trim();
+  const appSecret = env.TIKTOK_CREATOR_APP_SECRET?.trim();
+  if (!appKey || !appSecret || ENV_NAMES.some((name) => env[name]?.trim())) return null;
+  return { appKey, appSecret, serviceId: SHARED_SERVICE_ID };
+}
+
+/** An app has one Redirect URL, so the creator callback passes on answers whose state starts with this. */
+export const SHOP_STATE_PREFIX = "toko-";
+
 export function missingEnv(env: Record<string, string | undefined> = process.env): string[] {
+  if (sharedConfig(env)) return [];
   return ENV_NAMES.filter((name) => !env[name]?.trim());
 }
 
 export function shopConfig(env: Record<string, string | undefined> = process.env): ShopConfig | null {
+  const shared = sharedConfig(env);
+  if (shared) return shared;
   if (missingEnv(env).length) return null;
   return { appKey: env.TIKTOK_SHOP_APP_KEY!.trim(), appSecret: env.TIKTOK_SHOP_APP_SECRET!.trim(), serviceId: env.TIKTOK_SHOP_SERVICE_ID!.trim() };
 }

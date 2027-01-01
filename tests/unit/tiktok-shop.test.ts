@@ -23,6 +23,10 @@ describe("config", () => {
   it("names the variables still missing", () => {
     expect(missingEnv({ TIKTOK_SHOP_APP_KEY: "k" })).toEqual(["TIKTOK_SHOP_APP_SECRET", "TIKTOK_SHOP_SERVICE_ID"]);
     expect(shopConfig({})).toBeNull();
+    const creator = { TIKTOK_CREATOR_APP_KEY: "ck", TIKTOK_CREATOR_APP_SECRET: "cs" };
+    expect(missingEnv(creator)).toEqual([]);
+    expect(shopConfig(creator)).toEqual({ appKey: "ck", appSecret: "cs", serviceId: "7725141017649661748" });
+    expect(shopConfig({ ...creator, TIKTOK_SHOP_APP_KEY: "k" })).toBeNull();
     expect(shopConfig({ TIKTOK_SHOP_APP_KEY: "k", TIKTOK_SHOP_APP_SECRET: "s", TIKTOK_SHOP_SERVICE_ID: "i" })).toEqual({ appKey: "k", appSecret: "s", serviceId: "i" });
   });
 });

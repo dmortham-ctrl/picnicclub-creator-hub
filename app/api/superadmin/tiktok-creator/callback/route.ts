@@ -1,11 +1,15 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { creatorConfig, creatorTokenProblem } from "@/lib/tiktok-creator";
 import { CREATOR_COOKIE_PATH, CREATOR_STATE_COOKIE, CREATOR_TABLE } from "@/lib/tiktok-creator-server";
-import { fetchToken } from "@/lib/tiktok-shop";
+import { fetchToken, SHOP_STATE_PREFIX } from "@/lib/tiktok-shop";
 import { requireAdmin, tokenColumns } from "@/lib/tiktok-shop-server";
 
 // The "Redirect URL" of the creator app in TikTok Shop Partner Center.
 export async function GET(request: NextRequest) {
+  // The shop connection can share this app; its own callback checks the state and the admin.
+  if (request.nextUrl.searchParams.get("state")?.startsWith(SHOP_STATE_PREFIX)) {
+    return NextResponse.redirect(new URL(`/api/superadmin/tiktok-shop/callback${request.nextUrl.search}`, request.url));
+  }
   const admin = await requireAdmin();
   if (!admin.supabase) return admin.response;
   const back = (result: string) => {
