@@ -9,7 +9,7 @@ import { addDays } from "@/lib/tiktok-shop-reports";
 import type { TopCreator, TopKind, TopSlot, TopVideo } from "@/lib/tiktok-top-lists";
 
 const KINDS: { kind: TopKind; label: string }[] = [
-  { kind: "videos", label: "Video terlaris" },
+  { kind: "videos", label: "Top Video" },
   { kind: "creators", label: "Top Creator" },
 ];
 type Period = { slot: TopSlot | "all"; label: string; days: number };
