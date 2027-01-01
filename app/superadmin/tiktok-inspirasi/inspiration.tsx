@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { pageWindow } from "@/app/userpanel/riset/filters";
 import { countShort, rupiahShort } from "@/app/userpanel/riset/format";
 import { supabase } from "@/lib/supabase";
 import { API_CATEGORIES } from "@/lib/tiktok-creator-categories";
@@ -11,7 +12,10 @@ const KINDS: { kind: TopKind; label: string }[] = [
   { kind: "videos", label: "Video terlaris" },
   { kind: "creators", label: "Kreator terlaris" },
 ];
-const PERIODS: { slot: TopSlot; label: string; days: number }[] = [
+type Period = { slot: TopSlot | "all"; label: string; days: number };
+// Every video that was ever in one of the lists, added to daily.
+const COLLECTION: Period = { slot: "all", label: "Koleksi", days: 0 };
+const PERIODS: Period[] = [
   { slot: "1D", label: "1 hari", days: 1 },
   { slot: "7D", label: "7 hari", days: 7 },
   { slot: "30D", label: "30 hari", days: 30 },
@@ -22,6 +26,9 @@ const TWO_LINES = { display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient:
 // Every video card holds TikTok's own player, so only a handful are on the page at a time.
 const PAGE_SIZE = 12;
 type List = { until: string; items: (TopVideo | TopCreator)[] };
+/** A video with the period its figures are for. */
+type Collected = Omit<TopVideo, "rank"> & { slot: TopSlot; until: string };
+type Collection = { since: string | null; all: number; total: number; categories: Record<string, number>; items: Collected[] };
 
 const inCategory = (item: TopVideo | TopCreator, name: string) => "products" in item && item.products.some((product) => product.category === name);
 const date = (day: string) => new Date(`${day}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
@@ -31,7 +38,7 @@ function Stats({ items }: { items: [string, string][] }) {
   return <dl className="th-stats">{items.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>;
 }
 
-function VideoCard({ video }: { video: TopVideo }) {
+function VideoCard({ video, period }: { video: TopVideo; period: string }) {
   return (
     <article className="th-card" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 8, alignContent: "start", padding: 8 }}>
       <iframe
@@ -43,10 +50,10 @@ function VideoCard({ video }: { video: TopVideo }) {
         style={{ width: "100%", aspectRatio: "9 / 16", border: 0, borderRadius: 10, background: "#000" }}
       />
       <strong style={{ fontSize: 13, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={video.name}>#{video.rank} {video.name}</strong>
-      <dl className="th-stats" style={{ gridTemplateColumns: "1fr" }}><div><dt>Kisaran omzet</dt><dd style={{ fontSize: 12 }}>{range(video)}</dd></div></dl>
+      <dl className="th-stats" style={{ gridTemplateColumns: "1fr" }}><div><dt>Omzet {period}</dt><dd style={{ fontSize: 12 }}>{range(video)}</dd></div></dl>
       <p className="th-muted" style={{ margin: 0, fontSize: 12 }}>
         {countShort(video.views)} ditonton · {countShort(video.likes)} suka · {countShort(video.comments)} komentar · {countShort(video.shares)} dibagikan
-        {video.published ? ` · ${new Date(video.published * 1000).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}` : ""}
+        {video.published ? ` · tayang ${new Date(video.published * 1000).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}` : ""}
       </p>
       {video.products.slice(0, 2).map((product) => (
         <a key={product.id} href={`https://shop.tiktok.com/view/product/${product.id}?region=ID`} target="_blank" rel="noopener noreferrer" title={product.name} style={{ ...TWO_LINES, fontSize: 12, textDecoration: "underline" }}>
@@ -74,19 +81,20 @@ function CreatorCard({ creator }: { creator: TopCreator }) {
 /** Best selling videos and affiliate creators of TikTok Shop Indonesia, for ideas. */
 export function Inspiration() {
   const [kind, setKind] = useState<TopKind>("videos");
-  const [period, setPeriod] = useState(PERIODS[1]);
+  const [period, setPeriod] = useState<Period>(PERIODS[1]);
   const [category, setCategory] = useState("");
   const [page, setPage] = useState(0);
   // undefined while loading, null when the list has not been saved yet.
   const [list, setList] = useState<List | null | undefined>();
+  const [collection, setCollection] = useState<Collection | undefined>();
   const [error, setError] = useState("");
+  const collected = period.slot === "all";
 
   useEffect(() => {
-    if (!supabase) return;
+    if (!supabase || collected) return;
     let current = true;
     setList(undefined);
     setError("");
-    setPage(0);
     supabase.from("tiktok_top_list").select("until,items").eq("kind", kind).eq("slot", period.slot).maybeSingle().then(({ data, error: failure }) => {
       if (!current) return;
       if (failure) setError("Gagal memuat data. Coba lagi.");
@@ -95,48 +103,82 @@ export function Inspiration() {
     return () => {
       current = false;
     };
-  }, [kind, period]);
+  }, [kind, period, collected]);
+
+  // The collection keeps growing, so the database hands it out page by page.
+  useEffect(() => {
+    if (!supabase || !collected) return;
+    let current = true;
+    setError("");
+    supabase.rpc("tiktok_video_collection", { p_category: category, p_page: page }).then(({ data, error: failure }) => {
+      if (!current) return;
+      if (failure) setError("Gagal memuat data. Coba lagi.");
+      else setCollection(data as Collection);
+    });
+    return () => {
+      current = false;
+    };
+  }, [collected, category, page]);
+
+  function choose(next: { kind?: TopKind; period?: Period; category?: string }) {
+    setPage(0);
+    if (next.kind) {
+      setList(undefined);
+      setKind(next.kind);
+      // TikTok gives creators no category, and only videos are collected.
+      setCategory("");
+      if (next.kind === "creators" && collected) setPeriod(PERIODS[1]);
+    }
+    if (next.period) setPeriod(next.period);
+    if (next.category !== undefined) setCategory(next.category);
+  }
 
   const all = list?.items ?? [];
-  // Only categories with a video in this list, most videos first. A video selling from two categories is in both.
-  const categories = API_CATEGORIES.map((item) => ({ ...item, count: all.filter((video) => inCategory(video, item.name)).length })).filter((item) => item.count > 0).sort((a, b) => b.count - a.count);
-  const chosen = categories.find((item) => item.name === category);
-  const items = chosen ? all.filter((item) => inCategory(item, chosen.name)) : all;
-  const pages = Math.ceil(items.length / PAGE_SIZE);
-  const shown = items.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+  // Only categories with a video, most videos first. A video selling from two categories is in both.
+  const countOf = (name: string) => (collected ? (collection?.categories[name] ?? 0) : all.filter((video) => inCategory(video, name)).length);
+  const categories = API_CATEGORIES.map((item) => ({ ...item, count: countOf(item.name) })).filter((item) => item.count > 0 || item.name === category).sort((a, b) => b.count - a.count);
+  const items = category ? all.filter((item) => inCategory(item, category)) : all;
+  const total = collected ? (collection?.total ?? 0) : items.length;
+  const pages = Math.ceil(total / PAGE_SIZE);
+  const loading = collected ? !collection : list === undefined;
+
+  let count = "Memuat...";
+  if (!loading && collected) count = `${total} video${collection!.since ? `, dikumpulkan sejak ${date(collection!.since)}` : ""}`;
+  else if (!loading && !list) count = "Daftar ini belum diambil. Coba lagi nanti.";
+  else if (!loading) count = `${total} ${kind === "videos" ? "video" : "kreator"}, ${period.days > 1 ? `${date(addDays(list!.until, 1 - period.days))} – ` : ""}${date(list!.until)}`;
 
   return (
     <>
       <section className="th-card th-filters">
-        <p className="th-muted th-kwintro">Video dan kreator afiliasi dengan penjualan tertinggi di TikTok Shop Indonesia, diperbarui otomatis setiap hari. TikTok hanya memberi kisaran omzet.</p>
+        <p className="th-muted th-kwintro">
+          {collected
+            ? "Semua video yang pernah masuk daftar terlaris, bertambah otomatis setiap hari. Urut dari omzet tertinggi yang tercatat; angka tiap video berlaku untuk periode yang tertulis di kartunya."
+            : "Video dan kreator afiliasi dengan penjualan tertinggi di TikTok Shop Indonesia, diperbarui otomatis setiap hari. TikTok hanya memberi kisaran omzet, dan angka video dihitung selama periode yang dipilih."}
+        </p>
         <div className="th-seg" role="group" aria-label="Jenis">
-          {KINDS.map((item) => <button key={item.kind} type="button" className={item.kind === kind ? "on" : ""} aria-pressed={item.kind === kind} onClick={() => { setList(undefined); setKind(item.kind); }}>{item.label}</button>)}
+          {KINDS.map((item) => <button key={item.kind} type="button" className={item.kind === kind ? "on" : ""} aria-pressed={item.kind === kind} onClick={() => item.kind !== kind && choose({ kind: item.kind })}>{item.label}</button>)}
         </div>
         <div className="th-seg" role="group" aria-label="Periode">
-          {PERIODS.map((item) => <button key={item.slot} type="button" className={item === period ? "on" : ""} aria-pressed={item === period} onClick={() => setPeriod(item)}>{item.label}</button>)}
+          {(kind === "videos" ? [...PERIODS, COLLECTION] : PERIODS).map((item) => <button key={item.slot} type="button" className={item === period ? "on" : ""} aria-pressed={item === period} onClick={() => choose({ period: item })}>{item.label}</button>)}
         </div>
-        {categories.length > 0 && (
+        {kind === "videos" && categories.length > 0 && (
           <div className="th-cats" role="group" aria-label="Kategori">
             <span className="th-label">Kategori</span>
-            {[{ name: "", title: "Semua", count: all.length }, ...categories].map((item) => (
-              <button key={item.name} type="button" className={item.name === (chosen?.name ?? "") ? "on" : ""} aria-pressed={item.name === (chosen?.name ?? "")} onClick={() => { setCategory(item.name); setPage(0); }}>{item.title} <small>{item.count}</small></button>
+            {[{ name: "", title: "Semua", count: collected ? (collection?.all ?? 0) : all.length }, ...categories].map((item) => (
+              <button key={item.name} type="button" className={item.name === category ? "on" : ""} aria-pressed={item.name === category} onClick={() => choose({ category: item.name })}>{item.title} <small>{item.count}</small></button>
             ))}
           </div>
         )}
       </section>
-      {error ? (
-        <p className="th-note" role="alert">{error}</p>
-      ) : (
-        <p className="th-count" role="status">
-          {list === undefined ? "Memuat..." : list === null ? "Daftar ini belum diambil. Coba lagi nanti." : `${items.length} ${kind === "videos" ? "video" : "kreator"}, ${period.days > 1 ? `${date(addDays(list.until, 1 - period.days))} – ` : ""}${date(list.until)}`}
-        </p>
-      )}
+      {error ? <p className="th-note" role="alert">{error}</p> : <p className="th-count" role="status">{count}</p>}
       <div className="th-grid" style={kind === "videos" ? VIDEO_GRID : undefined}>
-        {shown.map((item) => ("products" in item ? <VideoCard key={item.id} video={item} /> : <CreatorCard key={`${item.rank}-${item.name}`} creator={item} />))}
+        {collected
+          ? (collection?.items ?? []).map((item, index) => <VideoCard key={item.id} video={{ ...item, rank: page * PAGE_SIZE + index + 1 }} period={`${parseInt(item.slot)} hari s.d. ${date(item.until)}`} />)
+          : items.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map((item) => ("products" in item ? <VideoCard key={item.id} video={item} period={period.label} /> : <CreatorCard key={`${item.rank}-${item.name}`} creator={item} />))}
       </div>
       {pages > 1 && (
         <nav className="th-pages" aria-label="Halaman">
-          {Array.from({ length: pages }, (_, index) => <button key={index} type="button" className={index === page ? "on" : ""} aria-current={index === page ? "page" : undefined} onClick={() => setPage(index)}>{index + 1}</button>)}
+          {pageWindow(page, pages).map((item, index) => (item === "gap" ? <span key={`g${index}`}>…</span> : <button key={item} type="button" className={item === page ? "on" : ""} aria-current={item === page ? "page" : undefined} onClick={() => setPage(item)}>{item + 1}</button>))}
         </nav>
       )}
     </>
