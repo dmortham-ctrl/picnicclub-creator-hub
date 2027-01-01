@@ -35,3 +35,7 @@ export const API_CATEGORIES: { name: string; id: string; title: string }[] = [
   { name: "Collectibles", id: "951432", title: "Koleksi" },
   { name: "Jewelry Accessories & Derivatives", id: "953224", title: "Perhiasan & Turunannya" },
 ];
+
+/** The rankings also have a list across all categories. */
+export const ALL_CATEGORIES = { name: "All", id: "", title: "Semua kategori" };
+export const RANKED_CATEGORIES = [ALL_CATEGORIES, ...API_CATEGORIES];

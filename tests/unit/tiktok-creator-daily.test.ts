@@ -1,13 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { API_CATEGORIES } from "@/lib/tiktok-creator-categories";
+import { API_CATEGORIES, RANKED_CATEGORIES } from "@/lib/tiktok-creator-categories";
 import { additions, sparkline } from "@/lib/tiktok-creator-trend";
 
 const rpc = vi.hoisted(() => vi.fn());
 const searchPage = vi.hoisted(() => vi.fn());
+const fetchProductsByIds = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/riset-pipeline", () => ({ db: () => ({ rpc }), secret: () => "s" }));
-vi.mock("@/lib/tiktok-creator-products", () => ({ searchPage }));
+vi.mock("@/lib/tiktok-creator-products", () => ({ searchPage, fetchProductsByIds }));
 
-import { collect, nextJob } from "@/lib/tiktok-creator-daily";
+import { gmvRange } from "@/lib/tiktok-bestsellers";
+import { collect, nextJob, nextList } from "@/lib/tiktok-creator-daily";
 import { seal, ShopApiError } from "@/lib/tiktok-shop";
 
 const config = { appKey: "k", appSecret: "rahasia" };
@@ -17,8 +19,8 @@ const calls = (name: string) => rpc.mock.calls.filter((call) => call[0] === name
 const last = API_CATEGORIES[API_CATEGORIES.length - 1].name;
 const allButLast = API_CATEGORIES.slice(0, -1).map((item) => job(item.name, { done: true }));
 
-function claimWith(jobs: unknown[]) {
-  rpc.mockImplementation(async (name: string) => ({ data: name === "tiktok_api_claim" ? { day: "2026-12-31", jobs, connection } : null, error: null }));
+function claimWith(jobs: unknown[], more = {}) {
+  rpc.mockImplementation(async (name: string) => ({ data: name === "tiktok_api_claim" ? { day: "2026-12-31", hour: 12, jobs, lists: [], connection, shop: null, ...more } : null, error: null }));
 }
 
 beforeEach(() => {
@@ -26,7 +28,10 @@ beforeEach(() => {
   rpc.mockReset();
   searchPage.mockReset();
 });
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 describe("daily product record", () => {
   it("carries on with the first category that is not done", () => {
@@ -52,6 +57,37 @@ describe("daily product record", () => {
     searchPage.mockRejectedValueOnce(new ShopApiError(1, "rusak"));
     await collect(config);
     expect(calls("tiktok_api_release")[1]).toMatchObject({ p_failed: last });
+  });
+
+  it("saves the rankings once the products are done, with affiliate details where there are any", async () => {
+    const jobs = API_CATEGORIES.map((item) => job(item.name, { done: true }));
+    const lists = ["7D", "30D"].flatMap((slot) => RANKED_CATEGORIES.map((item) => ({ slot, category: item.name, saved_on: "2026-12-31" }))).filter((row) => row.slot !== "30D" || row.category !== "Shoes");
+    const shop = { ...connection, cipher: "c" };
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ code: 1, message: "latest date is 2026-12-29" })))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ code: 0, data: { products: [{ id: "1", rank: 1, name: "Sepatu", gmv_range: "IDR10.5~IDR20" }, { id: "2", rank: 2, name: "Sandal" }] } })));
+    vi.stubGlobal("fetch", fetch);
+    fetchProductsByIds.mockResolvedValue([{ id: "1", price: "50000", commission: 10, earning: 5000, sold: 7, image: "https://x/1.jpg" }]);
+
+    claimWith(jobs, { lists, shop, hour: 9 });
+    expect(await collect(config)).toMatchObject({ pages: 0 });
+    claimWith(jobs, { lists, shop });
+    expect(await collect(config)).toMatchObject({ pages: 1 });
+    expect(new URL(fetch.mock.calls[1][0]).searchParams.get("category_id")).toBe("601352");
+    expect(calls("tiktok_api_save_bestsellers")).toHaveLength(1);
+    expect(calls("tiktok_api_save_bestsellers")[0]).toMatchObject({
+      p_slot: "30D",
+      p_category: "Shoes",
+      p_until: "2026-12-29",
+      p_rows: [{ id: "1", open: true, total: 7, gmv_min: 10.5, gmv_max: 20 }, { id: "2", open: false, total: null, price: null }],
+    });
+  });
+
+  it("skips a ranking that keeps failing and reads money ranges", () => {
+    expect(nextList([], [job("7D:All", { errors: 10 })], "2026-12-31")).toMatchObject({ slot: "7D", category: { name: API_CATEGORIES[0].name } });
+    expect(gmvRange("IDR5,124.96~IDR10794.5")).toEqual([5124.96, 10794.5]);
+    expect(gmvRange(undefined)).toEqual([null, null]);
   });
 
   it("does nothing while another run holds the job", async () => {

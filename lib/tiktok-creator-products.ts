@@ -68,3 +68,16 @@ export async function searchPage(config: AppKeys, accessToken: string, categoryI
   const data = (await shopPost(config, accessToken, SEARCH_PATH, params, { category: { id: categoryId } })) as { products?: RawProduct[]; next_page_token?: string } | undefined;
   return { products: (data?.products ?? []).map(toCreatorProduct), next: data?.next_page_token ?? "" };
 }
+
+export const BY_ID_PATH = "/affiliate_creator/202509/open_collaborations/products";
+const IDS_PER_CALL = 50;
+
+/** Details of known products. Products outside open collaborations are missing from the answer. */
+export async function fetchProductsByIds(config: AppKeys, accessToken: string, ids: string[]) {
+  const found: CreatorProduct[] = [];
+  for (let at = 0; at < ids.length; at += IDS_PER_CALL) {
+    const data = (await shopPost(config, accessToken, BY_ID_PATH, { product_ids: ids.slice(at, at + IDS_PER_CALL).join(",") }, {})) as { products?: RawProduct[] } | undefined;
+    found.push(...(data?.products ?? []).map(toCreatorProduct));
+  }
+  return found;
+}

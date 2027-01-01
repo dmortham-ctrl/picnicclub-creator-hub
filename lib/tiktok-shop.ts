@@ -109,7 +109,7 @@ export async function shopPost(config: AppKeys, accessToken: string, path: strin
   });
 }
 
-export async function shopGet(config: ShopConfig, accessToken: string, path: string, params: Record<string, string> = {}) {
+export async function shopGet(config: AppKeys, accessToken: string, path: string, params: Record<string, string> = {}) {
   const query: Record<string, string> = { ...params, app_key: config.appKey, timestamp: String(Math.floor(Date.now() / 1000)) };
   query.sign = signRequest(path, query, config.appSecret);
   return envelope(`${API_HOST}${path}?${new URLSearchParams(query)}`, {
