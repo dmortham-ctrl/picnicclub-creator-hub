@@ -4,7 +4,7 @@ import type { TopCreator } from "@/lib/tiktok-top-lists";
 
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
 const AT_ONCE = 10;
-const TRIES = 4;
+const TRIES = 8;
 /** For all photos together, so the list itself is always saved in time. */
 const TIME_MS = 12_000;
 
