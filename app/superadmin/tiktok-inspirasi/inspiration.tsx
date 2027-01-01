@@ -10,7 +10,7 @@ import type { TopCreator, TopKind, TopSlot, TopVideo } from "@/lib/tiktok-top-li
 
 const KINDS: { kind: TopKind; label: string }[] = [
   { kind: "videos", label: "Video terlaris" },
-  { kind: "creators", label: "Kreator GMV Tertinggi" },
+  { kind: "creators", label: "Top Creator" },
 ];
 type Period = { slot: TopSlot | "all"; label: string; days: number };
 // Every video that was ever in one of the lists, added to daily.
