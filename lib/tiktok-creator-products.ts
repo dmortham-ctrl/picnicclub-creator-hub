@@ -41,19 +41,21 @@ export type CreatorProduct = {
 const amount = (value: string | undefined) => (Number(value) > 0 ? Number(value) : null);
 
 export function toCreatorProduct(raw: RawProduct): CreatorProduct {
-  const prices = [raw.sales_price, raw.original_price];
-  const source = prices.find((item) => amount(item?.minimum_amount) !== null) ?? prices.find(Boolean);
-  const price = amount(source?.minimum_amount);
+  const sale = amount(raw.sales_price?.minimum_amount);
+  const given = amount(raw.commission?.amount);
   const rate = typeof raw.commission?.rate === "number" ? raw.commission.rate / 100 : null;
+  // Without a sale price, the commission amount tells it: TikTok works that out from what the buyer pays. The
+  // original price is the one before discount, so it is the last resort and no commission is worked out from it.
+  const price = sale ?? (given !== null && rate ? Math.round((given * 100) / rate) : null) ?? amount(raw.original_price?.minimum_amount);
   return {
     id: raw.id,
     title: raw.title ?? "",
     shop: raw.shop?.name ?? "",
     sold: raw.units_sold ?? null,
     price: price === null ? null : String(price),
-    currency: source?.currency ?? "",
+    currency: raw.sales_price?.currency ?? raw.original_price?.currency ?? "",
     commission: rate,
-    earning: amount(raw.commission?.amount) ?? (price !== null && rate !== null ? (price * rate) / 100 : null),
+    earning: given ?? (sale !== null && rate ? (sale * rate) / 100 : null),
     link: raw.detail_link?.startsWith("https://") ? raw.detail_link : "",
     image: raw.main_image_url?.startsWith("https://") ? raw.main_image_url : "",
     region: raw.sale_region ?? "",

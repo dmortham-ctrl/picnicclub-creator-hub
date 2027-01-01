@@ -28,8 +28,9 @@ describe("creator product search", () => {
     expect(query.sign).toBe(signRequest(SEARCH_PATH, query, "rahasia", init.body as string));
   });
 
-  it("uses the normal price when the sale price is zero", () => {
-    expect(toCreatorProduct({ id: "1", sales_price: { currency: "IDR", minimum_amount: "0" }, original_price: { currency: "IDR", minimum_amount: "20000" }, commission: { rate: 500 } })).toMatchObject({ price: "20000", earning: 1000 });
+  it("never works out a commission from the price before discount", () => {
+    expect(toCreatorProduct({ id: "1", sales_price: { currency: "IDR", minimum_amount: "0" }, original_price: { currency: "IDR", minimum_amount: "20000" }, commission: { rate: 500 } })).toMatchObject({ price: "20000", earning: null });
+    expect(toCreatorProduct({ id: "3", original_price: { currency: "IDR", minimum_amount: "716000" }, commission: { rate: 200, amount: "3980" } })).toMatchObject({ price: "199000", earning: 3980 });
     expect(toCreatorProduct({ id: "2", sales_price: { currency: "IDR", minimum_amount: "0" } }).price).toBeNull();
   });
 

@@ -16,6 +16,7 @@ type Item = {
   link?: string;
   price: number | null;
   commission: number | null;
+  /** TikTok's own amount for the sale price. Null when it gave none; the price is then the one before discount. */
   earning: number | null;
   total: number | null;
   /** Units added in the period; null until both ends are on record. */
@@ -75,7 +76,7 @@ function Card({ item, rank, days }: { item: Item; rank: number; days: number }) 
       <div className="th-pbody">
         <h3 title={item.title}>{item.title}</h3>
         <p className="th-pcat">{[item.shop, item.rating ? `★ ${item.rating.toLocaleString("id-ID", { maximumFractionDigits: 1 })}` : "", item.total === null ? "" : `${countShort(item.total)} terjual`].filter(Boolean).join(" · ")}</p>
-        {item.price !== null && <p className="th-price"><strong>{rupiah(item.price)}</strong></p>}
+        {item.price !== null && <p className="th-price"><strong>{rupiah(item.price)}</strong>{item.earning === null && <small className="th-muted">sebelum diskon</small>}</p>}
         {days > 0 && (
           <dl className="th-stats" style={{ gridTemplateColumns: "1fr" }}>
             <div><dt>Kisaran omzet {days} hari</dt><dd>{item.gmv_min == null ? "–" : `${rupiahShort(item.gmv_min)} – ${rupiahShort(item.gmv_max ?? item.gmv_min)}`}</dd></div>
@@ -84,7 +85,7 @@ function Card({ item, rank, days }: { item: Item; rank: number; days: number }) 
         {affiliate ? (
           <dl className="th-stats">
             <div><dt>Komisi</dt><dd>{item.commission === null ? "–" : `${item.commission.toLocaleString("id-ID")}%`}</dd></div>
-            <div><dt>Komisi per jual</dt><dd>{rupiah(item.earning)}</dd></div>
+            {item.earning !== null && <div><dt>Komisi per jual</dt><dd>{rupiah(item.earning)}</dd></div>}
           </dl>
         ) : (
           <p className="th-note" style={{ margin: 0 }}>Tidak ada di afiliasi terbuka</p>
